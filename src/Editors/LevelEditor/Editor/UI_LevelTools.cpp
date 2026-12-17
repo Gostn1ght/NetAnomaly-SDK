@@ -301,7 +301,7 @@ void CLevelTool::ShowProperties(const char* focus_to_item)
 	UpdateProperties();
 	if (MainForm)
 	{
-		MainForm->GetPropertiesForm()->Open();
+		MainForm->GetLeftBarForm()->SetPane(UILeftBarForm::Pane::Properties, true);
 	}
 
 	UI->RedrawScene();

@@ -73,11 +73,9 @@ void UIParticlesTool::Draw()
 
 void UIParticlesTool::DrawObjectsList()
 {
-    if (ImGui::Begin("Edit Group Items"))
-    {
-        m_ParticlesList->Draw();
-    }
-    ImGui::End();
+	if (ImGui::BeginChild("##sceneParticleItems"))
+		m_ParticlesList->Draw();
+	ImGui::EndChild();
 }
 
 void UIParticlesTool::SelByRef(bool flag)

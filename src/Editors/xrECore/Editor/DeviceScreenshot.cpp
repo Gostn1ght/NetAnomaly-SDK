@@ -6,6 +6,24 @@
 #include "ui_main.h"
 #include "../Layers/xrRender/ResourceManager.h"
 #include "../Layers/xrRender/dxRenderDeviceRender.h"
+#include <d3dx9tex.h>
+#include "SdkViewportQuality.h"
+
+bool SdkSaveViewportFrame(const char* path)
+{
+    if (!UI || UI->IsPlayInEditor() || !path ||
+        (xr_strcmp(path, "checks/sdk-terrain-fast.bmp") && xr_strcmp(path, "checks/sdk-terrain-relief.bmp") &&
+         xr_strcmp(path, "checks/sdk-ground-before.bmp") && xr_strcmp(path, "checks/sdk-ground-after.bmp")))
+        return false;
+    auto& rt = UI->Views[0].RTFreez;
+    if (!rt || !rt->pSurface || !rt->pSurface->GetRawTexture()) return false;
+    auto* tex = static_cast<IDirect3DTexture9*>(rt->pSurface->GetRawTexture());
+    IDirect3DSurface9* raw = nullptr;
+    if (FAILED(tex->GetSurfaceLevel(0, &raw))) return false;
+    const bool ok = SUCCEEDED(D3DXSaveSurfaceToFileA(path, D3DXIFF_BMP, raw, nullptr, nullptr));
+    raw->Release();
+    return ok;
+}
 
 bool CEditorRenderDevice::MakeScreenshot(U32Vec& pixels, u32 width, u32 height)
 {

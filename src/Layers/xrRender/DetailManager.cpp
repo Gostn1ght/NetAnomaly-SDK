@@ -1,5 +1,8 @@
 #include "stdafx.h"
 #include "DetailManager.h"
+#ifdef _EDITOR
+#include "../../Editors/xrECore/Editor/device.h"
+#endif
 
 u32 dm_size = 24;
 u32 dm_slide_window_line = 12;
@@ -150,12 +153,19 @@ void CDetailManager::Render()
 	{
 		task_finished.store(false);
 		std::swap(render_key, calc_key);
-		Fvector cam_pos = RDEVICE.vCameraPosition;
-
+#ifdef _EDITOR
+		Fvector cam_pos = EDevice->vCameraPosition;
+		// The separate game device kept for persistent objects can still
+		// face the origin in the editor. Use the actual authoring view.
+		CFrustum View;
+		View.CreateFromMatrix(EDevice->mFullTransform, FRUSTUM_P_LRTB + FRUSTUM_P_FAR);
+#else
+		Fvector cam_pos = Device.vCameraPosition;
 		Fmatrix mProject, mFullTransform;
 		mProject.build_projection(deg2rad(Device.fFOV), Device.fASPECT, Device.fViewportNear, std::min(g_pGamePersistent->Environment().CurrentEnv->fog_distance, dm_fade));
 		mFullTransform.mul(mProject, Device.mView);
 		CFrustum View; View.CreateFromMatrix(mFullTransform, FRUSTUM_P_LRTB + FRUSTUM_P_FAR);
+#endif
 
 		Device.details_task.run
 		(

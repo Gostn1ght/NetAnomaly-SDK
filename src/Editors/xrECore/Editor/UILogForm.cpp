@@ -1,4 +1,5 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
+#pragma execution_character_set("utf-8")
 #include "ELog.h"
 #include "UILogForm.h"
 #include "..\XrCore\os_clipboard.h"
@@ -18,6 +19,7 @@ xr_vector<xr_string>* UILogForm::List = nullptr;
 extern bool bAllowLogCommands;
 
 static xrCriticalSection LogGuard;
+static UILogForm::SidebarToggle LogSidebarToggle = nullptr;
 
 void UILogForm::AddMessage( const xr_string& msg)
 {
@@ -50,44 +52,64 @@ void UILogForm::Hide()
 	bAllowLogCommands = false;
 }
 
+void UILogForm::SetSidebarToggle(SidebarToggle toggle)
+{
+	LogSidebarToggle = toggle;
+}
+
+void UILogForm::RequestVisible(bool shown)
+{
+	bAllowLogCommands = shown;
+	if (LogSidebarToggle)
+		LogSidebarToggle(shown);
+}
+
+void UILogForm::DrawEmbedded()
+{
+	static bool firstRun = false;
+	DrawContents(true, firstRun);
+}
+
 void UILogForm::Update()
 {
-	static bool FirstRun = false;
-
-	if (!bAllowLogCommands)
+	static bool firstRun = false;
+	if (LogSidebarToggle || !bAllowLogCommands)
 	{
-		FirstRun = false;
+		firstRun = false;
 		return;
 	}
 
+	if (ImGui::Begin("Log", &bAllowLogCommands))
+		DrawContents(false, firstRun);
+	ImGui::End();
+}
+
+void UILogForm::DrawContents(bool compact, bool& firstRun)
+{
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(3, 3));
 	bool NeedCopy = false;
-	if (!ImGui::Begin("Log", &bAllowLogCommands))
-	{
-		ImGui::PopStyleVar();
-		ImGui::End();
-		return;
-	}
 
-	if (ImGui::Button("Clear"))
+	if (ImGui::Button(compact ? "Очистить" : "Clear"))
 	{
 		Clear();
 	}
 
 	ImGui::SameLine();
-	if (ImGui::Button("Copy"))
+	if (ImGui::Button(compact ? "Копировать" : "Copy"))
 	{
 		NeedCopy = true;
 	}
 
 	ImGui::SameLine();
-	XRay::ImGui::ToggleButton("Auto Scroll", &bAutoScroll, { 0, 0 });
-	ImGui::SameLine();
-	XRay::ImGui::ToggleButton("Clear In PIE", &bClearInPIE, { 0, 0 });
+	XRay::ImGui::ToggleButton(compact ? "Прокрутка" : "Auto Scroll", &bAutoScroll, { 0, 0 });
+	if (!compact)
+		ImGui::SameLine();
+	XRay::ImGui::ToggleButton(compact ? "Очистка при тесте" : "Clear In PIE", &bClearInPIE, { 0, 0 });
 
-	ImGui::SameLine();
+	if (!compact)
+		ImGui::SameLine();
 	ImGui::SetNextItemWidth(-1);
-	ImGui::InputTextWithHint("##SearchFilter", "Search", Filter, sizeof(Filter));
+	ImGui::InputTextWithHint("##SearchFilter", compact ? "Поиск в журнале" : "Search", Filter, sizeof(Filter));
 
 	if (GUIManager->SearchIcon)
 	{
@@ -174,12 +196,12 @@ void UILogForm::Update()
 			os_clipboard::copy_to_clipboard(CopyLog.c_str());
 		}
 
-		if ((bAutoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) || !FirstRun)
+		if ((bAutoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) || !firstRun)
 		{
 			ImGui::SetScrollHereY();
 		}
 
-		FirstRun = true;
+		firstRun = true;
 	}
 	ImGui::EndChild();
 
@@ -189,7 +211,7 @@ void UILogForm::Update()
 	{
 		ImGuiInputTextFlags InputTextFlags = ImGuiInputTextFlags_EnterReturnsTrue;
 		ImGui::SetNextItemWidth(-1);
-		if (ImGui::InputTextWithHint("##Exec", "Execute console command", Exec, IM_ARRAYSIZE(Exec), InputTextFlags))
+		if (ImGui::InputTextWithHint("##Exec", compact ? "Команда консоли" : "Execute console command", Exec, IM_ARRAYSIZE(Exec), InputTextFlags))
 		{
 			if (Exec[0])
 			{
@@ -200,12 +222,11 @@ void UILogForm::Update()
 	}
 	ImGui::EndChild();
 	ImGui::PopStyleVar(3);
-
-	ImGui::End();
 }
 
 void UILogForm::Clear()
 {
+	xrCriticalSectionGuard cs(LogGuard);
 	GetList()->clear();
 }
 

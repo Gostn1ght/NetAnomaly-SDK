@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include <fstream>
 
 // file: SceneChunks.h
@@ -797,22 +797,36 @@ bool EScene::OnLoadAppendObject(CCustomObject* O)
 }
 
 
+// Browser/UI presentation is a main-thread operation in SDL, including on
+// Windows where a title update sends a synchronous Win32 message. A load
+// worker cannot do that while the main thread is waiting on the same load.
+static void PresentLoadedScene(const char* name)
+{
+    auto* label = new xr_string(name);
+    if (!SDL_RunOnMainThread([](void* opaque)
+    {
+        std::unique_ptr<xr_string> label(static_cast<xr_string*>(opaque));
+        if (g_AppInfo.Window)
+        {
+            const xr_string title=xr_string("IX-Ray Level Editor [")+*label+"]";
+            SDL_SetWindowTitle(g_AppInfo.Window,title.c_str());
+        }
+        if (UI && !UI->GeneralTabs.empty())
+        {
+            const auto leaf=std::filesystem::path(label->c_str()).stem().string();
+            UI->GeneralTabs[0]={leaf.c_str(),[]()->bool {return Scene && Scene->IsUnsaved();}};
+        }
+    },label,false))
+        delete label;
+}
+
 bool EScene::LoadLTX(const char* map_name, bool bUndo)
 {
 	DWORD version = 0;
 	if (!map_name||(0==map_name[0])) return false;
 
-	if (!bUndo)
-	{
-		xr_string Name = "IX-Ray Level Editor [";
-		Name += map_name;
-		Name += "]";
+	if (!bUndo) PresentLoadedScene(map_name);
 
-		SDL_SetWindowTitle(g_AppInfo.Window, Name.c_str());
-	}
-
-	shared_str LevelPath = xr_path(map_name).stem().string().c_str();
-	UI->GeneralTabs[0] = { LevelPath, []()->bool {return Scene->IsUnsaved(); } };
 	full_name = map_name;
 
 	ELog.Msg( mtInformation, "EScene: loading '%s'", map_name);
@@ -903,14 +917,7 @@ bool EScene::Load(const char* map_name, bool bUndo)
 
 	if (!map_name||(0==map_name[0])) return false;
 
-	if (!bUndo)
-	{
-		xr_string Name = "IX-Ray Level Editor [";
-		Name += map_name;
-		Name += "]";
-
-		SDL_SetWindowTitle(g_AppInfo.Window, Name.c_str());
-	}
+	if (!bUndo) PresentLoadedScene(map_name);
 
 	xr_string full_name;
 	full_name = map_name;

@@ -81,6 +81,7 @@ public:
 
     virtual Fmatrix GetTransform    () const;
 
+    size_t SdkPointCount() const { return m_WayPoints.size(); }
     CWayPoint*		AppendWayPoint	();
     CWayPoint*		GetFirstSelected();
     int 			GetSelectedPoints(WPVec& lst);

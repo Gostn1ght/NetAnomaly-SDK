@@ -1,0 +1,15 @@
+{
+  "upstream": "ixray-team/ixray-1.6-stcop",
+  "commit": "478899e687b1e5d7eab834120a252ca01b3dca36",
+  "path": "src/Editors/LevelEditor/Editor/Builder",
+  "sha256": {
+    "Builder.cpp": "5cec49bc5a0febe6ee8abb4ca7e89406381c3cb9eb9f3eb85e4479ad2b1231aa",
+    "Builder.h": "e8e6560712fa356cffe4e87a1d29115a67c40e1d001d4a27079acc6667faa893",
+    "BuilderCore.cpp": "1764758703e0e8fdd97ae29ce95bcc9cf4230ec2b1f912a4183e974249738d04",
+    "BuilderGame.cpp": "12f6e21ad3334d730cd470a187c26edbb875042d407d19399ab74854487668b4",
+    "BuilderLODs.cpp": "64645074d58476b4f98c6660ee0b32f2afd3ec4d149c6f423689a7b1bdb7c001",
+    "BuilderLTX.cpp": "922730cc9490bbb914edbf21a49b008c67ae269ac78b8b105b3fa67365ee7653",
+    "BuilderOGF.cpp": "9c1c5722e9eb7a7e139b31acec2df47389c710249f85bcd6f052db95768cb8a3",
+    "BuilderRemote.cpp": "6a3fcc559b7a2c1f5928258c92b65b702a86266332eff7c67e3f822831610743"
+  }
+}

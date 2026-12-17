@@ -1,4 +1,6 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
+#include "SdkWorldBrowser.inl"
+#include "Editor/Utils/SdkGrass.h"
 #include "../../xrEUI/imgui_IconMenuItem.h"
 
 #include "../Nodes/UIMacroView.h"
@@ -18,6 +20,204 @@
 
 
 #include "IconsFontAwesome6.h"
+
+namespace LocalWater
+{
+	constexpr const char* Shader = "effects\\water";
+	constexpr const char* Material = "materials\\water";
+	constexpr const char* DefaultTexture = "water\\water_water";
+
+	static void OpenTerrainEditor()
+	{
+		wchar_t exe[MAX_PATH]{};
+		const DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+		wchar_t* sep = n && n < MAX_PATH ? wcsrchr(exe, L'\\') : nullptr;
+		if (!sep)
+		{
+			ELog.DlgMsg(mtError, "Can't locate the SDK folder.");
+			return;
+		}
+		sep[1] = 0;
+		const std::wstring path = std::wstring(exe) + L"TerrainEditor.exe";
+		STARTUPINFOW info{};
+		info.cb = sizeof(info);
+		PROCESS_INFORMATION process{};
+		// Explicit executable path; never resolve through a shell, current folder or PATH.
+		if (!CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, 0, nullptr, exe, &info, &process))
+		{
+			ELog.DlgMsg(mtError, "Could not open TerrainEditor.exe next to this Level Editor.");
+			return;
+		}
+		CloseHandle(process.hThread);
+		CloseHandle(process.hProcess);
+	}
+
+	static bool SaveUnitPatch(const char* path, const char* ref, const char* texture)
+	{
+		// A real, editable two-triangle library model. Width and length belong
+		// to the scene instance, so multiple placements reuse one library file.
+		Fvector v[4];
+		v[0].set(-0.5f, 0.f, -0.5f); v[1].set(0.5f, 0.f, -0.5f);
+		v[2].set(-0.5f, 0.f,  0.5f); v[3].set(0.5f, 0.f,  0.5f);
+		st_Face f[2]{};
+		const u32 indices[6] = { 0, 2, 1, 1, 2, 3 };
+		for (u32 i = 0; i < 6; ++i)
+		{
+			auto& pair = f[i / 3].pv[i % 3];
+			pair.pindex = indices[i];
+			pair.vmref = indices[i];
+		}
+
+		auto* object = new CEditableObject(ref);
+		auto* mesh = new CEditableMesh(object);
+		object->AppendMesh(mesh);
+		mesh->SetName("waterPatch");
+		mesh->Create(f, 2, v, 4, nullptr, 0);
+		auto* uv = new st_VMap("Texture", vmtUV, false);
+		mesh->m_VMaps.push_back(uv);
+		mesh->m_VMRefs.resize(4);
+		for (u32 i = 0; i < 4; ++i)
+		{
+			uv->appendUV(float(i & 1), 1.f - float(i >> 1));
+			auto& entry = mesh->m_VMRefs[i];
+			entry.count = 1;
+			entry.pts = xr_alloc<st_VMapPt>(1);
+			entry.pts[0].vmap_index = 0;
+			entry.pts[0].index = i;
+		}
+		auto* surface = mesh->GetSurfaceByFaceID(0);
+		surface->SetName("water");
+		surface->SetShader(Shader);
+		surface->SetShaderXRLC("def_shaders\\def_ghost");
+		surface->SetGameMtl(Material);
+		surface->SetTexture(texture);
+		surface->SetVMap("Texture");
+		surface->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
+		object->UpdateBox();
+		const bool saved = object->Save(path);
+		xr_delete(object);
+		return saved;
+	}
+
+	static const char* Place(const char* texture, Fvector position, float width, float length)
+	{
+		auto* tool = Scene->GetTool(OBJCLASS_SCENEOBJECT);
+		if (Scene->locked() || !tool || !tool->IsEditable()) return "The scene or object layer is locked.";
+		if (!(width >= 0.1f && width <= 512.f && length >= 0.1f && length <= 512.f &&
+			std::fabs(position.x) <= 50000.f && std::fabs(position.y) <= 50000.f && std::fabs(position.z) <= 50000.f))
+			return "Use dimensions 0.1 to 512 metres and valid coordinates.";
+		if (!texture || !*texture || strlen(texture) > 160 || strstr(texture, "..") || strchr(texture, ':') ||
+			!FS.exist("$game_textures$", (xr_string(texture) + ".dds").c_str()))
+			return "Choose an installed water texture first.";
+		if (!GameMaterialLibraryEditors || !GameMaterialLibraryEditors->GetMaterial(Material) ||
+			!EDevice->Resources->_FindBlender(Shader))
+			return "This data set has no effects\\water shader or materials\\water game material.";
+
+		u32 hash = 2166136261u;
+		for (const char* p = texture; *p; ++p) hash = (hash ^ u8(*p)) * 16777619u;
+		string128 ref;
+		xr_sprintf(ref, "water\\local\\plane_v1_%08x", hash);
+		string_path path;
+		FS.update_path(path, _objects_, (xr_string(ref) + ".object").c_str());
+		if (!FS.exist(path))
+		{
+			if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) return "Refresh the library first; this filename already exists.";
+			if (!SaveUnitPatch(path, ref, texture)) return "Could not write the water patch to rawdata/objects.";
+			string_path dir;
+			FS.update_path(dir, _objects_, "water\\local\\");
+			FS.rescan_path(dir, true, false);
+		}
+
+		string256 name;
+		Scene->GenObjectName(OBJCLASS_SCENEOBJECT, name, "local_water");
+		auto* obj = new CSceneObject(nullptr, name);
+		auto* model = obj->SetReference(ref);
+		if (!model || !obj->Valid() || model->Surfaces().size() != 1 || model->GetFaceCount(false, false) != 2 ||
+			!model->Surfaces()[0]->_Texture() || xr_strcmp(model->Surfaces()[0]->_Texture(), texture) ||
+			!model->Surfaces()[0]->_ShaderName() || xr_strcmp(model->Surfaces()[0]->_ShaderName(), Shader) ||
+			!model->Surfaces()[0]->_GameMtlName() || xr_strcmp(model->Surfaces()[0]->_GameMtlName(), Material))
+		{
+			xr_delete(obj);
+			return "Cannot verify the generated patch. Existing library files are not replaced.";
+		}
+		Fvector scale;
+		scale.set(width, 1.f, length);
+		obj->SetScale(scale);
+		obj->SetPosition(position);
+		obj->SetLoadedState();
+		Scene->SelectObjects(false, OBJCLASS_SCENEOBJECT);
+		Scene->AppendObject(obj, true);
+		Msg("* Local water: %s, %.2f x %.2f m, %s", ref, width, length, texture);
+		return nullptr;
+	}
+
+	static void DrawMenu()
+	{
+		static xr_string texture = DefaultTexture;
+		static xr_vector<xr_string> list;
+		static bool collected = false;
+		static float width = 3.f, length = 2.f;
+		static Fvector p{ 0.f, 0.f, 0.f };
+		static const char* status = nullptr;
+		ImGui::PushItemWidth(205.f);
+		ImGui::TextDisabled("Water surface only, not a swimming volume");
+		if (!collected || ImGui::Button("Refresh game textures"))
+		{
+			list.clear();
+			FS_FileSet files;
+			FS.file_list(files, "$game_textures$", FS_ListFiles | FS_ClampExt, "*.dds");
+			for (const auto& file : files)
+			{
+				xr_string candidate = file.name;
+				if (candidate.find("water") == xr_string::npos || candidate.find("_bump") != xr_string::npos ||
+					candidate.StartWith("ui\\") || candidate.StartWith("ed\\") || candidate.size() > 160) continue;
+				list.push_back(candidate);
+			}
+			if (!list.empty() && std::find(list.begin(), list.end(), texture) == list.end()) texture = list.front();
+			collected = true;
+		}
+		if (ImGui::BeginCombo("Game DDS", list.empty() ? "No water DDS installed" : texture.c_str()))
+		{
+			for (const auto& item : list)
+				if (ImGui::Selectable(item.c_str(), item == texture)) texture = item;
+			ImGui::EndCombo();
+		}
+		ImGui::DragFloat("Width X, m", &width, 0.05f, 0.1f, 512.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::DragFloat("Depth Z, m", &length, 0.05f, 0.1f, 512.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::DragFloat3("Centre XYZ", &p.x, 0.05f);
+		if (ImGui::Button("Use selected object's position"))
+		{
+			status = "Select one static object first.";
+			for (auto* item : Scene->ListObj(OBJCLASS_SCENEOBJECT))
+			{
+				if (!item->Selected()) continue;
+				p.set(item->GetPosition());
+				status = nullptr;
+				break;
+			}
+		}
+		ImGui::BeginDisabled(list.empty());
+		if (ImGui::Button("Place local water"))
+		{
+			status = Place(texture.c_str(), p, width, length);
+			if (!status) ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndDisabled();
+		if (status) ImGui::TextColored(ImVec4(1.f, 0.7f, 0.4f, 1.f), "%s", status);
+		ImGui::TextDisabled("Move and scale after placing. Ctrl+Z undoes placement.");
+		ImGui::PopItemWidth();
+	}
+}
+
+bool QALocalWater()
+{
+	if (!Scene->ListObj(OBJCLASS_SCENEOBJECT).empty() || !FS.exist("$game_textures$", "qa\\grid.dds")) return false;
+	Fvector position; position.set(2.f, 0.25f, -3.f);
+	const char* tex = FS.exist("$game_textures$", "water\\water_water.dds") ? LocalWater::DefaultTexture : "qa\\grid";
+	const char* error = LocalWater::Place(tex, position, 2.5f, 1.25f);
+	if (error) Msg("! QA water: %s", error);
+	return !error && Scene->ListObj(OBJCLASS_SCENEOBJECT).size() == 1;
+}
 
 UIMainMenuForm::UIMainMenuForm()
 {
@@ -112,7 +312,7 @@ void UIMainMenuForm::Draw()
 	if (IXBeginMainMenuBar())
 	{
 		ImVec2 cp;
-		if (ImGui::BeginMenu("File")){
+		if (ImGui::BeginMenu("Файл###File")){
 			DrawMenuItemI("Clear", ICON_FA_FILE, COMMAND_CLEAR);
 			DrawMenuItemI("Open", ICON_FA_FILE_IMPORT, COMMAND_LOAD);
 			DrawMenuItemI("Save", ICON_FA_FLOPPY_DISK, COMMAND_SAVE, LTools->m_LastFileName);
@@ -150,16 +350,14 @@ void UIMainMenuForm::Draw()
 		}
 		
 
-		if (ImGui::BeginMenu("Scene")){
+		SdkWorldBrowser::Menu();
+		SdkGrass::DrawMenu();
+		if (ImGui::BeginMenu("Сцена###Scene")){
 			{
-				bool selected = !MainForm->GetWorldPropertiesFrom()->IsClosed();
-				if (ImGui::MenuItemI("World Properties", ICON_FA_EARTH_EUROPE, "", &selected))
-				{
-					if (selected)
-						MainForm->GetWorldPropertiesFrom()->Open();
-					else
-						MainForm->GetWorldPropertiesFrom()->Close();
-				}
+				auto* left = MainForm->GetLeftBarForm();
+				bool selected = left->HasPane(UILeftBarForm::Pane::World);
+				if (ImGui::MenuItemI("Свойства мира", ICON_FA_EARTH_EUROPE, "", &selected))
+					left->SetPane(UILeftBarForm::Pane::World, selected);
 
 				if (ImGui::MenuItemI("Export as archive", ICON_FA_FILE_ZIPPER))
 				{
@@ -205,7 +403,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Compile")) {
+		if (ImGui::BeginMenu("Сборка###Compile")) {
 			if (ImGui::BeginMenuI("Make", ICON_FA_WRENCH))
 			{
 				DrawMenuItem("Make All", COMMAND_BUILD);
@@ -280,7 +478,14 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Objects")) {
+		if (ImGui::BeginMenu("Объекты###Objects")) {
+			if (ImGui::MenuItem("Open Terrain Editor...")) LocalWater::OpenTerrainEditor();
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("Opens a separate editor. Save and Export there, then use Objects > Reload here.");
+			if (ImGui::BeginMenu("Local water plane"))
+			{
+				LocalWater::DrawMenu();
+				ImGui::EndMenu();
+			}
 			DrawMenuItemI("Library Editor", ICON_FA_BOOK, COMMAND_LIBRARY_EDITOR);
 			ImGui::Separator();
 
@@ -298,7 +503,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Images")) {
+		if (ImGui::BeginMenu("Текстуры###Images")) {
 			DrawMenuItemI("Image Editor", ICON_FA_IMAGE, COMMAND_IMAGE_EDITOR);
 			ImGui::Separator();
 
@@ -328,7 +533,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Sounds")) {
+		if (ImGui::BeginMenu("Звуки###Sounds")) {
 			DrawMenuItemI("Sound Editor", ICON_FA_MUSIC, COMMAND_SOUND_EDITOR, "");
 			ImGui::Separator();
 
@@ -341,7 +546,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Options")) {
+		if (ImGui::BeginMenu("Настройки###Options")) {
 			if (ImGui::BeginMenu("Render"))
 			{
 				if (ImGui::BeginMenu("Quality"))
@@ -546,7 +751,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsStatistic);
-				if (ImGui::MenuItem("Stats", "", &selected))
+				if (ImGui::MenuItem("FPS и статистика", "", &selected))
 				{
 					psDeviceFlags.set(rsStatistic, selected);
 					UI->RedrawScene();
@@ -555,7 +760,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Windows"))
+		if (ImGui::BeginMenu("Окна###Windows"))
 		{
 			DrawMenuItemI("Light Anim Editor", ICON_FA_LIGHTBULB, COMMAND_LIGHTANIM_EDITOR);
 
@@ -575,28 +780,25 @@ void UIMainMenuForm::Draw()
 
 			{
 				bool selected = MainForm->GetLeftBarForm()->IsShowSnapList();
-				if (ImGui::MenuItem("Snap List", "", &selected))
+				if (ImGui::MenuItem("Привязка в панели «Сцена»", "", &selected))
 				{
 					MainForm->GetLeftBarForm()->ShowSnapList(selected);
 				}
 			}
 			{
-				bool selected = !MainForm->GetPropertiesForm()->IsClosed();
-				if (ImGui::MenuItemI("Properties", ICON_FA_GEAR, "", &selected))
-				{
-					if (selected)
-						MainForm->GetPropertiesForm()->Open();
-					else
-						MainForm->GetPropertiesForm()->Close();
-				}
+				auto* left = MainForm->GetLeftBarForm();
+				bool selected = left->HasPane(UILeftBarForm::Pane::Properties);
+				if (ImGui::MenuItemI("Свойства объекта", ICON_FA_GEAR, "", &selected))
+					left->SetPane(UILeftBarForm::Pane::Properties, selected);
+				selected = left->HasPane(UILeftBarForm::Pane::Placed);
+				if (ImGui::MenuItem("Объекты на карте", "", &selected))
+					left->SetPane(UILeftBarForm::Pane::Placed, selected);
 			}
 			{
-				bool selected = AllowLogCommands();
-
-				if (ImGui::MenuItem("Log", *GetCommandShortcat(COMMAND_LOG_COMMANDS), &selected))
-				{
-					ExecCommand(COMMAND_LOG_COMMANDS, ELog.IsVisible());
-				}
+				auto* left = MainForm->GetLeftBarForm();
+				bool selected = left->HasPane(UILeftBarForm::Pane::Log);
+				if (ImGui::MenuItem("Журнал", *GetCommandShortcat(COMMAND_LOG_COMMANDS), &selected))
+					left->SetPane(UILeftBarForm::Pane::Log, selected);
 
 				CUIThemeManager& ThemeInstance = CUIThemeManager::Get();
 				bool selected2 = !ThemeInstance.IsClosed();
@@ -632,7 +834,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Help")) {
+		if (ImGui::BeginMenu("Справка###Help")) {
 			if (ImGui::MenuItem("Wiki", ""))
 			{
 
@@ -647,7 +849,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Plugins", "")) {
+		if (ImGui::BeginMenu("Плагины###Plugins", "")) {
 			CPluginsManagers& PlugMngr = CPluginsManagers::Instance();
 
 			bool NeedReinit = false;
@@ -690,23 +892,6 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		{
-			bool selected = UIObjectList::IsOpen();
-			ImGui::SetCursorPosY((UI->GetMenuBarButtonHeight() - ImGui::GetFontSize()) / 2.f - ImGui::GetStyle().FramePadding.y);
-
-			if (ImGui::Checkbox("Object List", &selected))
-			{
-				if (UIObjectList::IsOpen())
-				{
-					UIObjectList::Close();
-				}
-				else
-				{
-					UIObjectList::Show();
-				}
-			}
-		}
-		
 		ImGui::SameLine();
 		ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 405);
 		ImGui::SetCursorPosY(4);
@@ -732,6 +917,8 @@ void UIMainMenuForm::Draw()
 	ImGui::PopStyleColor();
 	ImGui::PopStyleVar(1);
 
+	SdkWorldBrowser::Draw();
+	SdkGrass::DrawPanel();
 	if (IsChooseFormDraw)
 	{
 		xr_string TextureName;
@@ -942,4 +1129,3 @@ void UIMainMenuForm::ExportLevelAsArchive()
 		ParseObject(NormalPtr->m_pRefs, NormalPtr->m_pRefs->GetName(), RawObjectPath);
 	}
 }
-

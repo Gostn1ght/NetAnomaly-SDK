@@ -88,11 +88,12 @@ IC	const CObjectItemAbstract *CObjectFactory::item	(const CLASS_ID &clsid, bool 
 {
 	actualize			();
 	const_iterator		I = std::lower_bound(clsids().begin(),clsids().end(),clsid,CObjectItemPredicate());
-	if (I == clsids().end())
+	if (I == clsids().end() || (*I)->clsid() != clsid)
 	{
-		string16			temp;
+		string16 temp;
 		CLSID2TEXT(clsid,temp);
-		R_ASSERT3(I != clsids().end(), "Unable to find class_id", temp);
+		if (no_assert) Msg("! [SDK spawn] Unsupported factory class '%s'",temp);
+		else R_ASSERT3(false, "Unable to find class_id", temp);
 		return nullptr;
 	}
 #ifdef DEBUG

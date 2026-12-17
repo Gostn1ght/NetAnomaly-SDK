@@ -74,3 +74,7 @@ cmake-build*/
 linux/sal.h
 *.TMP
 util/wrap_config.json
+
+# Source module required by LevelEditor (not build artifacts).
+!/src/Editors/LevelEditor/Editor/Builder/
+!/src/Editors/LevelEditor/Editor/Builder/*

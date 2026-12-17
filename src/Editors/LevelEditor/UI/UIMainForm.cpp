@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../xrECore/Editor/UILogForm.h"
 
 #include "../xrECore/Editor/EditorChooseEvents.h"
 #include "../xrECore/Editor/UIEditLightAnim.h"
@@ -34,6 +35,11 @@ UIMainForm::UIMainForm()
 	m_Render = new UIRenderForm();
 	m_MainMenu = new UIMainMenuForm();
 	m_LeftBar = new UILeftBarForm();
+	UILogForm::SetSidebarToggle([](bool shown)
+	{
+		if (MainForm)
+			MainForm->GetLeftBarForm()->SetPane(UILeftBarForm::Pane::Log, shown);
+	});
 	m_Properties = new UILPropertiesForm();
 	m_WorldProperties = new UIWorldPropertiesFrom();
 	m_Render->SetContextMenuEvent(TOnRenderContextMenu(this, &UIMainForm::DrawContextMenu));
@@ -99,48 +105,16 @@ void UIMainForm::ResetEnd()
 
 void UIMainForm::LoadWindowsStates()
 {
-	CLevelPreferences* LPrefs = static_cast<CLevelPreferences*>(EPrefs);
-
-	if (LPrefs->OpenObjectList)
-	{
-		UIObjectList::Show();
-	}
-	else
-	{
-		UIObjectList::Close();
-	}
-
-	if (LPrefs->OpenProperties)
-	{
-		m_Properties->Open();
-	}
-	else
-	{
-		m_Properties->Close();
-	}
-
-	if (LPrefs->OpenWorldProperties)
-	{
-		m_WorldProperties->Open();
-	}
-	else
-	{
-		m_WorldProperties->Close();
-	}
-
-	//if (LPrefs->OpenLightAnim)
-	//{
-	//	UIEditLightAnim::Show();
-	//}
+	// The sidebar restores its enabled panes from the profile. Do not reopen
+	// the old Object List, Properties, or World Properties floating windows.
 }
 
 UIMainForm::~UIMainForm()
 {
 	CLevelPreferences* LPrefs = static_cast<CLevelPreferences*>(EPrefs);
 
-	LPrefs->OpenProperties = !m_Properties->IsClosed();
-	LPrefs->OpenWorldProperties = !m_WorldProperties->IsClosed();
-	LPrefs->OpenObjectList = UIObjectList::IsOpen();
+	UILogForm::SetSidebarToggle(nullptr);
+	UIObjectList::Close();
 	LPrefs->OpenLightAnim = UIEditLightAnim::IsOpen();
 
 	ClearChooseEvents();
@@ -264,8 +238,7 @@ void UIMainForm::Draw()
 	m_MainMenu->Draw();
 	m_TopBar->Draw();
 	m_LeftBar->Draw();
-	m_Properties->Draw();
-	m_WorldProperties->Draw();
+
 
 	m_Render->Draw();
 }

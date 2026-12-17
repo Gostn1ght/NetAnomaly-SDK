@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../../xrECore/Editor/SdkAssetOverlay.h"
 #include "Utils/Cursor3D.h"
 #include "../xrengine\GameFont.h"
 #include "UI\UIEditLibrary.h"
@@ -189,6 +190,16 @@ CCommandVar CommandLoad(CCommandVar p1, CCommandVar p2)
 			R->r(&ch, sizeof(ch));
 			bool is_ltx = (ch == '[');
 			FS.r_close(R);
+			if (SdkAssetOverlay::SetSceneTextureScope(temp_fn.c_str()))
+			{
+				// Bar/Rostok and the two Stancia variants contain different
+				// pixels under these same native material names. Drop only
+				// named texture bindings after the old scene has cleared.
+				xr_vector<xr_string> terrain = { "terrain\\terrain_bar", "terrain\\terrain_bar_lm",
+					"terrain\\terrain_stancia_land", "terrain\\terrain_stancia_land_lm",
+					"terrain\\terrain_stancia_ghost", "terrain\\terrain_stancia_ghost_lm" };
+				EDevice->Resources->ED_UpdateTextures(&terrain);
+			}
 			LTools->m_LastFileName = temp_fn.c_str();
 
 			LUI->LoaderEvent.run
@@ -1452,7 +1463,6 @@ Ivector2 CLevelMain::GetRenderMousePosition() const
 void CLevelMain::OnDrawUI()
 {
 	inherited::OnDrawUI();
-	UIObjectList::Update();
 	if (LTools->GetToolForm())
 	{
 		LTools->GetToolForm()->OnDrawUI();

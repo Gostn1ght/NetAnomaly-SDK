@@ -1,5 +1,6 @@
 ﻿//---------------------------------------------------------------------------
 #include "stdafx.h"
+#include "SdkViewportQuality.h"
 
 #include "../xrEngine/GameFont.h"
 #include <sal.h>
@@ -296,11 +297,33 @@ void CEditorRenderDevice::Destroy()
 //---------------------------------------------------------------------------
 void CEditorRenderDevice::_SetupStates()
 {
-	//Caps.Update();
-	for (u32 i=0; i<Caps.raster.dwStages; i++){
-		float fBias = -1.f;
-		CHK_DX(REDevice->SetSamplerState( i, D3DSAMP_MIPMAPLODBIAS, *((LPDWORD) (&fBias))));
-	}
+    // DX9 starts with MAXANISOTROPY=1, even when a material uses the
+    // anisotropic filter. The shader-capable pixel device has 16 samplers.
+    string_path fidelityPath{};
+    const bool gamePreview = strstr(Core.Params, "-worldview") && !SdkUseLegacyTerrainQa() &&
+        FS.exist(fidelityPath, "$game_shaders$", "editor\\sdk_terrain_fidelity.ps.hlsl");
+    D3DCAPS9 hardware{};
+    const DWORD maxAF = gamePreview && SUCCEEDED(REDevice->GetDeviceCaps(&hardware)) ?
+        std::clamp<DWORD>(hardware.MaxAnisotropy, 1u, 16u) : 1u;
+    const float fBias = gamePreview ? -0.5f : -1.f;
+    DWORD biasBits;
+    std::memcpy(&biasBits, &fBias, sizeof(biasBits));
+    for (u32 i = 0; i < (gamePreview ? 16u : Caps.raster.dwStages); ++i)
+    {
+        if (gamePreview) CHK_DX(REDevice->SetSamplerState(i, D3DSAMP_MAXANISOTROPY, maxAF));
+        CHK_DX(REDevice->SetSamplerState(i, D3DSAMP_MIPMAPLODBIAS, biasBits));
+    }
+    if (strstr(Core.Params, "-qa_terrain_"))
+    {
+        DWORD actualAF = 0, actualBias = 0;
+        if (SUCCEEDED(REDevice->GetSamplerState(0, D3DSAMP_MAXANISOTROPY, &actualAF)) &&
+            SUCCEEDED(REDevice->GetSamplerState(0, D3DSAMP_MIPMAPLODBIAS, &actualBias)))
+        {
+            float readabilityBias;
+            std::memcpy(&readabilityBias, &actualBias, sizeof(readabilityBias));
+            Msg("* [SDK terrain QA] hardware sampler AF=%lu mipBias=%.2f", actualAF, readabilityBias);
+        }
+    }
 	EDevice->SetRS(D3DRS_DITHERENABLE,	true				);
     EDevice->SetRS(D3DRS_COLORVERTEX,		true				);
     EDevice->SetRS(D3DRS_STENCILENABLE,	false				);

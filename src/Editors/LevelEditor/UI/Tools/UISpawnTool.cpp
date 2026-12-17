@@ -66,12 +66,9 @@ void UISpawnTool::Draw()
 
 void UISpawnTool::DrawObjectsList()
 {
-	if (ImGui::Begin("Edit Group Items"))
-	{
+	if (ImGui::BeginChild("##sceneSpawnItems"))
 		m_SpawnList->Draw();
-	}
-
-	ImGui::End();
+	ImGui::EndChild();
 }
 
 void UISpawnTool::SelByRefObject(bool flag)

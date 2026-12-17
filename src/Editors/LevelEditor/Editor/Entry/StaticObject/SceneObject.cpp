@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../../Utils/PlacementAssist.h"
 
 #define BLINK_TIME 300.f
 
@@ -32,6 +33,7 @@ void CSceneObject::ReloadReferences()
 
 CSceneObject::~CSceneObject()
 {
+	PlacementAssist::Forget(this);
 	for (CSurface* i : m_Surfaces) { i->OnDeviceDestroy(); xr_delete(i); }
 	Lib.RemoveEditObject(m_pReference);
 }
@@ -123,10 +125,11 @@ void CSceneObject::Render(int priority, bool strictB2F)
 			if (false==strictB2F){
 				EDevice->SetShader(EDevice->m_WireShader);
 				RCache.set_xform_world(_Transform());
-				u32 clr = Locked()?0xFFFF0000:0xFFFFFFFF;
+				u32 clr = (Locked() || PlacementAssist::IsHighlighted(this))?0xFFFF3030:0xFFFFFFFF;
 				DU_impl.DrawSelectionBoxB(m_pReference->GetBox(),&clr);
 			}else{
-				RenderBlink	();
+				if (PlacementAssist::IsHighlighted(this)) RenderSelection(0xA0FF2929);
+				else RenderBlink();
 			}
 		}
 	}

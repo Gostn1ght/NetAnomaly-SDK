@@ -6,6 +6,29 @@ struct STerrainLayer
 {
 	xr_string Name;
 	u32 PreviewColor = 0xff808080;	// ARGB, used by the viewport and the exported base texture
+	xr_string Texture;
+	float TileMeters = 8.f;
+	U32Vec Pixels;
+	u32 Width = 0, Height = 0;
+
+	xr_string NormalTexture, HeightTexture;
+	float NormalStrength = 1.f;
+	float HeightMeters = 0.02f;
+
+	bool SetTexture(const char* ref);
+	// Conventional tangent RGB (+X right, +Y image-up) and a separate linear grayscale DDS.
+	// An empty reference removes the detail. Invalid input never replaces the current map.
+	static bool IsDetailTextureRef(const char* ref);
+	bool SetNormalTexture(const char* ref);
+	bool SetHeightTexture(const char* ref);
+	bool HasNormal() const { return !NormalPixels.empty(); }
+	bool HasHeight() const { return !HeightPixels.empty(); }
+	Fvector SampleNormal(float x, float z) const;
+	float SampleHeight(float x, float z) const;
+	u32 Sample(float x, float z) const;
+
+	U32Vec NormalPixels, HeightPixels;
+	u32 NormalWidth = 0, NormalHeight = 0, HeightWidth = 0, HeightHeight = 0;
 };
 
 class CTerrainData
@@ -20,6 +43,7 @@ public:
 	float Size = 0.f;					// side length, meters
 	xr_vector<float> Heights;			// meters, Resolution * Resolution, row = z
 	xr_vector<u8> Weights;				// LayerCount bytes per vertex
+	xr_vector<u8> Grass;			// density, 0..255, independent of surface splat weights
 	STerrainLayer Layers[LayerCount];
 	xr_string Shader = "levels\\escape_grass";
 	xr_string GameMtl = "materials\\earth";
@@ -55,4 +79,4 @@ public:
 	bool ExportTextures(const char* base_dds, const char* mask_dds, u32 tex_size) const;
 };
 
-bool WriteDDS_A8R8G8B8(const char* path, u32 size, const xr_vector<u32>& argb);
+bool WriteDDS_A8R8G8B8(const char* path, u32 size, const xr_vector<u32>& argb, bool isMask = false);

@@ -80,6 +80,22 @@ void CLevelPreferences::Load()
 		GetSafe(*windows, "light_anim", OpenLightAnim);
 
 		GetSafe(*windows, "log_clear_in_pie", UILogForm::bClearInPIE);
+
+		// In older profiles the three editing windows had independent flags.
+		// Keep their visibility on migration, without resurrecting floating panes.
+		using Pane = UILeftBarForm::Pane;
+		int mask = -1;
+		GetSafe(*windows, "scene_sidebar_mask", mask);
+		if (mask >= 0 && mask <= 0xFF)
+			SceneSidebarMask = mask;
+		else
+			SceneSidebarMask = 0x0F
+				| (OpenProperties ? UILeftBarForm::PaneBit(Pane::Properties) : 0)
+				| (OpenWorldProperties ? UILeftBarForm::PaneBit(Pane::World) : 0)
+				| (OpenObjectList ? UILeftBarForm::PaneBit(Pane::Placed) : 0);
+		GetSafe(*windows, "scene_sidebar_active", SceneSidebarActive);
+		if (SceneSidebarActive < -1 || SceneSidebarActive >= static_cast<int>(Pane::None))
+			SceneSidebarActive = -1;
 	}
 
 	if (const auto* comp = GetObjectSafe(JSONData, "Compilers Path"))
@@ -149,9 +165,12 @@ void CLevelPreferences::Save()
 	inherited::Save		();
 
 	JSONData["gizmo"]["matrixmode"] = imManipulator.MatrixMode;
-	JSONData["windows"]["object_list"] = OpenObjectList;
-	JSONData["windows"]["properties"] = OpenProperties;
-	JSONData["windows"]["world_properties"] = OpenWorldProperties;
+	using Pane = UILeftBarForm::Pane;
+	JSONData["windows"]["object_list"] = (SceneSidebarMask & UILeftBarForm::PaneBit(Pane::Placed)) != 0;
+	JSONData["windows"]["properties"] = (SceneSidebarMask & UILeftBarForm::PaneBit(Pane::Properties)) != 0;
+	JSONData["windows"]["world_properties"] = (SceneSidebarMask & UILeftBarForm::PaneBit(Pane::World)) != 0;
+	JSONData["windows"]["scene_sidebar_mask"] = SceneSidebarMask;
+	JSONData["windows"]["scene_sidebar_active"] = SceneSidebarActive;
 	JSONData["windows"]["snap_list"] = OpenSnapList;
 	JSONData["windows"]["log_clear_in_pie"] = UILogForm::bClearInPIE;
 	JSONData["windows"]["light_anim"] = OpenLightAnim;

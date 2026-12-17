@@ -390,6 +390,11 @@ void CObjectFactory::register_classes	()
 	ADD(CMosquitoBald			,CSE_ALifeAnomalousZone			,CLSID_Z_DEAD					,"zone_dead");
 
 	ADD(CLevelChanger			,CSE_ALifeLevelChanger			,CLSID_LEVEL_CHANGER			,"level_changer");
+#ifdef NO_XR_GAME
+	// Classic CoC/Anomaly sections use LVL_CHNG. Never resolve a
+	// legacy level changer to an unrelated next-sorted class.
+	ADD(CLevelChanger, CSE_ALifeLevelChanger, CLSID_LEVEL_CHANGER_LEGACY, "level_changer_legacy");
+#endif
 
 	ADD(CScriptZone				,CSE_ALifeSpaceRestrictor		,CLSID_SCRIPT_ZONE				,"script_zone");
 	ADD(CSmartZone				,CSE_ALifeSmartZone				,CLSID_SMART_ZONE				,"smart_zone");

@@ -104,8 +104,9 @@ void DragDrop(const xr_string& Path, int Type)
 			string256 namebuffer;
 			Scene->GenObjectName(OBJCLASS_TERRAIN, namebuffer, NewPath.data());
 			CTerrain* obj = new CTerrain(nullptr, namebuffer);
-			if (!obj->Valid()) {
+			if (!obj || !obj->Valid()) {
 				xr_delete(obj);
+				return;
 			}
 
 			obj->SetLoadedState();
@@ -122,8 +123,9 @@ void DragDrop(const xr_string& Path, int Type)
 			Scene->GenObjectName(OBJCLASS_SCENEOBJECT, namebuffer, NewPath.data());
 			CSceneObject* obj = new CSceneObject(nullptr, namebuffer);
 			CEditableObject* ref = obj->SetReference(NewPath.data());
-			if (!obj->Valid()) {
+			if (!obj || !obj->Valid()) {
 				xr_delete(obj);
+				return;
 			}
 
 			obj->MoveTo(p, n);
@@ -147,7 +149,7 @@ void DragDrop(const xr_string& Path, int Type)
 			IVERIFY(NameBuilder.size()+10 < sizeof(namebuffer));
 			Scene->GenObjectName(OBJCLASS_SPAWNPOINT, namebuffer, NameBuilder.data());
 			auto obj = Scene->GetOTool(OBJCLASS_SPAWNPOINT)->CreateObject((void*)Path.data(), namebuffer);
-			if (!obj->Valid())
+			if (!obj || !obj->Valid())
 			{
 				xr_delete(obj);
 				return;
@@ -175,9 +177,10 @@ void DragDrop(const xr_string& Path, int Type)
 				obj->SetName(namebuffer);
 			}
 
-			if (!obj->Valid())
+			if (!obj || !obj->Valid())
 			{
 				xr_delete(obj);
+				return;
 			}
 
 			obj->MoveTo(p, n);

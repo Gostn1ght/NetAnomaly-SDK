@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "UITopBarForm.h"
+#include "../Editor/Utils/StaticDent.h"
 #include <shellapi.h>
 #include "IconsFontAwesome6.h"
 #include "../xrECore/Editor/imgui_EditorEx.h"
@@ -97,6 +98,9 @@ void UITopBarForm::Draw()
 				IMGUI_HINT_BUTTON("I_CNS", Icons["new_scene"],"Clear/New Scene", ImDrawFlags_RoundCornersLeft, ClickNew);
 				IMGUI_HINT_BUTTON("I_OL", Icons["open_level"], "Open level", ImDrawFlags_RoundCornersNone, ClickOpen);
 				IMGUI_HINT_BUTTON("I_SL", Icons["save_level"],"Save level", ImDrawFlags_RoundCornersRight, ClickSave);
+                if (ImGui::Button("Dent", ImVec2(ButtonSize * 1.8f, ButtonSize)))
+                    StaticDent::open = !StaticDent::open;
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dent / pull a copy of the selected static object");
 			}
 
 			if (ImGui::TableNextColumn())
@@ -211,6 +215,14 @@ void UITopBarForm::Draw()
 	ImGui::End();
 	ImGui::PopStyleColor(2);
 	ImGui::PopStyleVar(6);
+    StaticDent::Draw();
+}
+
+bool RunStaticDentSmoke()
+{
+    bool passed = StaticDent::Smoke();
+    Msg("%s [DENT] native copy, undo, redo: %s", passed ? "*" : "!", passed ? "PASS" : "FAIL");
+    return passed;
 }
 
 void UITopBarForm::InitIcons()

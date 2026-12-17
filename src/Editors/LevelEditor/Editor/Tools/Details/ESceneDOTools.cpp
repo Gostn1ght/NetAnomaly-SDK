@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Editor/Utils/SdkGrass.h"
 
 static const u32 DETMGR_VERSION = 0x0003ul;
 enum{
@@ -48,6 +49,7 @@ void EDetailManager::ClearSlots()
 }
 void EDetailManager::ClearBase()
 {
+    SdkGrass::ForgetGround(nullptr);
     m_Base.Clear		();
     m_SnapObjects.clear	();
 }
@@ -85,7 +87,7 @@ void EDetailManager::OnRender(int priority, bool strictB2F)
 	if (dtSlots){
     	if (1==priority){
         	if (false==strictB2F){
-            	if (m_Flags.is(flSlotBoxesDraw)){
+            	if (m_Flags.is(flSlotBoxesDraw) && !SdkGrass::CleanView()){
                     RCache.set_xform_world(Fidentity);
                     EDevice->SetShader	(EDevice->m_WireShader);
 
@@ -113,8 +115,13 @@ void EDetailManager::OnRender(int priority, bool strictB2F)
                 }
             }else{
 				RCache.set_xform_world				(Fidentity);
-                if (m_Flags.is(flBaseTextureDraw))	m_Base.Render			(m_Flags.is(flBaseTextureBlended));
-				if (m_Flags.is(flObjectsDraw))		CDetailManager::Render	();
+                if (m_Flags.is(flBaseTextureDraw) && !SdkGrass::CleanView())	m_Base.Render			(m_Flags.is(flBaseTextureBlended));
+				if (SdkGrass::ShowGrass() && (m_Flags.is(flObjectsDraw)||SdkGrass::CleanView()))
+				{
+					CDetailManager::Render();
+					SdkGrass::NoteDraw(*this);
+				}
+                SdkGrass::DrawRing();
             }
         }
     }
@@ -145,6 +152,7 @@ void EDetailManager::OnDeviceDestroy()
 
 void EDetailManager::OnObjectRemove(CCustomObject* O, bool bDeleting)
 {
+    SdkGrass::ForgetGround(O);
 	ObjectIt it=std::find(m_SnapObjects.begin(),m_SnapObjects.end(),O);
 	if (it!=m_SnapObjects.end()){
     	m_RTFlags.set		(flRTGenerateBaseMesh,true);
@@ -153,13 +161,38 @@ void EDetailManager::OnObjectRemove(CCustomObject* O, bool bDeleting)
 }
 void EDetailManager::OnSynchronize()
 {
+    SdkGrass::OnGrassSync(this);
 }
 void EDetailManager::OnSceneUpdate()       
 {
 }
 
+bool EDetailManager::SwapGrassReference(int id,const char* ref)
+{
+    if (!IsEditable() || Scene->locked() || id<0 || size_t(id)>=objects.size()) return false;
+    auto* old=static_cast<EDetail*>(objects[id]);
+    auto* next=new EDetail();
+    next->m_fMinScale=old->m_fMinScale;next->m_fMaxScale=old->m_fMaxScale;
+    next->m_fDensityFactor=old->m_fDensityFactor;next->m_Flags.assign(old->m_Flags);
+    if (!next->Update(ref) || next->number_vertices!=old->number_vertices ||
+        next->number_indices!=old->number_indices)
+    {xr_delete(next);return false;}
+    if (Scene->GetUndoCount()==0) Scene->UndoSave();
+    Device.details_task.wait();
+    hw_Unload();
+    for (auto& entry:m_ColorIndices)
+        for (auto& model:entry.second) if (model==old) model=next;
+    objects[id]=next;
+    xr_delete(old);
+    hw_Load();
+    InvalidateCache();
+    SetChanged(true);Scene->UndoSave();UI->RedrawScene();
+    return true;
+}
+
 void EDetailManager::OnFrame()
 {
+    SdkGrass::UpdateHover();
     if (m_RTFlags.is(flRTGenerateBaseMesh)&&m_Base.Valid()){
     	m_RTFlags.set		(flRTGenerateBaseMesh,false);
 	    m_Base.CreateRMFromObjects(m_BBox,m_SnapObjects);

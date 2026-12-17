@@ -1,11 +1,22 @@
 // LevelEditor.cpp : Определяет точку входа для приложения.
 //
 #include "stdafx.h"
+#include "../xrECore/Editor/SdkAssetOverlay.h"
+#include "../xrECore/Editor/SdkViewportQuality.h"
+#include "UI/SdkViewportQa.inl"
 
 #include "Engine/XrGameManager.h"
 #include "Engine/XRayEditor.h"
 
 #include "Editor/Utils/ContentView.h"
+#include "Editor/Utils/PlacementAssist.h"
+#include "Editor/Utils/SdkGrass.h"
+bool RunStaticDentSmoke();
+bool QALocalWater();
+bool QALocalGrass();
+#include "../../xrServerEntities/LevelGameDef.h"
+#include "Editor/Utils/SpawnPalette.h"
+
 #include "Editor/Scene/LEPhysics.h"
 #include "UI/UIEditLibrary.h"
 
@@ -22,6 +33,7 @@
 
 ECORE_API extern bool bIsLevelEditor;
 void DragDrop(const xr_string&, int);
+bool RunSdkWorldCatalogSmoke();
 
 // Command line actions of the NetAnomaly SDK: -make_lods, -scene, -add_object
 static void RunStartupCommands()
@@ -35,11 +47,13 @@ static void RunStartupCommands()
 
 	// -scene <name.level>: open a scene from $maps$ right after startup
 	string_path scene_path = {};
+	bool qaNewScene = false;
 	if (strstr(Core.Params, "-scene ")) {
 		string_path scene_name;
 		sscanf(strstr(Core.Params, "-scene ") + 7, "%[^ ] ", scene_name);
 		FS.update_path(scene_path, _maps_, scene_name);
-		if (FS.exist(scene_path))
+		qaNewScene = !FS.exist(scene_path);
+		if (!qaNewScene)
 			ExecCommand(COMMAND_LOAD, xr_string(scene_path));
 	}
 
@@ -78,6 +92,90 @@ static void RunStartupCommands()
 			}
 		}
 	}
+    // Opt-in integration tests: never act on user maps, never overwrite an existing QA scene.
+    if (scene_path[0] && std::filesystem::is_regular_file("checks/isolated-fixture.flag"))
+    {
+        const std::string scene = std::filesystem::path(scene_path).filename().string();
+        if (strstr(Core.Params, "-qa_assets") && scene == "qa_import.level")
+            GContentView->StartAssetImport(true);
+        if (strstr(Core.Params, "-qa_placement") && scene == "qa_smoke.level")
+        {
+            LUI->LoaderEvent.wait();
+            Msg("[Placement QA] status: %s", PlacementAssist::RunPlacementSmoke() ? "PASS" : "FAIL");
+        }
+        if (strstr(Core.Params, "-qa_dent") && qaNewScene && scene == "qa_dent.level")
+        {
+            LUI->LoaderEvent.wait();
+            if (RunStaticDentSmoke())
+                ExecCommand(COMMAND_SAVE, xr_string(scene_path), 0);
+        }
+        if (strstr(Core.Params, "-qa_water") && qaNewScene && scene == "qa_water.level")
+        {
+            LUI->LoaderEvent.wait();
+            if (QALocalWater())
+                ExecCommand(COMMAND_SAVE, xr_string(scene_path), 0);
+        }
+        if (strstr(Core.Params, "-qa_grass") && scene == "qa_water.level")
+        {
+            Msg("* QA grass result: %s", QALocalGrass() ? "PASS" : "FAIL");
+            xrLogger::FlushLog();
+        }
+        if (strstr(Core.Params, "-qa_env") && qaNewScene && scene == "qa_env.level")
+        {
+            LUI->LoaderEvent.wait();
+            if (Scene->ListObj(OBJCLASS_SPAWNPOINT).empty())
+            {
+                const auto start = UI->m_ContextRStart;
+                const auto dir = UI->m_ContextRDir;
+                Scene->UndoSave();
+                UI->m_ContextRStart.set(.2f, 10.f, .3f);
+                UI->m_ContextRDir.set(0.f, -1.f, 0.f);
+                DragDrop(ENVMOD_CHOOSE_NAME, OBJCLASS_SPAWNPOINT);
+                UI->m_ContextRStart = start;
+                UI->m_ContextRDir = dir;
+                const bool added = Scene->ListObj(OBJCLASS_SPAWNPOINT).size() == 1;
+                const bool undone = added && Scene->Undo() && Scene->ListObj(OBJCLASS_SPAWNPOINT).empty();
+                const bool redone = undone && Scene->Redo() && Scene->ListObj(OBJCLASS_SPAWNPOINT).size() == 1;
+                Msg("[Spawn QA] Drop env modifier: add=%d undo=%d redo=%d", int(added), int(undone), int(redone));
+                if (redone)
+                    ExecCommand(COMMAND_SAVE, xr_string(scene_path), 0);
+            }
+        }
+        if (strstr(Core.Params, "-qa_demo") && qaNewScene && scene == "sdk_demo.level")
+        {
+            LUI->LoaderEvent.wait();
+            auto place = [](const char* ref, Fvector position, Fvector scale)
+            {
+                string256 name;
+                Scene->GenObjectName(OBJCLASS_SCENEOBJECT, name, ref);
+                CSceneObject* object = new CSceneObject(nullptr, name);
+                if (!object->SetReference(ref) || !object->Valid())
+                {
+                    xr_delete(object);
+                    return false;
+                }
+                object->SetScale(scale);
+                object->SetPosition(position);
+                object->SetLoadedState();
+                Scene->AppendObject(object);
+                return true;
+            };
+            const bool ok = Scene->ListObj(OBJCLASS_SCENEOBJECT).empty() &&
+                place("qa\\smoke_pad", {0.f,0.f,0.f}, {1.8f,1.f,1.3f}) &&
+                place("imports\\props\\qa_crate", {-1.35f,.12f,.45f}, {1.f,1.f,1.f}) &&
+                place("imports\\props\\qa_crate", {-1.35f,1.12f,.45f}, {.8f,.8f,.8f}) &&
+                place("imports\\props\\qa_crate", {-.22f,.12f,.45f}, {1.f,1.f,1.f}) &&
+                place("water\\local\\plane_v1_b9646c13", {1.52f,.127f,-.35f}, {1.6f,1.f,1.25f});
+            Msg("[Demo QA] imported models + local water: %s", ok ? "PASS" : "FAIL");
+            if (ok)
+            {
+                Scene->SelectObjects(false, OBJCLASS_SCENEOBJECT);
+                ExecCommand(COMMAND_SAVE, xr_string(scene_path), 0);
+            }
+        }
+        if (strstr(Core.Params, "-qa_spawn") && scene == "qa_smoke.level")
+            Msg("[Spawn QA] Verified registered definitions: %u", unsigned(LevelEditorSpawnPalette::VerifiedCount()));
+    }
 }
 
 int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLine, int nCmdShow)
@@ -109,6 +207,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	}
 
 	Core._initialize("LevelEditor", ELogCallback, 1, fsgame[0] ? fsgame : FSName);
+	SdkAssetOverlay::Mount();
 
 	splash::SetProgressStatus(20, "Initializing Level Tools");
 
@@ -179,6 +278,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	
 	splash::SetProgressStatus(90, "Finalizing UI Setup");
 	GContentView->Init();
+	GContentView->SetGamePreviewPanel(&SdkGrass::DrawScenePreview);
 	UI->PushBegin(GContentView);
 	splash::SetProgressStatus(100, "Finalizing");
 	splash::Close();
@@ -192,6 +292,12 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		SDL_Event Event;
 		while (SDL_PollEvent(&Event))
 		{
+			if (UI && !UI->IsPlayInEditor() && (UI->ViewID == 0 || UI->Views[0].m_Camera.IsNavigating()) &&
+				UI->Views[0].m_Camera.HandleNavigationEvent(Event))
+			{
+				UI->ProcessEvent(&Event); // preserve normal RMB tap ImGui context event
+				continue;
+			}
 			switch (Event.type)
 			{
 			case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
@@ -297,12 +403,40 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				break;
 		}
 
+		SdkViewportQa::BeforeFrame();
 		MainForm->Frame();
+		SdkViewportQa::AfterFrame();
 
 		if (StartupFrames >= 0 && ++StartupFrames == 10)
 		{
 			StartupFrames = -1;
 			RunStartupCommands();
+	if (strstr(Core.Params,"-qa_navigation111") && std::filesystem::is_regular_file("checks/lz111-viewport-test.flag"))
+	{
+		LUI->LoaderEvent.wait();
+		Msg("* [SDK navigation QA] WASD, Space, Ctrl, diagonals, Shift, release=%s",
+			UI->Views[0].m_Camera.RunNavigationQa() ? "PASS" : "FAIL");
+		xrLogger::FlushLog();
+	}
+	if (strstr(Core.Params,"-worldview"))
+	{
+		LUI->LoaderEvent.wait();
+		SdkGrass::ApplyLaunchView(true);
+		SdkViewportQa::Start();
+	}
+	if (strstr(Core.Params,"-qa_grass111_write") && std::filesystem::is_regular_file("checks/lz111-grass-write-test.flag"))
+	{
+		LUI->LoaderEvent.wait();
+		const bool ok=SdkGrass::RunNativeQa();
+		Msg("* [SDK grass QA] result: %s",ok?"PASS":"FAIL");
+		xrLogger::FlushLog();
+	}
+	if (strstr(Core.Params,"-qa_worldcatalog") && std::filesystem::is_regular_file("checks/lz-world-test.flag"))
+	{
+		const bool ok=RunSdkWorldCatalogSmoke();
+		Msg("* [SDK world QA] native result: %s",ok?"PASS":"FAIL");
+		xrLogger::FlushLog();
+	}
 		}
 
 		if (g_pGamePersistent)

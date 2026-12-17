@@ -98,19 +98,27 @@ void CEditableObject::Render(const Fmatrix& parent, int priority, bool strictB2F
 {
 	if (!(m_LoadState.is(LS_RBUFFERS)))
 		DefferedLoadRP();
-	Fvector v;
-	float r;
-	Fbox bb;
-	bb.xform(m_BBox, parent);
-	bb.getsphere(v, r);
-
-	if (EPrefs->object_flags.is(epoDrawLOD) && (m_objectFlags.is(eoUsingLOD) && (CalcSSA(v, r) < ssaLim)))
+    extern ECORE_API bool SdkLegacyMeshPass();
+    const bool legacyPass = SdkLegacyMeshPass();
+    const bool canLOD = EPrefs->object_flags.is(epoDrawLOD) && m_objectFlags.is(eoUsingLOD);
+    bool drawLOD = false;
+    if (legacyPass || canLOD)
+    {
+        Fvector v;
+        float r;
+        Fbox bb;
+        bb.xform(m_BBox, parent);
+        bb.getsphere(v, r);
+        drawLOD = canLOD && CalcSSA(v, r) < ssaLim;
+    }
+    if (drawLOD)
 	{
 		if ((1 == priority) && (true == strictB2F))
 			RenderLOD(parent);
 	}
 	else {
-		RCache.set_xform_world(parent);
+        const bool helpers = m_objectFlags.is_any(eoHOM | eoSoundOccluder);
+        if (legacyPass || helpers) RCache.set_xform_world(parent);
 		if (m_objectFlags.is(eoHOM))
 		{
 			if ((1 == priority) && (false == strictB2F))
@@ -130,20 +138,29 @@ void CEditableObject::Render(const Fmatrix& parent, int priority, bool strictB2F
 		}
 		else 
 		{
-			if (psDeviceFlags.is(rsEdgedFaces) && (1 == priority) && (false == strictB2F))
-				RenderEdge(parent);
+            bool worldBound = legacyPass;
+            const bool skeleton = IsSkeleton();
+            if (psDeviceFlags.is(rsEdgedFaces) && (1 == priority) && (false == strictB2F))
+            {
+                if (!worldBound) { RCache.set_xform_world(parent); worldBound = true; }
+                RenderEdge(parent);
+            }
 
-			if (IsSkeleton())
-				Engine.External.SetSkinningMode(4);
+            bool skinBound = legacyPass && skeleton;
+            if (skinBound) Engine.External.SetSkinningMode(4);
 
-			size_t s_id = 0;
+            size_t s_id = 0;
 			for (SurfaceIt s_it = m_Surfaces.begin(); s_it != m_Surfaces.end(); s_it++)
 			{
-				int pr = (*s_it)->_Priority();
-				bool strict = (*s_it)->_StrictB2F();
+                ref_shader shared = legacyPass ? ref_shader{} : (*s_it)->_Shader();
+                const auto* element = shared && shared->E[0] ? &*shared->E[0] : nullptr;
+                int pr = legacyPass ? (*s_it)->_Priority() : (element ? element->flags.iPriority : 1);
+                bool strict = legacyPass ? (*s_it)->_StrictB2F() : (element && element->flags.bStrictB2F);
 
-				if ((priority == pr) && (strictB2F == strict))
-				{
+                if ((priority == pr) && (strictB2F == strict))
+                {
+                    if (!worldBound) { RCache.set_xform_world(parent); worldBound = true; }
+                    if (skeleton && !skinBound) { Engine.External.SetSkinningMode(4); skinBound = true; }
 					// FX: Панда написал систему инстансов для объектов, 
 					// однако, если мы релоадим объекты и в новом объекте
 					// полей больше, чем в старом, то получам выход за 
@@ -155,7 +172,7 @@ void CEditableObject::Render(const Fmatrix& parent, int priority, bool strictB2F
 					}
 					else
 					{
-						EDevice->SetShader((*s_it)->_Shader());
+						EDevice->SetShader(legacyPass ? (*s_it)->_Shader() : shared);
 					}
 
 					for (EditMeshIt _M = m_Meshes.begin(); _M != m_Meshes.end(); _M++)
@@ -169,7 +186,7 @@ void CEditableObject::Render(const Fmatrix& parent, int priority, bool strictB2F
 				s_id++;
 			}
 
-			Engine.External.SetSkinningMode();
+            if (legacyPass || skinBound) Engine.External.SetSkinningMode();
 		}
 	}
 }

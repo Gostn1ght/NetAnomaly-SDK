@@ -177,7 +177,7 @@ def main() -> int:
     root = root.resolve()
 
     report = collect_inventory(root)
-    report_directory = Path.home() / "NetAnomalySDKReports"
+    report_directory = Path(__file__).resolve().parents[2] / "reports"
     report_directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     report_path = report_directory / f"asset-inventory-{stamp}.json"

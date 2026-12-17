@@ -1,6 +1,7 @@
 // TerrainEditor.cpp : terrain sculpting and painting tool of the NetAnomaly SDK
 //
 #include "stdafx.h"
+#include "../xrECore/Editor/SdkAssetOverlay.h"
 #include "../../xrEngine/xr_input.h"
 
 #include "../xrPlay/Splash.h"
@@ -37,6 +38,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	splash::SetProgressStatus(20, "Core Initialization");
 
 	Core._initialize("Terrain", ELogCallback, 1, fsgame[0] ? fsgame : FSName);
+	SdkAssetOverlay::Mount();
 
 	psDeviceFlags.set(rsFullscreen, false);
 
@@ -57,7 +59,23 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	splash::SetProgressStatus(100, "Finalizing");
 	splash::Close();
 
-	bool NeedExit = false;
+	const bool testTerrain = strstr(pCmdLine, "-qa_terrain") != nullptr;
+	const bool testMaterial = !testTerrain && strstr(pCmdLine, "-qa_material") != nullptr;
+	const bool materialDemo = !testTerrain && !testMaterial && strstr(pCmdLine,"-material_demo") != nullptr;
+	int testResult = testTerrain ? TTools->TestTerrainBrushes() : testMaterial ? TTools->TestMaterialBrush() : 0;
+	if (materialDemo && !TTools->OpenMaterialExample(true)) Msg("! Brush lab example not available");
+	if (testMaterial)
+	{
+		Msg("* Brush QA data result: %d", testResult);
+		xrLogger::FlushLog();
+	}
+	int warmup = 0;
+	if (testTerrain)
+	{
+		Msg("* QA terrain result: %d", testResult);
+		xrLogger::FlushLog();
+	}
+	bool NeedExit = testTerrain || (testMaterial && testResult != 0);
 	while (!NeedExit)
 	{
 		SDL_Event Event;
@@ -131,10 +149,23 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 			if (!UI->ProcessEvent(&Event))
 				break;
 		}
+		if (testMaterial || (materialDemo && warmup < 10)) UI->RedrawScene();
 		MainForm->Frame();
+		if (testMaterial && ++warmup >= 15)
+		{
+			testResult = !TTools->MaterialDrawn() ? 87 : !TTools->MaterialCaptured() ? 88 : 0;
+			Msg("* Brush QA viewport: drawn=%i captured=%i result=%i", TTools->MaterialDrawn(), TTools->MaterialCaptured(), testResult);
+			xrLogger::FlushLog();
+			NeedExit = true;
+		}
+		if (materialDemo && warmup < 10 && ++warmup == 10)
+		{
+			Msg("* Brush lab viewport: materials=%i", TTools->MaterialDrawn());
+			xrLogger::FlushLog();
+		}
 	}
 	s.join();
 	xr_delete(MainForm);
 	Core._destroy();
-	return 0;
+	return testResult;
 }

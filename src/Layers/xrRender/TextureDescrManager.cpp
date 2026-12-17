@@ -407,6 +407,12 @@ void CTextureDescrMngr::GetTextureUsage	(const shared_str& tex_name, bool& bDiff
 	}
 }
 
+float CTextureDescrMngr::AuthoredDetailScale(const shared_str& tex_name) const
+{
+    const auto i = m_detail_scalers.find(tex_name);
+    return i == m_detail_scalers.end() || !i->second ? 0.f : i->second->scale;
+}
+
 bool CTextureDescrMngr::GetDetailTexture(const shared_str& tex_name, const char*& res, RHIShaderConstant::Setup* &CS) const
 {
 	map_TD::const_iterator I = m_texture_details.find	(tex_name);

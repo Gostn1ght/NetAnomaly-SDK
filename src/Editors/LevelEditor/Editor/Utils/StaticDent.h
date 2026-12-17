@@ -1,0 +1,447 @@
+﻿#pragma once
+
+// Private implementation of UITopBarForm's static brush. A live library
+// reference is always read-only. Undo and redo swap distinct on-disk variants.
+#include <cmath>
+namespace StaticDent
+{
+// ImGui expects UTF-8 even on a Windows-1251 build.
+template<class T> static const char* Utf8(const T* s) { return reinterpret_cast<const char*>(s); }
+
+struct Brush
+{
+    Fvector point;
+    int side = 2;
+    float radius = .10f;
+    float depth = .01f;
+    int Axis() const { return side / 2; }
+    float Front() const { return (side & 1) ? -1.f : 1.f; }
+    int Across() const { return Axis() == 0 ? 2 : 0; }
+    int Up() const { return Axis() == 1 ? 2 : 1; }
+    float Weight(const Fvector& p) const
+    {
+        const float q = 1.f - point.distance_to_sqr(p) / (radius * radius);
+        return q > 0.f ? q * q : 0.f;
+    }
+    Fvector Move(Fvector p) const
+    {
+        p[Axis()] -= Front() * depth * Weight(p);
+        return p;
+    }
+};
+
+// LoadMesh negates authored per-corner normals' X/Z. Transform them in editor
+// space by the inverse transpose of the deformation then restore file axes.
+static void TransferNormals(CEditableMesh* mesh, const Brush& b)
+{
+    if (!mesh->m_Normals) return;
+    const int axis = b.Axis();
+    for (u32 f = 0; f < mesh->GetFCount(); ++f)
+    for (u32 k = 0; k < 3; ++k)
+    {
+        Fvector& n = mesh->m_Normals[3 * f + k];
+        Fvector g;
+        g.sub(mesh->GetVertices()[mesh->GetFaces()[f].pv[k].pindex], b.point);
+        const float r2 = b.radius * b.radius;
+        const float q = 1.f - g.square_magnitude() / r2;
+        if (q > 0.f)
+        {
+            g.mul(4.f * b.Front() * b.depth * q / r2);
+            n.mad(g, -n[axis] / (1.f + g[axis]));
+            n.normalize_safe();
+        }
+        n.x = -n.x;
+        n.z = -n.z;
+    }
+}
+
+static bool SafeFaces(CEditableMesh* original, CEditableMesh* changed)
+{
+    for (u32 f = 0; f < original->GetFCount(); ++f)
+    {
+        const auto& face = original->GetFaces()[f];
+        auto normal = [&](CEditableMesh* mesh)
+        {
+            const Fvector* v = mesh->GetVertices();
+            Fvector e0, e1, n;
+            e0.sub(v[face.pv[1].pindex], v[face.pv[0].pindex]);
+            e1.sub(v[face.pv[2].pindex], v[face.pv[0].pindex]);
+            n.crossproduct(e0, e1);
+            return n;
+        };
+        Fvector before = normal(original), after = normal(changed);
+        if (!std::isfinite(after.square_magnitude()) ||
+            before.dotproduct(after) < .05f * before.square_magnitude()) return false;
+    }
+    return true;
+}
+
+static const char* Check(CSceneObject* item)
+{
+    if (!item || !item->GetReference()) return Utf8(u8"Выделите один статический объект на карте.");
+    if (item->Locked() || !item->Visible() || item->GetOwner() || !item->Editable() || item->IsDeleted())
+        return Utf8(u8"Выберите видимый незаблокированный объект вне группы.");
+    CEditableObject* src = item->GetReference();
+    if (!(src->IsStatic() || src->IsMUStatic()) || src->IsSkeleton() || !src->MeshCount())
+        return Utf8(u8"Нужна статическая модель без скелета.");
+    if (src->IsModified() || src->m_LoadName.empty())
+        return Utf8(u8"Сначала сохраните исходный объект в библиотеке.");
+    if (src->SurfaceCount() != item->m_Surfaces.size())
+        return Utf8(u8"Материалы экземпляра не совпадают с моделью.");
+    if (EPrefs->scene_undo_level < 2)
+        return Utf8(u8"Включите минимум два шага отмены в настройках.");
+    return nullptr;
+}
+
+static bool Available()
+{
+    return Scene && !Scene->locked() && !Scene->IsPlayInEditor() &&
+        UI->GetEState() == esEditScene && !LTools->IsCompilerRunning() &&
+        !LTools->IsGameRunning() && Scene->GetOTool(OBJCLASS_SCENEOBJECT)->IsEditable();
+}
+
+static CSceneObject* Selected()
+{
+    CSceneObject* result = nullptr;
+    for (auto* object : Scene->ListObj(OBJCLASS_SCENEOBJECT))
+        if (object->Selected())
+        {
+            if (result) return nullptr;
+            result = static_cast<CSceneObject*>(object);
+        }
+    return result;
+}
+
+static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& result)
+{
+    if (!Available()) return Utf8(u8"Редактирование сейчас недоступно.");
+    if (const char* reason = Check(item)) return reason;
+    if (brush.side < 0 || brush.side > 5 || !std::isfinite(brush.radius) || brush.radius <= 0 ||
+        !std::isfinite(brush.depth) || std::abs(brush.depth) > .36f * brush.radius)
+        return Utf8(u8"Проверьте размер и глубину кисти.");
+    CEditableObject* src = item->GetReference();
+    for (auto* m : src->Meshes())
+        if (PortalUtils.FindSector(item, m))
+            return Utf8(u8"Сначала исключите модель из сектора, чтобы не потерять его привязки.");
+
+    // Save(IWriter&) changes the dirty flag, hence the separate disk-loaded draft.
+    CEditableObject draft("dent_preview");
+    if (!draft.Load(src->m_LoadName.c_str()) || draft.MeshCount() != src->MeshCount() ||
+        draft.SurfaceCount() != src->SurfaceCount() || draft.IsSkeleton())
+        return Utf8(u8"Не удалось открыть исходник.");
+
+    u32 count = 0;
+    for (int i = 0; i < draft.MeshCount(); ++i)
+    {
+        CEditableMesh* m = draft.Meshes()[i];
+        CEditableMesh* old = src->Meshes()[i];
+        if (old->GetVCount() != m->GetVCount() || old->GetFCount() != m->GetFCount() ||
+            memcmp(old->GetVertices(), m->GetVertices(), sizeof(Fvector) * m->GetVCount()) ||
+            memcmp(old->GetFaces(), m->GetFaces(), sizeof(st_Face) * m->GetFCount()))
+            return Utf8(u8"Обновите изменившуюся модель перед правкой.");
+        TransferNormals(m, brush);
+        for (u32 v = 0; v < m->GetVCount(); ++v)
+        {
+            Fvector& p = m->Vertices()[v];
+            const Fvector next = brush.Move(p);
+            if (next[brush.Axis()] != p[brush.Axis()]) ++count;
+            p = next;
+        }
+        if (!SafeFaces(old, m)) return Utf8(u8"Грань вывернулась. Уменьшите глубину или увеличьте радиус.");
+        m->RecomputeBBox();
+    }
+    if (!count) return Utf8(u8"Кисть не сдвинула ни одной вершины.");
+    draft.UpdateBox();
+    draft.m_objectFlags.set(CEditableObject::eoMultipleUsage | CEditableObject::eoUsingLOD, false);
+    draft.m_LODs = "";
+    for (int i = 0; i < draft.SurfaceCount(); ++i)
+    {
+        // Preserve per-instance materials. Never copy rendering/image pointers.
+        CSurface* to = draft.Surfaces()[i];
+        CSurface* from = item->m_Surfaces[i];
+        if (to->m_Name != from->m_Name) return Utf8(u8"Порядок материалов изменился.");
+        to->m_Texture = from->m_Texture;
+        to->m_VMap = from->m_VMap;
+        to->m_ShaderName = from->m_ShaderName;
+        to->m_ShaderXRLCName = from->m_ShaderXRLCName;
+        to->m_GameMtlName = from->m_GameMtlName;
+        to->m_Flags = from->m_Flags;
+        to->m_dwFVF = from->m_dwFVF;
+    }
+    CMemoryWriter bytes;
+    bytes.open_chunk(EOBJ_CHUNK_OBJECT_BODY);
+    draft.Save(bytes);
+    bytes.close_chunk();
+    string_path dir = {}, file = {};
+    FS.update_path(dir, _objects_, "edits");
+    if (!CreateDirectoryA(dir, nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
+        return Utf8(u8"Нет доступа к rawdata\\objects\\edits.");
+    const DWORD attrs = GetFileAttributesA(dir);
+    if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & FILE_ATTRIBUTE_REPARSE_POINT) ||
+        !(attrs & FILE_ATTRIBUTE_DIRECTORY)) return Utf8(u8"Папка edits недоступна или является ссылкой.");
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    string128 name;
+    xr_sprintf(name, "edits\\dent_%08x%08x", now.dwHighDateTime, now.dwLowDateTime);
+    xr_string rel = xr_string(name) + ".object";
+    FS.update_path(file, _objects_, rel.c_str());
+    if (FS.exist(file)) return Utf8(u8"Это имя уже занято. Повторите ещё раз.");
+    HANDLE out = CreateFileA(file, GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (out == INVALID_HANDLE_VALUE) return Utf8(u8"Не удалось создать файл варианта.");
+    DWORD wrote = 0;
+    bool ok = WriteFile(out, bytes.pointer(), bytes.size(), &wrote, nullptr) && wrote == bytes.size();
+    ok = CloseHandle(out) && ok;
+    if (!ok) { DeleteFileA(file); return Utf8(u8"Не удалось записать вариант. Проверьте место на диске."); }
+
+    // Keep a live library reference throughout the swap.
+    CEditableObject* next = Lib.CreateEditObject(name);
+    if (!next)
+    {
+        FS.file_delete(file);
+        return Utf8(u8"Не удалось загрузить вариант. Исходная ссылка сохранена.");
+    }
+    xr_string previous = item->RefName();
+    if (Scene->GetUndoCount() == 0) Scene->UndoSave();
+    Scene->BeforeObjectChange(item);
+    const bool swapped = item->SetReference(name) == next;
+    if (!swapped) item->SetReference(previous.c_str());
+    Lib.RemoveEditObject(next);
+    if (!swapped) return Utf8(u8"Исходная модель восстановлена.");
+    item->UpdateTransform(true);
+    Scene->GetOTool(OBJCLASS_SCENEOBJECT)->SetChanged(true);
+    Scene->UndoSave();
+    UI->UpdateScene();
+    Tools->UpdateProperties();
+    result = name;
+    Msg("* [DENT] %s -> %s : %u vertices", previous.c_str(), name, count);
+    return nullptr;
+}
+
+// Orthographic picking snaps to an actual vertex. At coincident projections
+// prefer the frontmost vertex. The opposite side button flips the choice.
+static void Aim(Brush& b, CEditableObject* obj, float x, float y)
+{
+    float nearest = 1.e30f, front = -1.e30f;
+    for (auto* mesh : obj->Meshes())
+    for (u32 j = 0; j < mesh->GetVCount(); ++j)
+    {
+        const Fvector& p = mesh->GetVertices()[j];
+        const float u = p[b.Across()] - x, v = p[b.Up()] - y;
+        const float d = u * u + v * v, z = b.Front() * p[b.Axis()];
+        if (d < nearest || (d == nearest && z > front))
+        {
+            b.point = p;
+            nearest = d;
+            front = z;
+        }
+    }
+}
+
+static void Preview(Brush& b, CEditableObject* obj, const Fvector& center,
+    const Fvector& size, bool profile)
+{
+    const int u = b.Across(), v = profile ? b.Axis() : b.Up();
+    const float h = ImGui::GetFontSize() * (profile ? 6.0f : 11.0f);
+    const float w = (std::max)(16.f, ImGui::GetContentRegionAvail().x);
+    const float span = size[v] + (profile ? std::abs(b.depth) * 2.f : 0.f);
+    const float zoom = 0.84f * (std::min)(w / (std::max)(size[u], .001f),
+        h / (std::max)(span, .001f));
+    const float sign = profile ? b.Front() : 1.f;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const ImVec2 mid(origin.x + w * .5f, origin.y + h * .5f);
+    const ImVec2 end(origin.x + w, origin.y + h);
+    auto screen = [&](Fvector p) {
+        return ImVec2(mid.x + (p[u] - center[u]) * zoom,
+            mid.y - sign * (p[v] - center[v]) * zoom);
+    };
+    ImGui::InvisibleButton(profile ? "##dentProfile" : "##dentMap", ImVec2(w, h));
+    if (!profile)
+    {
+        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        if (ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        {
+            const ImVec2 mouse = ImGui::GetMousePos();
+            Aim(b, obj, center[u] + (mouse.x - mid.x) / zoom, center[v] - (mouse.y - mid.y) / zoom);
+        }
+    }
+    auto* list = ImGui::GetWindowDrawList();
+    list->AddRectFilled(origin, end, IM_COL32(19, 26, 34, 255), 6.f);
+    list->PushClipRect(origin, end, true);
+    for (int i = 1; i < 10; ++i)
+    {
+        float x = origin.x + w * i * .1f;
+        list->AddLine(ImVec2(x, origin.y), ImVec2(x, end.y), IM_COL32(46, 60, 75, 135));
+    }
+    list->AddLine(ImVec2(origin.x, mid.y), ImVec2(end.x, mid.y), IM_COL32(78, 91, 108, 155));
+    const ImU32 warm = IM_COL32(255, 170, 55, 240);
+    const ImU32 cool = IM_COL32(160, 194, 214, 110);
+    // Bound the preview's draw-list budget on large assets. Picking and the
+    // deformation always use the full mesh.
+    u32 faces = 0, index = 0;
+    for (auto* m : obj->Meshes()) faces += m->GetFCount();
+    const u32 step = 1 + faces / 780;
+    for (auto* m : obj->Meshes())
+    {
+        const Fvector* verts = m->GetVertices();
+        for (u32 i = 0; i < m->GetFCount(); ++i, ++index)
+        {
+            if (index % step) continue;
+            const auto& f = m->GetFaces()[i];
+            for (int k = 0; k < 3; ++k)
+            {
+                const Fvector& a = verts[f.pv[k].pindex];
+                const Fvector& p = verts[f.pv[(k + 1) % 3].pindex];
+                const bool affected = b.Weight(a) + b.Weight(p) > 0;
+                if (profile && affected)
+                    list->AddLine(screen(b.Move(a)), screen(b.Move(p)), warm, 1.5f);
+                else
+                    list->AddLine(screen(a), screen(p), affected ? warm : cool);
+            }
+        }
+    }
+    const ImVec2 at = screen(b.point);
+    if (!profile)
+    {
+        list->AddCircleFilled(at, b.radius * zoom, IM_COL32(255, 157, 36, 36), 48);
+        list->AddCircle(at, b.radius * zoom, warm, 48, 1.6f);
+    }
+    else
+    {
+        list->AddLine(at, screen(b.Move(b.point)), IM_COL32(242, 242, 242, 230), 2.f);
+        list->AddCircleFilled(screen(b.Move(b.point)), 3.5f, warm);
+    }
+    list->AddCircleFilled(at, 3.5f, IM_COL32(255, 255, 255, 255));
+    list->PopClipRect();
+}
+
+static bool open = false;
+static void Draw()
+{
+    if (!open) return;
+    const float em = ImGui::GetFontSize();
+    ImGui::SetNextWindowSize(ImVec2(em * 28, em * 36), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(Utf8(u8"Правка формы###StaticDentPanel"), &open))
+    {
+        ImGui::End();
+        return;
+    }
+    ImGui::PushTextWrapPos(0);
+    static Brush b;
+    static xr_string lastRef, status;
+    static bool error = false;
+    CSceneObject* item = Available() ? Selected() : nullptr;
+    if (const char* reason = Check(item))
+    {
+        ImGui::TextUnformatted(reason);
+        lastRef.clear();
+        status.clear();
+    }
+    else
+    {
+        CEditableObject* obj = item->GetReference();
+        Fvector center, size;
+        obj->GetBox().getcenter(center);
+        obj->GetBox().getsize(size);
+        const float length = (std::max)(.02f, (std::max)(size.x, (std::max)(size.y, size.z)));
+        if (lastRef != item->RefName())
+        {
+            lastRef = item->RefName();
+            status.clear();
+            b.radius = length * .15f;
+            b.depth = b.radius * .09f;
+            Aim(b, obj, center[b.Across()], center[b.Up()]);
+        }
+        ImGui::TextUnformatted(Platform::ANSI_TO_UTF8(item->GetName()).c_str());
+        ImGui::TextDisabled(Utf8(u8"Выберите сторону, затем точку на сетке"));
+        ImGui::SetNextItemWidth(-1);
+        if (ImGui::Combo("##dentSide", &b.side,
+            Utf8(u8"Справа  +X\0Слева  -X\0Сверху  +Y\0Снизу  -Y\0Со стороны +Z\0Со стороны -Z\0")))
+            Aim(b, obj, center[b.Across()], center[b.Up()]);
+        Preview(b, obj, center, size, false);
+        ImGui::TextDisabled(Utf8(u8"Профиль после правки"));
+        Preview(b, obj, center, size, true);
+        ImGui::SetNextItemWidth(em * 16);
+        ImGui::SliderFloat(Utf8(u8"Радиус, м"), &b.radius, (std::max)(.001f, length * .002f),
+            length * .8f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+        const float bound = b.radius * .35f;
+        b.depth = (std::max)(-bound, (std::min)(bound, b.depth));
+        ImGui::SetNextItemWidth(em * 16);
+        ImGui::SliderFloat(Utf8(u8"Глубина, м"), &b.depth, -bound, bound,
+            "%+.3f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::TextDisabled(Utf8(u8"Плюс — продавить, минус — вытянуть."));
+        u32 moved = 0, total = 0;
+        for (auto* m : obj->Meshes())
+        {
+            total += m->GetVCount();
+            for (u32 i = 0; i < m->GetVCount(); ++i)
+                if (b.Weight(m->GetVertices()[i]) > 0) ++moved;
+        }
+        ImGui::Text(Utf8(u8"В зоне кисти: %u из %u вершин"), moved, total);
+        ImGui::BeginDisabled(!moved || b.depth == 0.f);
+        if (ImGui::Button(Utf8(u8"Применить к копии")))
+        {
+            xr_string ref;
+            if (const char* issue = Apply(item, b, ref)) { status = issue; error = true; }
+            else
+            {
+                lastRef = ref;
+                b.point = b.Move(b.point);
+                status = xr_string(Utf8(u8"Готово: ")) + ref;
+                error = false;
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button(Utf8(u8"Сброс"))) { lastRef.clear(); status.clear(); }
+        if (!status.empty())
+            ImGui::TextColored(error ? ImVec4(1.f,.55f,.42f,1.f) : ImVec4(.4f,.91f,.69f,1.f),
+                "%s", status.c_str());
+        ImGui::TextDisabled(Utf8(u8"Меняется только этот экземпляр. Ctrl+Z вернёт исходник. Вариант останется в objects\\edits."));
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::End();
+}
+
+static bool Smoke()
+{
+    if (!Available() || Scene->ObjCount(OBJCLASS_SCENEOBJECT) != 1) return false;
+    auto first = []() -> CSceneObject* {
+        auto& list = Scene->ListObj(OBJCLASS_SCENEOBJECT);
+        return list.size() == 1 ? static_cast<CSceneObject*>(list.front()) : nullptr;
+    };
+    auto* item = first();
+    if (!item || !item->RefCompare("qa\\smoke_pad")) return false;
+    if (auto* issue = Check(item)) { Msg("! [DENT] check: %s", issue); return false; }
+    auto* original = item->GetReference();
+    if (original->MeshCount() != 1 || original->Meshes()[0]->GetVCount() != 8) return false;
+    Brush brush;
+    brush.radius = .05f;
+    brush.depth = .012f;
+    Aim(brush, original, 1.5f, 1.5f);
+    const Fvector originalPoint = brush.point;
+    auto contains = [&](CSceneObject* obj, Fvector expected) {
+        if (!obj || !obj->GetReference()) return false;
+        for (auto* mesh : obj->GetReference()->Meshes())
+            for (u32 j=0; j<mesh->GetVCount(); ++j)
+                if (mesh->GetVertices()[j].distance_to_sqr(expected) < 1.e-10f) return true;
+        return false;
+    };
+    Scene->UndoSave();
+    xr_string result;
+    if (const char* issue = Apply(item, brush, result))
+    {
+        Msg("! [DENT] apply: %s", issue);
+        return false;
+    }
+    const Fvector movedPoint = brush.Move(originalPoint);
+    if (!item->RefCompare(result.c_str()) || !contains(item, movedPoint) ||
+        contains(item, originalPoint) || !Scene->Undo()) return false;
+    LUI->LoaderEvent.wait();
+    auto* old = first();
+    if (!old || !old->RefCompare("qa\\smoke_pad") || !contains(old, originalPoint) ||
+        contains(old, movedPoint) || !Scene->Redo()) return false;
+    LUI->LoaderEvent.wait();
+    auto* after = first();
+    return after && after->RefCompare(result.c_str()) && contains(after, movedPoint);
+}
+} // namespace StaticDent

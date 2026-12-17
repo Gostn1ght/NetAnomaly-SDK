@@ -6,6 +6,7 @@
 
 #ifdef _EDITOR
 #	include "../../Editors/LevelEditor/Editor/scene/scene.h"
+#	include "../../Editors/LevelEditor/Editor/Utils/SdkGrass.h"
 #endif
 
 //--------------------------------------------------- Decompression
@@ -61,8 +62,18 @@ void CDetailManager::UnpackSlotItems(Slot* S)
 	XRC.box_options(CDB::OPT_FULL_TEST);
 	// Select polygons
 	SBoxPickInfoVec pinf;
-    Scene->BoxPickObjects(D.vis.box,pinf,GetSnapList());
+    auto* snap = GetSnapList();
+    if (snap && snap->empty()) snap = SdkGrass::RenderGrounds();
+    Scene->BoxPickObjects(D.vis.box,pinf,snap);
 	u32	triCount = pinf.size();
+	static std::atomic<bool> reported{false};
+	if ((DS.id0==32 || DS.id1==32 || DS.id2==32 || DS.id3==32) &&
+	    D.vis.box.min.x>=-186.f && D.vis.box.min.x<=-176.f &&
+	    D.vis.box.min.z>=486.f && D.vis.box.min.z<=494.f && !reported.exchange(true))
+	{
+		Msg("* [SDK grass] sample poppy slot ground intersections=%u snap=%zu terrain x/y/z=%g/%g/%g",
+			triCount,snap?snap->size():0,D.vis.box.min.x,D.vis.box.min.y,D.vis.box.min.z);
+	}
 #else
 	xrc.box_options(CDB::OPT_FULL_TEST);
 	xrc.box_query(g_pGameLevel->ObjectSpace.GetStaticModel(), D.vis.box);

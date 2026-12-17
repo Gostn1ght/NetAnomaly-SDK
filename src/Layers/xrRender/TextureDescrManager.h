@@ -55,6 +55,7 @@ public:
 	float		GetMaterial		(const shared_str& tex_name) const;
 	void		GetTextureUsage	(const shared_str& tex_name, bool& bDiffuse, bool& bBump) const;
 	bool		GetDetailTexture(const shared_str& tex_name, const char*& res, RHIShaderConstant::Setup* &CS) const;
+    float AuthoredDetailScale(const shared_str& tex_name) const;
 	bool		UseSteepParallax(const shared_str& tex_name) const;
 	bool		UsePBRTexures	(const shared_str& tex_name) const;
 

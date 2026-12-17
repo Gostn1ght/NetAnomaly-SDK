@@ -18,10 +18,12 @@ public:
 public:
 
 	bool PIEArtSpawnPos = false;
-	bool OpenObjectList;
-	bool OpenProperties;
-	bool OpenWorldProperties;
-	bool OpenSnapList;
-	bool OpenLightAnim;
+	bool OpenObjectList = false;
+	bool OpenProperties = false;
+	bool OpenWorldProperties = false;
+	bool OpenSnapList = false;
+	bool OpenLightAnim = false;
 	bool PreviewRenderLibrary = false;
+	int SceneSidebarMask = 0x0F;
+	int SceneSidebarActive = 0;
 };

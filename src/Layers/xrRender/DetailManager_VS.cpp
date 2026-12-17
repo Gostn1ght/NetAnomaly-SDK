@@ -1,5 +1,8 @@
 #include "stdafx.h"
 #include "DetailManager.h"
+#ifdef _EDITOR
+#include "../../Editors/xrECore/Editor/device.h"
+#endif
 
 #ifndef USE_DX11
 const int quant = 16384;
@@ -204,7 +207,11 @@ void CDetailManager::hw_Render(light*L)
 	{
 		PROF_EVENT("Still")
 		RCache.set_c(&*hwc_s_consts, scale, scale, scale, 1.f);
-		RCache.set_c(&*hwc_s_xform, RDEVICE.mFullTransform);
+#ifdef _EDITOR
+		RCache.set_c(&*hwc_s_xform,EDevice->mFullTransform);
+#else
+		RCache.set_c(&*hwc_s_xform,RDEVICE.mFullTransform);
+#endif
 		if (CPU::ID().hasFeature(CPUFeature::AVX))
 		{
 			if (L)

@@ -1,5 +1,7 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "ContentView.h"
+#pragma execution_character_set("utf-8")
+#include "../../UI/SdkBottomWorkspace.inl"
 
 #include "../../Nodes/UIDialogsView.h"
 #include "../../../../utils/xrDXT/xrDXT.h"
@@ -11,6 +13,16 @@
 #include "../../UI/UITextureViewer.h"
 
 CContentView* GContentView = nullptr;
+
+namespace
+{
+	constexpr char ZazDisplayName[] = "Запорожец (разбитый)";
+
+	bool IsRestoredZazAsset(const xr_path& Path, const xr_string& Name)
+	{
+		return Name == "zaz968m_restored.object" && Path.parent_path().filename() == "vehicles";
+	}
+}
 
 CContentView::CContentView():
 	WatcherPtr(nullptr)
@@ -29,6 +41,96 @@ CContentView::CContentView():
 
 	DirCollection.reserve(255);
 }
+
+void CContentView::StartAssetImport(bool smoke)
+{
+	if (AssetImportProcess)
+		return;
+
+	// Only our installed tool is executable. No command shell and no model-supplied script path.
+	wchar_t application[MAX_PATH] = {}, python[MAX_PATH] = {};
+	std::wstring paths(32768, 0);
+	const DWORD size = GetEnvironmentVariableW(L"PATH", paths.data(), static_cast<DWORD>(paths.size()));
+	const DWORD moduleSize = GetModuleFileNameW(nullptr, application, MAX_PATH);
+	const DWORD interpreterSize = size && size < paths.size() ?
+		SearchPathW(paths.c_str(), L"pythonw.exe", nullptr, MAX_PATH, python, nullptr) : 0;
+	const auto sdk = std::filesystem::path(application).parent_path();
+	const auto script = sdk / L"plugins" / L"netanomaly" / L"asset_import.py";
+	std::error_code ec;
+	if (!moduleSize || moduleSize >= MAX_PATH || !interpreterSize || interpreterSize >= MAX_PATH ||
+		!std::filesystem::path(python).is_absolute() || !std::filesystem::is_regular_file(script, ec))
+	{
+		Msg("! [Assets] Missing pythonw.exe on PATH or plugins/netanomaly/asset_import.py");
+		if (!smoke)
+			ELog.DlgMsg(mtError, "Install Python 3 (Pillow, NumPy, Tk) and the SDK asset import plugin.");
+		return;
+	}
+	std::wstring command = std::wstring(L"\"") + python + L"\" -I -B \"" + script.wstring() + L"\"";
+	if (smoke)
+		command += L" --check-ui";
+	STARTUPINFOW startup{};
+	startup.cb = sizeof(startup);
+	PROCESS_INFORMATION process{};
+	if (!CreateProcessW(python, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, sdk.c_str(), &startup, &process))
+	{
+		Msg("! [Assets] CreateProcessW failed: %u", GetLastError());
+		if (!smoke)
+			ELog.DlgMsg(mtError, "Unable to start the OBJ importer. See the editor log.");
+		return;
+	}
+	CloseHandle(process.hThread);
+	AssetImportProcess = process.hProcess;
+	AssetImportSmoke = smoke;
+	Msg("[Assets] Started OBJ importer%s", smoke ? " (UI check)" : "");
+}
+
+void CContentView::PollAssetImport()
+{
+	if (!AssetImportProcess || WaitForSingleObject(AssetImportProcess, 0) != WAIT_OBJECT_0)
+		return;
+	DWORD code = 1;
+	GetExitCodeProcess(AssetImportProcess, &code);
+	CloseHandle(AssetImportProcess);
+	AssetImportProcess = nullptr;
+	if (AssetImportSmoke)
+	{
+		AssetImportSmoke = false;
+		Msg("[Assets QA] native launcher -> Tk: %s (code %u)", code == 0 ? "PASS" : "FAIL", code);
+		if (code != 0)
+			return;
+		code = 20; // exercise the normal rescan path on the props test folder
+	}
+	if (code == 2) // user canceled
+		return;
+	// These category codes match plugins/netanomaly/asset_import.py:CATEGORIES.
+	static constexpr const char* Folders[] = {"props","architecture","vehicles","nature","furniture","terrain","other"};
+	if (code < 20 || code >= 20 + std::size(Folders))
+	{
+		Msg("! [Assets] Importer exited with code %u", code);
+		ELog.DlgMsg(mtError, "Import failed. Check Python, Pillow, NumPy and Tk in your SDK installation.");
+		return;
+	}
+
+	for (const char* alias : {"$objects$", "$textures$", "$game_textures$"})
+	{
+		string_path folder = {};
+		FS.update_path(folder, alias, "");
+		FS.rescan_path(folder, true, false);
+	}
+	MountedAssetKind = EMountedAssetKind::None;
+	OpenAssetsWorkspace();
+	CurrentDir = xr_string("rawdata\\objects\\imports\\") + Folders[code - 20];
+	IsSpawnElement = IsParticles = IsFindResult = false;
+	VirtualPath.clear();
+	SelectedObjects.clear();
+	std::memset(FindStr, 0, sizeof(FindStr));
+	Root.Children.clear();
+	ClearFileList();
+	NeedRescan = true;
+	ViewMode = EViewMode::Tile;
+	Msg("[Assets] Refreshed library: %s", CurrentDir.c_str());
+}
+
 
 void CContentView::CollectAllFolder()
 {
@@ -75,24 +177,6 @@ void CContentView::CollectAllFolder()
 	}
 	Files.clear();
 
-	DirCollection.push_back("spawn elements");
-	const xr_map<xr_string, CContentView::FileOptData>& TempPath = ScanConfigs("");
-	for (const auto& [DirName, DirInfo] : TempPath)
-	{
-		if (!DirInfo.IsDir)
-		{
-			continue;
-		}
-
-		xr_string Out = DirName;
-		if (Out.ends_with('\\'))
-		{
-			Out.pop_back();
-		}
-
-		DirCollection.emplace_back("spawn elements\\" + Out);
-	}
-
 	for (auto& FullPath : DirCollection)
 	{
 		auto* Current = &Root;
@@ -121,12 +205,16 @@ void CContentView::DrawFolderNode(FolderNode& Node)
 	ImGuiTreeNodeFlags Flags = ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
 	Flags |= Node.Children.empty() ? ImGuiTreeNodeFlags_Leaf : ImGuiTreeNodeFlags_OpenOnArrow;
 	// xroo: icon is a crutch. Should be maked separate with its own color.
-	xr_string FolderName = xr_string(ICON_FA_FOLDER) + " " + Node.Name;
+	const xr_string FolderLabel = Node.Name == "vehicles" && !IsSpawnElement ? "Транспорт###vehicles" : Node.Name;
+	xr_string FolderName = xr_string(ICON_FA_FOLDER) + " " + FolderLabel;
 
 	bool Open = XRay::ImGui::TreeNodeEx(FolderName.c_str(), Flags);
 
 	if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
 	{
+		MountedAssetKind = EMountedAssetKind::None;
+		IsFindResult = IsParticles = false;
+		std::memset(FindStr, 0, sizeof(FindStr));
 		CurrentDir = Node.FullPath;
 		ClearFileList();
 
@@ -167,7 +255,7 @@ void CContentView::DrawFolderTree()
 		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.f);
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { ImGui::GetStyle().FramePadding.y , RowPadding });
 		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, { 0.f, 0.5f });
-		if (ImGui::Button("Name", { -0.01, 0 }))
+		if (ImGui::Button("Папки", { -0.01, 0 }))
 		{
 			SortAscending = !SortAscending;
 		}
@@ -211,13 +299,14 @@ void CContentView::DrawFolderTree()
 		ImGui::EndChild();
 		ImGui::PopStyleColor();
 		ImGui::PopStyleVar();
+		// The wrapper has already ended the child when BeginDarkChild returns false.
+		XRay::ImGui::EndDarkChild();
 	}
-	XRay::ImGui::EndDarkChild();
 }
 
 void CContentView::DrawLayout()
 {
-	const size_t IterCount = (ImGui::GetWindowSize().x / (BtnSize.x + 15)) - 1;
+	const size_t IterCount = static_cast<size_t>(std::max(1.0f, std::floor(ImGui::GetWindowSize().x / (BtnSize.x + 15.f)) - 1.f));
 	size_t HorBtnIter = 0;
 	xr_string NextDir = CurrentDir;
 
@@ -265,101 +354,99 @@ void CContentView::Draw()
 {
 	if (IsWndDestroyed)
 		return;
+	PollAssetImport();
+	DrawWorkspaceTabs();
+	ThmPropWnd.Draw();
+}
 
-	const	float	RowHeight		= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::TableRowHeight);
-	const	float	ToolbarPadding	= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ToolbarPadding);
-	ImGuiStyle& style = ImGui::GetStyle();
-	float OldChildRound = style.ChildRounding;
-
-	style.ChildRounding = 0.f;
-
-	if (DirCollection.empty() || NeedRescan)
-	{
+void CContentView::DrawAssetsWorkspace()
+{
+	const float ToolbarPadding = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ToolbarPadding);
+	const bool FirstAssetDraw = DirCollection.empty();
+	if (FirstAssetDraw || NeedRescan)
 		CollectAllFolder();
+	if (IsSpawnElement || (FirstAssetDraw && CurrentDir == RootDir))
+		GoToAssetFolder("$objects$", "");
+
+	if ((NeedRescan || Files.empty()) && !IsFindResult && !IsSpawnElement && !IsParticles)
+	{
+		RescanDirectory();
+		NeedRescan = false;
 	}
 
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(250, 100));
-	if (ImGui::Begin("Content Browser"))
+	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0, 0));
+	if (ImGui::BeginTable("##ContentBrowserTable", 2, ImGuiTableFlags_Resizable, { -0.001f, -1 }))
 	{
-		if ((NeedRescan || Files.empty()) && !IsFindResult && !IsSpawnElement && !IsParticles)
+		ImGui::TableSetupColumn("##ContentBrowserLeftSide", ImGuiTableColumnFlags_WidthFixed, 200.f);
+		ImGui::TableSetupColumn("##ContentBrowserRightSide", ImGuiTableColumnFlags_WidthStretch);
+
+		ImGui::TableNextRow();
+
+		ImGui::TableSetColumnIndex(0);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2.f, 2.f));
+		if (ImGui::BeginChild("##ContentBrowserFileTree", ImVec2(-0.01f, -0.01f), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY))
 		{
-			RescanDirectory();
-			NeedRescan = false;
+			DrawAssetShortcuts();
+			DrawFolderTree();
+		}
+		ImGui::EndChild();
+		ImGui::PopStyleVar();
+
+		ImGui::TableSetColumnIndex(1);
+		if (MountedAssetKind != EMountedAssetKind::None)
+		{
+			DrawMountedAssetList();
+			ImGui::EndTable();
+			ImGui::PopStyleVar();
+			return;
 		}
 
-		ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0, 0));
-		if (ImGui::BeginTable("##ContentBrowserTable", 2, ImGuiTableFlags_Resizable, { -0.001f, -1 }))
+		ImVec2 availRegion = ImGui::GetContentRegionAvail();
+		if (availRegion.x > 15)
 		{
-			ImGui::TableSetupColumn("##ContentBrowserLeftSide", ImGuiTableColumnFlags_WidthFixed, 200.f);
-			ImGui::TableSetupColumn("##ContentBrowserRightSide", ImGuiTableColumnFlags_WidthStretch);
-
-			ImGui::TableNextRow();
-
-			ImGui::TableSetColumnIndex(0);
-			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(2.f, 2.f));
-			if (ImGui::BeginChild("##ContentBrowserFileTree", ImVec2(-0.01f, -0.01f), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY))
+			ImGui::PushStyleColor(ImGuiCol_ChildBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelBorderTint).Value);
+			ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { ToolbarPadding, ToolbarPadding });
+			if (ImGui::BeginChild("##ContentBrowserSearch", ImVec2(ImGui::GetContentRegionAvail().x, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeY))
 			{
-				DrawFolderTree();
+				DrawHeader();
 			}
 			ImGui::EndChild();
 			ImGui::PopStyleVar();
-
-			ImGui::TableSetColumnIndex(1);
-
-			ImVec2 availRegion = ImGui::GetContentRegionAvail();
-			if (availRegion.x > 15)
-			{
-				ImGui::PushStyleColor(ImGuiCol_ChildBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelBorderTint).Value);
-				ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { ToolbarPadding, ToolbarPadding });
-				if (ImGui::BeginChild("##ContentBrowserSearch", ImVec2(ImGui::GetContentRegionAvail().x, 0), ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_AutoResizeY))
-				{
-					DrawHeader();
-				}
-				ImGui::EndChild();
-				ImGui::PopStyleVar();
-				ImGui::PopStyleColor();
-			}
-			availRegion = ImGui::GetContentRegionAvail();
-			if (availRegion.x > 15)
-			{
-				ImGui::PushStyleColor(ImGuiCol_ChildBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelTint).Value);
-				if (ImGui::BeginChild("##contentbrowserscroll"))
-				{
-					DrawLayout();
-				}
-
-				if (CurrentItemHint.Active)
-				{
-					ImGui::SetCursorPos(CurrentItemHint.Pos);
-					ImGui::Button(CurrentItemHint.Name.c_str());
-					CurrentItemHint.Active = false;
-				}
-
-				ImGui::EndChild();
-				ImGui::PopStyleColor();
-			}
-
-			const ImGuiPayload* payload = ImGui::GetDragDropPayload();
-
-			if (payload && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
-			{
-				ImDrawList* draw_list = ImGui::GetWindowDrawList();
-				ImVec2 p_min = ImGui::GetItemRectMin();
-				ImVec2 p_max = ImGui::GetItemRectMax();
-				draw_list->AddRectFilled(p_min, p_max, IM_COL32(50, 50, 70, 100));
-				draw_list->AddRect(p_min, p_max, IM_COL32(100, 180, 255, 255));
-			}
-			ImGui::EndTable();
+			ImGui::PopStyleColor();
 		}
-		ImGui::PopStyleVar();
+		availRegion = ImGui::GetContentRegionAvail();
+		if (availRegion.x > 15)
+		{
+			ImGui::PushStyleColor(ImGuiCol_ChildBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelTint).Value);
+			if (ImGui::BeginChild("##contentbrowserscroll"))
+			{
+				DrawLayout();
+			}
+
+			if (CurrentItemHint.Active)
+			{
+				ImGui::SetCursorPos(CurrentItemHint.Pos);
+				ImGui::Button(CurrentItemHint.Name.c_str());
+				CurrentItemHint.Active = false;
+			}
+
+			ImGui::EndChild();
+			ImGui::PopStyleColor();
+		}
+
+		const ImGuiPayload* payload = ImGui::GetDragDropPayload();
+
+		if (payload && ImGui::IsMouseDragging(ImGuiMouseButton_Left))
+		{
+			ImDrawList* draw_list = ImGui::GetWindowDrawList();
+			ImVec2 p_min = ImGui::GetItemRectMin();
+			ImVec2 p_max = ImGui::GetItemRectMax();
+			draw_list->AddRectFilled(p_min, p_max, IM_COL32(50, 50, 70, 100));
+			draw_list->AddRect(p_min, p_max, IM_COL32(100, 180, 255, 255));
+		}
+		ImGui::EndTable();
 	}
-	ImGui::PopStyleVar(2);
-
-	ImGui::End();
-
-	style.ChildRounding = OldChildRound;
-	ThmPropWnd.Draw();
+	ImGui::PopStyleVar();
 }
 
 void CContentView::DrawHeader()
@@ -392,7 +479,14 @@ void CContentView::DrawHeader()
 
 	if (ImGui::BeginChild("##BreadCrumbsBar", { -FindSizeX, 0 }, ImGuiChildFlags_AutoResizeY))
 	{
-		if (ImGui::Button("root"))
+		ImGui::BeginDisabled(AssetImportProcess != nullptr);
+		if (ImGui::Button("+ Импорт OBJ##ImportStatic"))
+			StartAssetImport();
+		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			ImGui::SetTooltip("%s", AssetImportProcess ? "Окно импорта уже открыто" : "Импортировать OBJ и текстуры как статическую модель");
+		ImGui::EndDisabled();
+		ImGui::SameLine(0, ToolbarPadding);
+		if (ImGui::Button("Проект###assetRoot"))
 		{
 			CurrentDir = RootDir;
 			IsSpawnElement = false;
@@ -483,8 +577,8 @@ void CContentView::DrawHeader()
 		{
 			DrawByPathLambda(CurrentDir);
 		}
-		ImGui::EndChild();
 	}
+	ImGui::EndChild(); // BeginChild always opens a scope, including on clipped frames.
 
 	ImGui::SameLine(0, ToolbarPadding);
 
@@ -496,7 +590,7 @@ void CContentView::DrawHeader()
 		ImVec2 IconSize = { IconHeight, IconHeight };
 		ImGui::SetNextItemWidth(FindSizeX - ToolbarPadding - Height - ToolbarPadding - IconSize.x);
 		ImGui::SetNextItemAllowOverlap();
-		if (ImGui::InputTextWithHint("##Search", "Search", FindStr, sizeof(FindStr)))
+		if (ImGui::InputTextWithHint("##Search", "Поиск: 3+ символа", FindStr, sizeof(FindStr)))
 		{
 			FindFile();
 		}
@@ -514,23 +608,23 @@ void CContentView::DrawHeader()
 
 		if (ImGui::BeginPopupContextItem("MenuCBPpp"))
 		{
-			if (ImGui::Checkbox("Show THM", &IsThmMode) && !IsSpawnElement)
+			if (ImGui::Checkbox("Показать THM", &IsThmMode) && !IsSpawnElement)
 			{
 				RescanDirectory();
 			}
-			if (ImGui::Checkbox("Show Temp Files", &IsTempMode) && !IsSpawnElement)
+			if (ImGui::Checkbox("Показать временные файлы", &IsTempMode) && !IsSpawnElement)
 			{
 				RescanDirectory();
 			}
 			ImGui::Separator();
 
-			if (ImGui::BeginMenu("View mode"))
+			if (ImGui::BeginMenu("Вид"))
 			{
-				if (ImGui::MenuItem("Tile"))
+				if (ImGui::MenuItem("Плитки"))
 				{
 					ViewMode = EViewMode::Tile;
 				}
-				if (ImGui::MenuItem("List"))
+				if (ImGui::MenuItem("Список"))
 				{
 					ViewMode = EViewMode::List;
 				}
@@ -551,8 +645,8 @@ this->MenuIcon.p_ was nullptr.
 		{
 			ImGui::OpenPopup("MenuCBPpp");
 		}
-		ImGui::EndChild();
 	}
+	ImGui::EndChild();
 	ImGui::PopStyleColor(); // ChildBg
 	ImGui::PopStyleVar(); // ChildRounding
 	ImGui::PopStyleVar(); // ItemSpacing
@@ -562,6 +656,8 @@ void CContentView::FindFile()
 {
 	xr_string ParseStr = IsUTF8(FindStr) ? Platform::UTF8_to_CP1251(FindStr) : FindStr;
 	size_t Len = ParseStr.length();
+	static const xr_string ZazSearchName = xr_strlwr_rus(Platform::UTF8_to_CP1251(ZazDisplayName));
+	const bool ZazMatches = Len > 2 && ZazSearchName.Contains(xr_strlwr_rus(ParseStr));
 	if (Len > 2)
 	{
 		IsFindResult = true;
@@ -577,14 +673,12 @@ void CContentView::FindFile()
 					continue;
 
 				const xr_string& FName = file.path().filename().string().data();
-				if (FName.Contains(ParseStr) && CheckFile(FName))
+				if ((FName.Contains(ParseStr) || (ZazMatches && IsRestoredZazAsset(xr_path(file.path()), FName))) && CheckFile(FName))
 				{
 					Files.push_back({ file, false });
 				}
 			}
 
-			auto TempPath = ScanConfigs("");
-			ScanConfigsRecursive(TempPath, ParseStr);
 		}
 		else if (IsSpawnElement)
 		{
@@ -605,14 +699,14 @@ void CContentView::FindFile()
 					continue;
 
 				const xr_string& FName = xr_path(file.path()).xfilename();
-				if (FName.Contains(ParseStr) && CheckFile(FName))
+				if ((FName.Contains(ParseStr) || (ZazMatches && IsRestoredZazAsset(xr_path(file.path()), FName))) && CheckFile(FName))
 				{
 					Files.push_back({ file, false });
 				}
 			}
 		}
 	}
-	else if (Len == 0)
+	else
 	{
 		IsFindResult = false;
 
@@ -1029,6 +1123,12 @@ void CContentView::RescanDirectory()
 
 void CContentView::Destroy()
 {
+	SelectedMountedTexture.destroy();
+	if (AssetImportProcess)
+	{
+		CloseHandle(AssetImportProcess);
+		AssetImportProcess = nullptr;
+	}
 	MenuIcon.destroy();
 	Icons.clear();
 
@@ -1307,6 +1407,7 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 
 	xr_path FilePath = InitFileName.File;
 	xr_string FileName = FilePath.xfilename();
+	const bool IsZaz = IsRestoredZazAsset(FilePath, FileName);
 	bool inSelectedList = false;
 	bool isClicked = false;
 
@@ -1315,11 +1416,6 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 	if (FileName.empty())
 	{
 		return false;
-	}
-
-	if (ViewMode == EViewMode::List)
-	{
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
 	}
 
 	const ImVec2& CursorPos = ImGui::GetCursorPos();
@@ -1365,6 +1461,11 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 	if (!IconPtr->Icon)
 		return false;
 
+	if (ViewMode == EViewMode::List)
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+	}
+
 	const ImVec4* colors = style.Colors;
 	ImVec4 IconColor = XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::ContentIconTint);
 
@@ -1405,6 +1506,8 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 			}
 
 			isClicked = ImGui::IsMouseDoubleClicked(0) && ImGui::IsItemActive();
+			if (IsZaz && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+				ImGui::SetTooltip("%s\nvehicles\\%s", ZazDisplayName, FileName.c_str());
 
 			DrawItemHelper(FilePath, FileName, InitFileName, IconPtr, inSelectedList);
 
@@ -1435,27 +1538,30 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 					Во втором попытка уменьшить обращения к ImGui API увел. шагом проходки
 			*/
 			ImVec2 textSize;
-			xr_string LabelText = FilePath.has_extension()
+			const xr_string CanonicalStem = FilePath.has_extension()
 				? FileName.substr(0, FileName.length() - FilePath.extension().string().length())
 				: FileName;
+			xr_string LabelText = IsZaz ? ZazDisplayName : Platform::ANSI_TO_UTF8(CanonicalStem);
 
 			if (!isRenaming)
 			{
-				if (ViewMode == EViewMode::Tile)
+				textSize = ImGui::CalcTextSize(LabelText.c_str());
+				if (ViewMode == EViewMode::Tile && textSize.x > buttonSize.x - padding)
 				{
-					textSize = ImGui::CalcTextSize(Platform::ANSI_TO_UTF8(LabelText).data());
-					float textWidth = textSize.x;
-
-					while (textWidth > buttonSize.x - padding)
+					if (IsZaz)
+						LabelText = "Запорожец";
+					else
 					{
-						LabelText = LabelText.substr(0, LabelText.length() - 4) + "..";
-						textWidth = ImGui::CalcTextSize(Platform::ANSI_TO_UTF8(LabelText).data()).x;
+						// Truncate the ANSI stem, then convert; never cut a UTF-8 glyph.
+						xr_string ShortStem = CanonicalStem;
+						while (ShortStem.size() > 4 && textSize.x > buttonSize.x - padding)
+						{
+							ShortStem = ShortStem.substr(0, ShortStem.size() - 3);
+							LabelText = Platform::ANSI_TO_UTF8(ShortStem) + "..";
+							textSize = ImGui::CalcTextSize(LabelText.c_str());
+						}
 					}
-					textSize.x = textWidth;
-				}
-				else
-				{
-					textSize = ImGui::CalcTextSize(Platform::ANSI_TO_UTF8(LabelText).data());
+					textSize = ImGui::CalcTextSize(LabelText.c_str());
 				}
 			}
 
@@ -1506,7 +1612,7 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 					if (RenameObject.SetText)
 					{
 						RenameObject.SetText = false;
-						RenameObject.RenameBuf = Platform::ANSI_TO_UTF8(LabelText);
+						RenameObject.RenameBuf = Platform::ANSI_TO_UTF8(CanonicalStem);
 						ImGui::SetKeyboardFocusHere();
 
 						SelectedObjects.clear();
@@ -1531,7 +1637,7 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 				}
 				else
 				{
-					if (strcmp(Platform::ANSI_TO_UTF8(LabelText).c_str(), RenameObject.RenameBuf.c_str()))
+					if (strcmp(Platform::ANSI_TO_UTF8(CanonicalStem).c_str(), RenameObject.RenameBuf.c_str()))
 						RenameAction(FilePath, RenameObject.RenameBuf.c_str());
 
 					RenameActionEnd();
@@ -1669,7 +1775,7 @@ bool CContentView::DrawContext(const xr_path& Path)
 	{
 		if (Path.extension().string() == ".object")
 		{
-			if (ImGui::MenuItem("Open"))
+			if (ImGui::MenuItem("Открыть в библиотеке моделей"))
 			{
 				CViewportMesh* MeshView = new CViewportMesh;
 				MeshView->OpenModel(Path);

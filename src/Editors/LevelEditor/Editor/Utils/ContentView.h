@@ -2,6 +2,7 @@
 #include <fswatcher/filewatch.hpp>
 
 #include "ThmProperties.h"
+#include "SpawnPalette.h"
 
 class CContentView:
 	public IEditorWnd
@@ -61,6 +62,13 @@ public:
 	CContentView();
 	virtual void Draw() override;
 	void DrawHeader();
+	void StartAssetImport(bool smoke = false);
+	// Stable project dock; preview backends opt in without changing the Asset Browser.
+	void OpenLogicWorkspace();
+	void OpenAssetsWorkspace();
+	void OpenGamePreviewWorkspace();
+	void SetGamePreviewPanel(void (*Panel)());
+
 	void FindFile();
 	void DrawISEDir(size_t& HorBtnIter, const size_t IterCount);
 	void DrawParticlesDir(size_t& HorBtnIter, const size_t IterCount);
@@ -82,7 +90,39 @@ public:
 	void LoadCustomIcons();
 
 private:
+
+	void DrawWorkspaceTabs();
+	void DrawAssetsWorkspace();
+	void DrawLogicWorkspace();
+	void DrawAssetShortcuts();
+	void DrawMountedAssetList();
+	void GoToAssetFolder(const char* Alias, const char* Subdirectory);
+	void RebuildMountedAssets();
+	void RefreshMountedAssetFilter();
+	enum class EMountedAssetKind { None, Textures, Meshes };
+	void SelectMountedAssets(EMountedAssetKind Kind);
+	enum class ELogicPage { Spawns, Routes, Traders, Npcs, NpcRoutes };
+	struct MountedAssetEntry { xr_string Path, Caption; };
+
+	bool WorkspaceDockInitialized = false;
+	bool FocusWorkspace = false;
+	int PendingWorkspaceTab = -1;
+	ELogicPage LogicPage = ELogicPage::Spawns;
+	LevelEditorSpawnPalette WorkspaceSpawnPalette;
+	void (*GamePreviewPanel)() = nullptr;
+	EMountedAssetKind MountedAssetKind = EMountedAssetKind::None;
+	ImGuiTextFilter MountedAssetFilter;
+	xr_vector<MountedAssetEntry> MountedAssets;
+	xr_vector<size_t> VisibleMountedAssets;
+	xr_vector<xr_string> MountedFolders;
+	xr_string MountedAssetFolder;
+	xr_string SelectedMountedPath;
+	ref_texture SelectedMountedTexture;
+
 	void CollectAllFolder();
+	void PollAssetImport();
+	void* AssetImportProcess = nullptr;
+	bool AssetImportSmoke = false;
 	void DrawFolderNode(FolderNode& Node);
 	void DrawFolderTree();
 	void DrawLayout();

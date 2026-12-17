@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 
 #include "stdafx.h"
+#include "UILogForm.h"
 
 
 #include "ui_main.h"
@@ -664,7 +665,7 @@ CCommandVar 	CommandEditCommandList(CCommandVar _p1, CCommandVar _p2)
 
 CCommandVar 	CommandLogCommands(CCommandVar _p1, CCommandVar _p2)
 {
-	bAllowLogCommands	= !_p1;
+	UILogForm::RequestVisible(!_p1);
 	return 				true;
 }
 CCommandVar 	CommandRunMacro(CCommandVar p1, CCommandVar p2)

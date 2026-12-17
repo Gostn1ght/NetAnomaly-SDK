@@ -75,6 +75,7 @@ public:
     void 				InitRender				();
     void				RenderTexture			(float alpha);
     void				InvalidateCache			();
+    bool                SwapGrassReference(int id,const char* objectRef);
 // render part -----------------------------------------------------------------
 public:
     ColorIndexMap		m_ColorIndices;

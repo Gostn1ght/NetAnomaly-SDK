@@ -575,9 +575,39 @@ static class cl_lighting_enable :
 	}
 } binder_lighting_enable;
 
+static bool g_sdkTerrainPreview = false;
+static bool g_sdkTerrainBaseline = false;
+static bool g_sdkLegacyMeshPass = false;
+
+ECORE_API void SdkSetTerrainPreview(bool enabled)
+{
+    g_sdkTerrainPreview = enabled;
+    if (UI) UI->RedrawScene();
+}
+ECORE_API bool SdkTerrainPreview() { return g_sdkTerrainPreview; }
+ECORE_API bool SdkUseLegacyTerrainQa()
+{
+    static const bool requested = strstr(Core.Params, "-qa_terrain_before112") != nullptr;
+    return requested;
+}
+ECORE_API void SdkSetTerrainBaseline(bool enabled) { g_sdkTerrainBaseline = enabled; }
+ECORE_API void SdkSetLegacyMeshPass(bool enabled) { g_sdkLegacyMeshPass = enabled; }
+ECORE_API bool SdkLegacyMeshPass() { return g_sdkLegacyMeshPass; }
+
+static class cl_sdk_terrain_preview : public RHIShaderConstant::Setup
+{
+    void setup(RHIShaderConstant* c) override
+    {
+        const float q = g_sdkTerrainBaseline ? 0.f : g_sdkTerrainPreview ? 2.f : 1.f;
+        const float steady = UI && UI->CurrentView().m_Camera.IsMoving() ? 0.f : 1.f;
+        RCache.set_c(c, q, steady, 0.f, 0.f);
+    }
+} binder_sdk_terrain_preview;
+
 void CRender::create()
 {
-	DEV->RegisterConstantSetup("is_lighting_enable", &binder_lighting_enable);
+    DEV->RegisterConstantSetup("is_lighting_enable", &binder_lighting_enable);
+    DEV->RegisterConstantSetup("sdk_terrain_preview", &binder_sdk_terrain_preview);
 }
 
 void CRender::destroy()

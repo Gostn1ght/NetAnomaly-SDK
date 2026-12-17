@@ -284,9 +284,21 @@ void UIRenderForm::DrawVP()
 		if (!ImGuizmo::IsUsing())
 			ImGui::InvisibleButton("canvas", canvas_size);
 
-		if (ImGui::IsItemFocused())
-		{
-			if ((ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsMouseDown(ImGuiMouseButton_Right)) && !m_mouse_down && cursor_in_zone)
+        auto& camera = UI->CurrentView().m_Camera;
+        const bool mainCamera = ViewportID == 0 && UI->ViewID == 0;
+        if (mainCamera)
+        {
+            const bool canNavigate = !UI->IsPlayInEditor() && ImGui::IsItemHovered() &&
+                !ImGui::GetIO().WantTextInput && !m_mouse_down && !ImGuizmo::IsUsing() &&
+                !ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+                mouse_pos.y >= canvas_pos.y + ToolbarHeight;
+            camera.SetNavigationCanvas(canNavigate ? UI->CurrentView().WndHandle : nullptr);
+        }
+        const bool flyBlocksCanvas = mainCamera && camera.BlocksNavigationContext();
+
+        if (ImGui::IsItemFocused() && !flyBlocksCanvas)
+        {
+            if ((ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsMouseDown(ImGuiMouseButton_Right)) && !m_mouse_down && cursor_in_zone)
 			{
 				UI->MousePress(TShiftState(ShiftState), mouse_pos.x - canvas_pos.x, mouse_pos.y - canvas_pos.y);
 				m_mouse_down = true;
@@ -327,7 +339,7 @@ void UIRenderForm::DrawVP()
 		m_mouse_position.set(mouse_pos.x - canvas_pos.x, mouse_pos.y - canvas_pos.y);
 
 
-		if (!m_OnContextMenu.empty() && !curent_shiftstate_down && !UI->IsPlayInEditor())
+		if (!m_OnContextMenu.empty() && !curent_shiftstate_down && !flyBlocksCanvas && !UI->IsPlayInEditor())
 		{
 			if (ImGui::BeginPopupContextItem("Menu"))
 			{
@@ -341,13 +353,14 @@ void UIRenderForm::DrawVP()
 			}
 		}
 
+		if (mainCamera && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) camera.ClearNavigationContext();
 		HandleDragDrop(canvas_pos);
 	}
 
 	// MainViewport
 	if (ViewportID == 0)
 	{
-		if (cursor_in_zone && UseHint)
+		if (cursor_in_zone && UseHint && !UI->CurrentView().m_Camera.IsMoving())
 		{
 			UI->ShowHint();
 		}

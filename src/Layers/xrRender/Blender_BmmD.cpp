@@ -7,6 +7,10 @@
 
 #include "Blender_BmmD.h"
 #include "uber_deffer.h"
+#ifdef _EDITOR
+#include "../../Editors/xrECore/Editor/SdkViewportQuality.h"
+#include "dxRenderDeviceRender.h"
+#endif
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -69,8 +73,41 @@ void	CBlender_BmmD::Compile	(CBlender_Compile& C)
 		string256 mask;
 		xr_strconcat(mask, C.L_textures[0].c_str(), "_mask");
 
-	//	C.r_Pass("impl_dt", "impl_dt", true);
-		uber_deffer(C, true, "deffer_base", "deffer_impl", false, oT2_Name[0] ? oT2_Name : nullptr, true);
+        const char* editorPs = "deffer_impl";
+#ifdef _EDITOR
+        // Do not infer a multilayer material if the original map inputs are incomplete.
+        string_path materialPath{};
+        auto textureExists = [&](const char* name, const char* suffix)
+        {
+            string_path tex{};
+            xr_strconcat(tex, name, suffix);
+            return FS.exist(materialPath, "$level$", tex, ".dds") ||
+                   FS.exist(materialPath, _game_textures_, tex, ".dds");
+        };
+        bool relief = FS.exist(materialPath, "$game_shaders$", "editor\\sdk_terrain_relief.ps.hlsl") &&
+                      textureExists(*C.L_textures[0], "_mask");
+        for (const char* name : {oR_Name, oG_Name, oB_Name, oA_Name})
+            relief = relief && name[0] && textureExists(name, "") &&
+                     textureExists(name, "_bump") && textureExists(name, "_height");
+        const float scale = DEV->m_textures_description.AuthoredDetailScale(C.L_textures[0]);
+        const char* detail = nullptr;
+        RHIShaderConstant::Setup* scaler = nullptr;
+        const bool fidelity = relief && !SdkUseLegacyTerrainQa() && scale > 0.f && std::isfinite(scale) &&
+            DEV->m_textures_description.GetDetailTexture(C.L_textures[0], detail, scaler) && scaler &&
+            FS.exist(materialPath, "$game_shaders$", "editor\\sdk_terrain_fidelity.ps.hlsl");
+        if (relief)
+        {
+            editorPs = fidelity ? "sdk_terrain_fidelity" : "sdk_terrain_relief";
+            // The stock compiler only sets this on certain elements; these UVs
+            // must use the same authored THM/LTX scale in every terrain pass.
+            if (fidelity) C.detail_scaler = scaler;
+            static std::atomic_flag printed{};
+            if (!printed.test_and_set(std::memory_order_relaxed))
+                Msg("* [SDK terrain] %s material %s, authored UV repeats %.2f, registered=%d: %s | %s | %s | %s",
+                    editorPs, *C.L_textures[0], scale, int(fidelity && C.detail_scaler), oR_Name, oG_Name, oB_Name, oA_Name);
+        }
+#endif
+        uber_deffer(C, true, "deffer_base", editorPs, false, oT2_Name[0] ? oT2_Name : nullptr, true);
 		C.r_Sampler("s_mask", mask);
 
 		C.r_Sampler_waf("s_dt_r", oR_Name, false);
@@ -78,13 +115,35 @@ void	CBlender_BmmD::Compile	(CBlender_Compile& C)
 		C.r_Sampler_waf("s_dt_b", oB_Name, false);
 		C.r_Sampler_waf("s_dt_a", oA_Name, false);
 
-		C.r_Sampler("s_dn_r", xr_strconcat(mask, oR_Name, "_bump"));
-		C.r_Sampler("s_dn_g", xr_strconcat(mask, oG_Name, "_bump"));
-		C.r_Sampler("s_dn_b", xr_strconcat(mask, oB_Name, "_bump"));
-		C.r_Sampler("s_dn_a", xr_strconcat(mask, oA_Name, "_bump"));
-		C.r_Sampler("s_detail", oT2_Name);
-
-		C.r_End();
+#ifdef _EDITOR
+        if (fidelity)
+        {
+            // Colour, normal and height must cover the same footprint, or
+            // grazing-angle ground keeps colour detail but loses its relief.
+            C.r_Sampler_waf("s_dn_r", xr_strconcat(mask, oR_Name, "_bump"));
+            C.r_Sampler_waf("s_dn_g", xr_strconcat(mask, oG_Name, "_bump"));
+            C.r_Sampler_waf("s_dn_b", xr_strconcat(mask, oB_Name, "_bump"));
+            C.r_Sampler_waf("s_dn_a", xr_strconcat(mask, oA_Name, "_bump"));
+        }
+        else
+#endif
+        {
+            C.r_Sampler("s_dn_r", xr_strconcat(mask, oR_Name, "_bump"));
+            C.r_Sampler("s_dn_g", xr_strconcat(mask, oG_Name, "_bump"));
+            C.r_Sampler("s_dn_b", xr_strconcat(mask, oB_Name, "_bump"));
+            C.r_Sampler("s_dn_a", xr_strconcat(mask, oA_Name, "_bump"));
+        }
+        C.r_Sampler("s_detail", oT2_Name);
+#ifdef _EDITOR
+        if (relief)
+        {
+            C.r_Sampler_waf("s_sdk_hr", xr_strconcat(mask, oR_Name, "_height"), false);
+            C.r_Sampler_waf("s_sdk_hg", xr_strconcat(mask, oG_Name, "_height"), false);
+            C.r_Sampler_waf("s_sdk_hb", xr_strconcat(mask, oB_Name, "_height"), false);
+            C.r_Sampler_waf("s_sdk_ha", xr_strconcat(mask, oA_Name, "_height"), false);
+        }
+#endif
+        C.r_End();
 		//C.PassBegin		();
 		//{
 		//	C.PassSET_ZB		(true,true);

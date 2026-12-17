@@ -1,5 +1,6 @@
 #pragma once
 #include "TerrainData.h"
+#include "TerrainMaterialView.h"
 
 enum class ETerrainBrush : int
 {
@@ -9,6 +10,7 @@ enum class ETerrainBrush : int
 	Flatten,
 	Noise,
 	Paint,
+	Grass,
 };
 
 class CTerrainTool : public CToolCustom
@@ -21,7 +23,7 @@ class CTerrainTool : public CToolCustom
 		u32 Step = 0;				// grid step the cached triangles were built with
 		bool Dirty = true;
 		Fbox Box;
-		xr_vector<Fvector> Tris;
+		xr_vector<CTerrainMaterialView::Vertex> Tris;
 		xr_vector<u32> Colors;		// one per triangle
 	};
 
@@ -29,6 +31,7 @@ class CTerrainTool : public CToolCustom
 	{
 		xr_vector<float> Heights;
 		xr_vector<u8> Weights;
+		xr_vector<u8> Grass;
 	};
 
 	static constexpr u32 ChunkCells = 32;
@@ -53,6 +56,16 @@ class CTerrainTool : public CToolCustom
 	void MarkDirty(u32 x0, u32 z0, u32 x1, u32 z1);
 	void UpdateCursor();
 	void ApplyBrush(float dt);
+	void BeginStroke();
+	void PaintSegment();
+	xr_vector<u8> m_PaintCoverage;
+	bool m_HasPaintPoint = false;
+	Fvector m_PaintPoint = {};
+	CTerrainMaterialView MaterialView;
+	bool m_MaterialDrawn = false;
+	bool m_CaptureRequested = false;
+	bool m_Captured = false;
+	int m_CaptureFrames = 0;
 	SSnapshot TakeSnapshot() const;
 	void RestoreSnapshot(const SSnapshot& snapshot);
 	void PushUndo();
@@ -66,6 +79,22 @@ public:
 	float BrushStrength = 4.f;		// meters per second for sculpting, rate for painting
 	float BrushFalloff = 0.6f;		// 0 - hard edge, 1 - fully soft
 	int PaintLayer = 0;
+	float PaintSoftness = 0.72f;
+	float PaintOpacity = 1.f;
+	bool SmoothMaterials = false;
+	bool MaterialPreview = true;
+	bool MaterialDrawn() const { return m_MaterialDrawn; }
+	int TestMaterialBrush();
+	bool OpenMaterialExample(bool startup = false);
+	bool MaterialCaptured() const { return m_Captured; }
+	int GrassPercent = 80;
+	bool GrassOverlay = false;
+	void SetGrassOverlay(bool enabled)
+	{
+		if (GrassOverlay == enabled) return;
+		GrassOverlay = enabled;
+		InvalidateRender();
+	}
 
 	// new terrain
 	int NewResolution = 257;
@@ -93,7 +122,7 @@ public:
 	virtual bool Save(const char* name, bool bInternal = false);
 	virtual void Reload() {}
 	virtual void OnDeviceCreate() {}
-	virtual void OnDeviceDestroy() {}
+	virtual void OnDeviceDestroy() { MaterialView.Release(); }
 	virtual void Clear() { inherited::Clear(); }
 	virtual void OnShowHint(AStringVec& SS) {}
 	virtual bool MouseStart(TShiftState Shift);
@@ -106,6 +135,7 @@ public:
 	virtual bool GetSelectionPosition(Fmatrix& result) { return false; }
 
 	void NewTerrain();
+	int TestTerrainBrushes();
 	bool SaveProject();
 	bool LoadProject(const char* name);
 	void ListProjects(xr_vector<xr_string>& names) const;

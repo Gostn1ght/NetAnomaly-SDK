@@ -416,11 +416,15 @@ void ESoundSource::ResetSource()
 	m_Source.destroy();
 	if (m_WAVName.size()){ 
 		m_Source.create		(*m_WAVName,st_Effect,sg_Undefined);
-		CSoundRender_Source* src= (CSoundRender_Source*)m_Source._handle();
-		m_Params.min_distance	= src->m_fMinDist;
-		m_Params.max_distance	= src->m_fMaxDist;
-		m_Params.max_ai_distance= src->m_fMaxAIDist;
-		ExecCommand			(COMMAND_UPDATE_PROPERTIES);
+		if (const auto* src = static_cast<CSoundRender_Source*>(m_Source._handle()))
+		{
+			m_Params.min_distance = src->m_fMinDist;
+			m_Params.max_distance = src->m_fMaxDist;
+			m_Params.max_ai_distance = src->m_fMaxAIDist;
+			ExecCommand(COMMAND_UPDATE_PROPERTIES);
+		}
+		// In muted/headless editor sessions the sound asset is retained even
+		// when there is no device or source handle for its audition.
 	}
 	m_Source.set_params(&m_Params);
 }

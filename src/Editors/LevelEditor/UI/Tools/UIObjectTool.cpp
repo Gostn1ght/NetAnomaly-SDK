@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "../../Editor/Utils/TerrainGarbageGenerator.h"
 #include "IconsFontAwesome6.h"
+#include "../../Editor/Utils/PlacementAssist.inl"
 
 static xr_atomic_bool RefreshInProgress;
 
@@ -88,6 +89,7 @@ void UIObjectTool::Draw()
 
 	if (XRay::ImGui::BeginDarkChild("ObjectToolsBorder", { 0, 0 }, ImGuiChildFlags_AutoResizeY))
 	{
+		PlacementAssist::DrawPanel();
 		if (XRay::ImGui::Button("Multiple Append in World Center", { -0.01, 0 }))
 		{
 			m_MultiAppend = true;
@@ -393,34 +395,25 @@ void UIObjectTool::LoadFromFile(xr_string& Outfile)
 
 void UIObjectTool::DrawObjectsList()
 {
-	if (!bDrawList)
-		return;
-
-	if (ImGui::Begin("Edit Group Items", &bDrawList))
+	if (RefreshInProgress)
 	{
-		if (!RefreshInProgress)
-		{
-			//if (ImGui::BeginChild("Props"))
-			{
-				ImGui::Image(m_RealTexture ? m_RealTexture->get_SRView()->GetRawSRV() : (m_TextureNull->get_SRView()->GetRawSRV()), ImVec2(128, 128));
-				ImGui::SameLine();
-				ImGui::BeginChild("##EGIProps", { 0, 128 });
-				m_Props->Draw();
-				ImGui::EndChild();
-
-				ImGui::Separator();
-			}
-			//ImGui::EndChild();
-			if (ImGui::BeginChild("##objectslist"))
-			{
-				m_ObjectList->Draw();
-			}
-			ImGui::EndChild();
-		}
-		else
-			ImGui::Text("Loading...");
+		ImGui::TextDisabled("Loading...");
+		return;
 	}
-	ImGui::End();
+
+	// This content is hosted by the Scene sidebar's explicit Items tab.
+	// Never show the empty "No Data" texture when nothing is selected.
+	if (m_RealTexture && m_RealTexture->get_SRView() && m_RealTexture->get_SRView()->GetRawSRV())
+	{
+		ImGui::Image(m_RealTexture->get_SRView()->GetRawSRV(), ImVec2(84, 84));
+		if (ImGui::BeginChild("##EGIProps", ImVec2(0, 110)))
+			m_Props->Draw();
+		ImGui::EndChild();
+		ImGui::Separator();
+	}
+	if (ImGui::BeginChild("##objectslist"))
+		m_ObjectList->Draw();
+	ImGui::EndChild();
 }
 
 void UIObjectTool::RefreshList()
@@ -465,6 +458,7 @@ void UIObjectTool::RefreshListInternal()
 
 void UIObjectTool::OnDrawUI()
 {
+	PlacementAssist::OnFrame();
 	if (m_Selection)
 	{
 		bool change = false;

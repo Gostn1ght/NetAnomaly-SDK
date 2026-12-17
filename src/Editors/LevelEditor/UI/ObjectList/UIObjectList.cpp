@@ -1,4 +1,6 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
+#pragma execution_character_set("utf-8")
+#include <algorithm>
 
 UIObjectList* UIObjectList::Form = nullptr;
 
@@ -24,36 +26,50 @@ void UIObjectList::Draw()
 		return;
 	}
 
-	IsDocked = ImGui::IsWindowDocked();
+	DrawContents(false);
+	ImGui::PopStyleVar();
+	ImGui::End();
+}
+
+void UIObjectList::DrawEmbedded()
+{
+	if (!Form)
+		Show();
+	if (Form)
+		Form->DrawContents(true);
+}
+
+void UIObjectList::DrawContents(bool compact)
+{
+	IsDocked = compact || ImGui::IsWindowDocked();
 	IsFocused = ImGui::IsWindowFocused();
-
-
 	ImGui::BeginGroup();
-	if (ImGui::RadioButton("All", m_Mode == M_All))
+	if (ImGui::RadioButton(compact ? "Все" : "All", m_Mode == M_All))
 	{
 		m_Mode = M_All;
 		m_Root.ClearSelcted();
 	}
 	ImGui::SameLine();
-	if (ImGui::RadioButton("Visible", m_Mode == M_Visible))
+	if (ImGui::RadioButton(compact ? "Видимые" : "Visible", m_Mode == M_Visible))
 	{
 		m_Mode = M_Visible;
 		m_Root.ClearSelcted();
 	}
 	ImGui::SameLine();
-	if (ImGui::RadioButton("Invisible", m_Mode == M_Inbvisible))
+	if (ImGui::RadioButton(compact ? "Скрытые" : "Invisible", m_Mode == M_Inbvisible))
 	{
 		m_Mode = M_Inbvisible;
 		m_Root.ClearSelcted();
 	}
 
-	ImGui::SameLine();
+	if (!compact)
+		ImGui::SameLine();
 
 	const float Avail = ImGui::GetContentRegionAvail().x;
 	const float Spacing = ImGui::GetStyle().ItemSpacing.x;
-	const float BtnWidth = (Avail - Spacing * 2) / 3.0f;
+	const float BtnWidth = std::max(1.0f, (Avail - Spacing * 2) / 3.0f);
 
-	if (ImGui::Button("Focus", ImVec2(BtnWidth, 0)))
+	if (ImGui::Button(compact ? "К объекту" : "Focus", ImVec2(BtnWidth, 0)))
 	{
 		for (UITreeItem* Item : m_Root.Items)
 		{
@@ -72,7 +88,7 @@ void UIObjectList::Draw()
 	}
 
 	ImGui::SameLine();
-	if (ImGui::Button("Show", ImVec2(BtnWidth, 0)))
+	if (ImGui::Button(compact ? "Показать" : "Show", ImVec2(BtnWidth, 0)))
 	{
 		for (UITreeItem* Item : m_Root.Items)
 		{
@@ -83,7 +99,7 @@ void UIObjectList::Draw()
 	}
 
 	ImGui::SameLine();
-	if (ImGui::Button("Hide", ImVec2(BtnWidth, 0)))
+	if (ImGui::Button(compact ? "Скрыть" : "Hide", ImVec2(BtnWidth, 0)))
 	{
 		for (UITreeItem* Item : m_Root.Items)
 		{
@@ -97,7 +113,7 @@ void UIObjectList::Draw()
 
 	DrawObjects();
 	ImGui::SetNextItemWidth(-1);
-	if (ImGui::InputTextWithHint("##value", "Search...", m_Filter, sizeof(m_Filter)))
+	if (ImGui::InputTextWithHint("##value", compact ? "Поиск по объектам карты..." : "Search...", m_Filter, sizeof(m_Filter)))
 	{
 		m_Root.ClearSelcted();
 	}
@@ -114,9 +130,6 @@ void UIObjectList::Draw()
 	}
 
 	ImGui::EndGroup();
-
-	ImGui::PopStyleVar(1);
-	ImGui::End();
 }
 
 void UIObjectList::Update()
@@ -139,15 +152,12 @@ void UIObjectList::Update()
 
 void UIObjectList::Show()
 {
-	if (Form == nullptr)
-	{
+	const bool needsRefresh = !Form || !Form->bOpen;
+	if (!Form)
 		Form = new UIObjectList();
-	}
-
-	if (!Form->bOpen)
-	{
+	Form->bOpen = true;
+	if (needsRefresh)
 		Refresh();
-	}
 }
 
 void UIObjectList::Close()

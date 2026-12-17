@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Editor/Utils/SdkGrass.h"
 
 static constexpr size_t	s_arena_size = 8 * 1024 * 1024;
 static char s_fake_array[s_arena_size];
@@ -45,7 +46,7 @@ void EScene::Render( const Fmatrix& camera )
         SceneToolsMapPairIt t_it 	= m_SceneTools.begin();
         SceneToolsMapPairIt t_end 	= m_SceneTools.end();
         for (; t_it!=t_end; t_it++)
-            if (t_it->second){
+            if (t_it->second && !SdkGrass::HideTool(t_it->first)){
             	// before render
             	t_it->second->BeforeRender(); 
                 // sort tools
@@ -66,7 +67,7 @@ void EScene::Render( const Fmatrix& camera )
 
         for (CCustomObject* Obj : lst)
         {
-            if (Obj->Visible() && Obj->IsRender())
+            if (Obj->Visible() && Obj->IsRender() && !SdkGrass::HideObject(Obj))
             {
                 float distSQ = EDevice->vCameraPosition.distance_to_sqr(Obj->FPosition);
                 mapRenderObjects.insertInAnyWay(distSQ, Obj);
@@ -74,7 +75,7 @@ void EScene::Render( const Fmatrix& camera )
         }
     }
 
-	auto RENDER_SCENE_TOOLS = [scene_tools](int P, bool B)
+	auto RENDER_SCENE_TOOLS = [&scene_tools](int P, bool B)
 	{
 		SceneMToolsIt s_it = scene_tools.begin();
 		SceneMToolsIt s_end = scene_tools.end();
@@ -132,7 +133,7 @@ void EScene::Render( const Fmatrix& camera )
     FlushDU();
 
     // render snap
-    RenderSnapList			();
+    if (!SdkGrass::CleanView()) RenderSnapList();
 
     // clear
     mapRenderObjects.clear			();

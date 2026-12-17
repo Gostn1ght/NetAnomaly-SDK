@@ -13,6 +13,7 @@
 #include "Crypto/trivial_encryptor.h"
 
 #include "xrAddons.h"
+#include "SdkReadonlyAssetTag.h"
 
 constexpr u32 BIG_FILE_READER_WINDOW_SIZE = 1024*1024;
 
@@ -100,6 +101,11 @@ void CLocatorAPI::Register(const char* name, u32 vfs, u32 crc, u32 ptr, u32 size
 
 	if (I != m_files.end()) 
 	{
+		if (I->vfs == 0xffffffff && I->ptr == kSdkReadonlyLoose && I->wrap)
+		{
+			char* wrap = const_cast<char*>(I->wrap);
+			xr_free(wrap);
+		}
 		desc.name		= I->name;
 
 		// sad but true, performance option
@@ -864,6 +870,11 @@ void CLocatorAPI::_destroy()
 
 	for (files_it I = m_files.begin(); I != m_files.end(); I++)
 	{
+		if (I->vfs == 0xffffffff && I->ptr == kSdkReadonlyLoose && I->wrap)
+		{
+			char* wrap = const_cast<char*>(I->wrap);
+			xr_free(wrap);
+		}
 		char* str = LPSTR(I->name);
 		xr_free(str);
 	}
@@ -1706,6 +1717,7 @@ void CLocatorAPI::file_delete(const char* path, const char* nm)
 	const files_it I	= file_find_it(fname);
 	if (I != m_files.end())
 	{
+		if (I->vfs == 0xffffffff && I->ptr == kSdkReadonlyLoose) return;
 		// remove file
 		Platform::Unlink(I->name);
 		char* str		= LPSTR(I->name);
@@ -1738,10 +1750,11 @@ void CLocatorAPI::file_rename(const char* src, const char* dest, bool bOwerwrite
 
 	if (S!=m_files.end())
 	{
+		if (S->vfs == 0xffffffff && S->ptr == kSdkReadonlyLoose) return;
 		files_it D		= file_find_it(dest);
 		if (D != m_files.end())
 		{
-			if (!bOwerwrite)
+			if (!bOwerwrite || (D->vfs == 0xffffffff && D->ptr == kSdkReadonlyLoose))
 				return;
 
 			Platform::Unlink(D->name);
@@ -1884,7 +1897,7 @@ void CLocatorAPI::rescan_path(const char* full_path, bool bRecurse, bool NeedMou
 			break;	// end of list
 		}
 
-		if (entry.vfs != 0xFFFFFFFF)
+		if (entry.vfs != 0xFFFFFFFF || entry.ptr == kSdkReadonlyLoose)
 		{
 				continue;
 			}

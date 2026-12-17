@@ -1,10 +1,29 @@
 #include "stdafx.h"
 #include "UI_TerrainTools.h"
+#include "TerrainWeights.h"
+#include "../xrECore/Editor/EThumbnail.h"
+#include <ctime>
 
 CTerrainTool* TTools = nullptr;
 
 namespace
 {
+	bool ValidTerrainName(const char* name)
+	{
+		if (!name || !*name || strlen(name) > 63) return false;
+		for (const unsigned char* p = reinterpret_cast<const unsigned char*>(name); *p; ++p)
+		{
+			if ((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+				(*p >= '0' && *p <= '9') || *p == '-' || *p == '_') continue;
+			return false;
+		}
+		for (const auto* word : { "con", "prn", "aux", "nul" })
+			if (_stricmp(name, word) == 0) return false;
+		if (strlen(name) == 4 && name[3] >= '0' && name[3] <= '9' &&
+			(!_strnicmp(name, "com", 3) || !_strnicmp(name, "lpt", 3))) return false;
+		return true;
+	}
+
 	IC float Smooth01(float t)
 	{
 		t = std::clamp(t, 0.f, 1.f);
@@ -51,6 +70,7 @@ bool CTerrainTool::OnCreate()
 void CTerrainTool::OnDestroy()
 {
 	m_bReady = false;
+	MaterialView.Release();
 	m_Chunks.clear();
 }
 
@@ -85,6 +105,7 @@ xr_string CTerrainTool::ObjectRef() const
 
 void CTerrainTool::NewTerrain()
 {
+	if (m_Stroking) MouseEnd({});
 	Data.Create(u32(NewResolution), NewSize, NewHeight);
 	m_Undo.clear();
 	m_Redo.clear();
@@ -93,8 +114,66 @@ void CTerrainTool::NewTerrain()
 	m_bModified = true;
 }
 
+// Explicit opt-in integration test. Only writes a fresh fixture in the editor sandbox.
+int CTerrainTool::TestTerrainBrushes()
+{
+	if (!FS.exist("$game_textures$", "qa\\grid.dds")) return 61;
+	const char* fixture = "qa_local_terrain";
+	if (GetFileAttributesA(ProjectPath(fixture).c_str()) != INVALID_FILE_ATTRIBUTES ||
+		FS.exist(ProjectPath(fixture).c_str()) ||
+		FS.exist(_objects_, "levels\\qa_local_terrain\\qa_local_terrain_terrain.object") ||
+		FS.exist("$game_textures$", "terrain\\terrain_qa_local_terrain.dds") ||
+		FS.exist("$game_textures$", "terrain\\terrain_qa_local_terrain_mask.dds") ||
+		FS.exist("$game_textures$", "terrain\\terrain_qa_local_terrain.thm") ||
+		FS.exist("$game_textures$", "terrain\\terrain_qa_local_terrain_mask.thm")) return 62;
+	NewResolution = 129;
+	NewSize = 64.f;
+	NewTerrain();
+	Data.Name = fixture;
+	Data.Shader = "default";
+	Data.GameMtl = "default";
+	Data.ThmTemplate = "qa\\grid";
+	if (!Data.Layers[0].SetTexture("qa\\grid")) return 63;
+	Data.Layers[0].TileMeters = 8.f;
+	m_CursorValid = true;
+	m_Cursor.set(0, 0, 0);
+	BrushRadius = 6.f;
+	BrushStrength = 20.f;
+	BrushFalloff = 0.8f;
+	Brush = ETerrainBrush::Raise;
+	ApplyBrush(0.1f);
+	Brush = ETerrainBrush::Paint;
+	PaintLayer = 1;
+	BeginStroke();
+	MouseEnd({});
+	PushUndo();
+	Brush = ETerrainBrush::Grass;
+	GrassPercent = 80;
+	ApplyBrush(0.1f);
+	const u32 mid = 64 * Data.Resolution + 64;
+	if (Data.Grass[mid] != 204 || Data.Grass.front() || Data.Heights[mid] != 2.f || Data.W(64,64)[1] != 255) return 64;
+	Undo();
+	if (Data.Grass[mid] != 0 || Data.Heights[mid] != 2.f) return 65;
+	Redo();
+	if (Data.Grass[mid] != 204) return 66;
+	if (!SaveProject()) return 67;
+	const auto check = Data.Grass;
+	if (!LoadProject(fixture) || Data.Grass != check || Data.Heights[mid] != 2.f ||
+		Data.Layers[0].Pixels.empty() || Data.Layers[0].Texture != "qa\\grid") return 68;
+	ExportTexSize = 512;
+	ExportStep = 2;
+	if (!Export()) return 69;
+	Msg("* QA terrain PASS: sculpt + DDS paint + density 204/255 + undo/redo + save/load + export");
+	return 0;
+}
+
 bool CTerrainTool::SaveProject()
 {
+	if (!ValidTerrainName(Data.Name.c_str()))
+	{
+		ELog.DlgMsg(mtError, "Use a terrain name of 1-63 letters A-Z, numbers, underscore or dash.");
+		return false;
+	}
 	const xr_string path = ProjectPath(Data.Name.c_str());
 	if (!Data.Save(path.c_str()))
 	{
@@ -109,18 +188,22 @@ bool CTerrainTool::SaveProject()
 
 bool CTerrainTool::LoadProject(const char* name)
 {
+	if (!name || !*name || strlen(name) > 63 || strstr(name, "..") || strpbrk(name, "\\/:")) return false;
 	if (!IfModified())
 		return false;
 
 	const xr_string path = ProjectPath(name);
 	CTerrainData loaded;
-	if (!loaded.Load(path.c_str()) || !loaded.IsValid())
+	if (!FS.TryLoad(path) || !loaded.Load(path.c_str()) || !loaded.IsValid())
 	{
 		ELog.DlgMsg(mtError, "Can't load terrain '%s'", path.c_str());
 		return false;
 	}
 
-	Data = loaded;
+	// The chosen filename, not a string stored inside a project, controls subsequent writes.
+	loaded.Name = name;
+	if (m_Stroking) MouseEnd({});
+	Data = std::move(loaded);
 	m_Undo.clear();
 	m_Redo.clear();
 	RebuildChunks();
@@ -132,6 +215,10 @@ bool CTerrainTool::LoadProject(const char* name)
 void CTerrainTool::ListProjects(xr_vector<xr_string>& names) const
 {
 	names.clear();
+	// $server_data_root$ is deliberately non-recursive in fs.ltx.
+	string_path directory{};
+	FS.update_path(directory, "$server_data_root$", "terrain\\");
+	if (GetFileAttributesA(directory) != INVALID_FILE_ATTRIBUTES) FS.rescan_path(directory, true, false);
 	FS_FileSet files;
 	FS.file_list(files, "$server_data_root$", FS_ListFiles | FS_ClampExt, "terrain\\*.terrain");
 	for (const FS_File& file : files)
@@ -160,6 +247,11 @@ bool CTerrainTool::Export()
 	if (!Data.IsValid())
 		return false;
 
+	if (!ValidTerrainName(Data.Name.c_str()))
+	{
+		ELog.DlgMsg(mtError, "Use a terrain name of 1-63 letters A-Z, numbers, underscore or dash.");
+		return false;
+	}
 	const xr_string& name = Data.Name;
 	const xr_string texture = xr_string("terrain\\terrain_") + name;
 
@@ -203,8 +295,39 @@ bool CTerrainTool::Export()
 		FS.r_close(R);
 	};
 
-	CopyThm(Data.ThmTemplate, texture);
-	CopyThm(Data.ThmTemplate + "_mask", texture + "_mask");
+	if (Data.ThmTemplate == "builtin\\rgba")
+	{
+		// Opt-in neutral editor metadata for baked colour and four-channel splat.
+		// This is not a game terrain material and never infers runtime detail IDs.
+		auto writeThumbnail = [this](const xr_string& destination, bool mask)
+		{
+			ETextureThumbnail thumbnail(destination.c_str(), false);
+			auto& fmt = thumbnail._Format();
+			fmt.fmt = STextureParams::tfRGBA;
+			fmt.type = STextureParams::ttImage;
+			fmt.width = fmt.height = ExportTexSize;
+			fmt.flags.set(STextureParams::flHasAlpha, mask);
+			fmt.flags.set(STextureParams::flDitherColor, false);
+			thumbnail.SetValid();
+			thumbnail.Save(int(std::time(nullptr)));
+			ETextureThumbnail check(destination.c_str(), false);
+			if (!check.Load() || !check.Valid()) return false;
+			auto& read = check._Format();
+			return read.width == ExportTexSize && read.height == ExportTexSize &&
+				read.fmt == STextureParams::tfRGBA && read.HasAlpha() == mask;
+		};
+		if (!writeThumbnail(texture, false) || !writeThumbnail(texture + "_mask", true))
+		{
+			ELog.Msg(mtError, "Neutral THM round trip failed for '%s'", texture.c_str());
+			return false;
+		}
+		Msg("* Terrain: 2 neutral RGBA THM files, %dx%d, written and read back", ExportTexSize, ExportTexSize);
+	}
+	else
+	{
+		CopyThm(Data.ThmTemplate, texture);
+		CopyThm(Data.ThmTemplate + "_mask", texture + "_mask");
+	}
 
 	ELog.Msg(mtInformation, "Terrain exported: %s", object_path);
 	return true;
@@ -242,13 +365,14 @@ bool CTerrainTool::OpenInLevelEditor()
 //------------------------------------------------------------------------------
 CTerrainTool::SSnapshot CTerrainTool::TakeSnapshot() const
 {
-	return { Data.Heights, Data.Weights };
+	return { Data.Heights, Data.Weights, Data.Grass };
 }
 
 void CTerrainTool::RestoreSnapshot(const SSnapshot& snapshot)
 {
 	Data.Heights = snapshot.Heights;
 	Data.Weights = snapshot.Weights;
+	Data.Grass = snapshot.Grass;
 	for (SChunk& chunk : m_Chunks)
 		chunk.Dirty = true;
 	m_bModified = true;
@@ -257,13 +381,18 @@ void CTerrainTool::RestoreSnapshot(const SSnapshot& snapshot)
 void CTerrainTool::PushUndo()
 {
 	m_Undo.push_back(TakeSnapshot());
-	if (m_Undo.size() > MaxUndo)
+	// A 2049-square map uses ~36 MiB per snapshot. Keep the same 24-step
+	// history on small projects and cap the working set on large ones.
+	const size_t cost = Data.Weights.size() + Data.Heights.size() * sizeof(float) + Data.Grass.size();
+	const size_t cap = std::clamp<size_t>(size_t(256 * 1024 * 1024) / std::max<size_t>(cost,1),2,MaxUndo);
+	if (m_Undo.size() > cap)
 		m_Undo.erase(m_Undo.begin());
 	m_Redo.clear();
 }
 
 void CTerrainTool::Undo()
 {
+	if (m_Stroking) MouseEnd({});
 	if (m_Undo.empty())
 		return;
 
@@ -274,6 +403,7 @@ void CTerrainTool::Undo()
 
 void CTerrainTool::Redo()
 {
+	if (m_Stroking) MouseEnd({});
 	if (m_Redo.empty())
 		return;
 
@@ -302,29 +432,134 @@ bool CTerrainTool::MouseStart(TShiftState Shift)
 	if (!m_CursorValid)
 		return false;
 
-	PushUndo();
-	m_FlattenHeight = m_Cursor.y;
-	m_NoiseSeed++;
-	m_Stroking = true;
-	ApplyBrush(EDevice->fTimeDelta);
+	if (Brush == ETerrainBrush::Paint && PaintOpacity <= 0.f) return false;
+	BeginStroke();
 	return true;
 }
 
 void CTerrainTool::MouseMove(TShiftState Shift)
 {
 	UpdateCursor();
+	if (m_Stroking && Brush == ETerrainBrush::Paint) ApplyBrush(0.f);
 }
 
 bool CTerrainTool::MouseEnd(TShiftState Shift)
 {
 	m_Stroking = false;
+	m_HasPaintPoint = false;
+	m_PaintCoverage.clear();
 	return true;
 }
+
+// Sweep a round tip along the whole cursor path. A single mouse-down has
+// one opacity ceiling. Repainting an area requires releasing the button;
+// neither a stationary cursor nor a higher refresh rate darkens the stroke.
+void CTerrainTool::PaintSegment()
+{
+	if (m_Undo.empty() || !Data.IsValid() || PaintLayer < 0 || PaintLayer >= int(Data.LayerCount))
+		return;
+
+	const auto& original = m_Undo.back().Weights;
+	if (original.size() != Data.Weights.size()) return;
+	const u32 count = Data.Resolution * Data.Resolution;
+	if (m_PaintCoverage.size() != count) m_PaintCoverage.assign(count, 0);
+	const Fvector from = m_HasPaintPoint ? m_PaintPoint : m_Cursor;
+	if (m_HasPaintPoint && from.x == m_Cursor.x && from.z == m_Cursor.z) return;
+	m_PaintPoint = m_Cursor;
+	m_HasPaintPoint = true;
+
+	float ax, az, bx, bz;
+	Data.WorldToGrid(from.x, from.z, ax, az);
+	Data.WorldToGrid(m_Cursor.x, m_Cursor.z, bx, bz);
+	const int last = int(Data.Resolution) - 1;
+	const float r = std::max(BrushRadius / Data.CellSize(), 1.f);
+	const int x0 = std::max(int(std::floor(std::min(ax, bx) - r)), 0);
+	const int x1 = std::min(int(std::ceil (std::max(ax, bx) + r)), last);
+	const int z0 = std::max(int(std::floor(std::min(az, bz) - r)), 0);
+	const int z1 = std::min(int(std::ceil (std::max(az, bz) + r)), last);
+	const float vx = bx - ax, vz = bz - az, rr = r * r;
+	const float inv = 1.f / std::max(vx * vx + vz * vz, 1e-9f);
+	const float opacity = std::clamp(PaintOpacity, 0.f, 1.f);
+	bool changed = false;
+	for (int z = z0; z <= z1; ++z)
+	{
+		for (int x = x0; x <= x1; ++x)
+		{
+			const float t = std::clamp(((x - ax) * vx + (z - az) * vz) * inv, 0.f, 1.f);
+			const float dx = x - ax - t * vx, dz = z - az - t * vz;
+			const float d2 = dx * dx + dz * dz;
+			if (d2 > rr) continue;
+			const u32 id = z * Data.Resolution + x;
+			const float coverage = TerrainWeights::Tip(std::sqrt(d2) / r, PaintSoftness);
+			const u8 q = u8(255.f * opacity * coverage + 0.5f);
+			if (q <= m_PaintCoverage[id]) continue;
+			m_PaintCoverage[id] = q;
+			const float alpha = float(q) / 255.f;
+			const u8* s = original.data() + id * 4;
+			float w[4] = {float(s[0]), float(s[1]), float(s[2]), float(s[3])};
+			TerrainWeights::Normalize(w);
+			float target[4] = {};
+			if (SmoothMaterials)
+			{
+				// Separable 5x5 Gaussian evaluated against the immutable stroke
+				// snapshot. Only the splat changes, never the height or grass.
+				static constexpr int kernel[] = {1, 4, 6, 4, 1};
+				for (int j = -2; j <= 2; ++j)
+					for (int i = -2; i <= 2; ++i)
+					{
+						const u32 row = std::clamp(z + j, 0, last) * Data.Resolution;
+						const u32 col = std::clamp(x + i, 0, last);
+						const u8* v = original.data() + (row + col) * 4;
+						const float k = float(kernel[i + 2] * kernel[j + 2]);
+						for (int l = 0; l < 4; ++l) target[l] += k * v[l];
+					}
+				TerrainWeights::Normalize(target);
+			}
+			else
+				target[PaintLayer] = 1.f;
+
+			for (int l = 0; l < 4; ++l) w[l] += (target[l] - w[l]) * alpha;
+			u8 packed[4];
+			TerrainWeights::Pack(w, packed);
+			u8* out = Data.W(x,z);
+			if (std::memcmp(packed, out, 4))
+			{
+				std::memcpy(out, packed, 4);
+				changed = true;
+			}
+		}
+	}
+	if (changed)
+	{
+		MarkDirty(std::max(x0 - 1, 0), std::max(z0 - 1, 0), std::min(x1 + 1, last), std::min(z1 + 1, last));
+		Modified();
+	}
+}
+
+void CTerrainTool::BeginStroke()
+{
+	PushUndo();
+	m_PaintCoverage.clear();
+	m_HasPaintPoint = false;
+	m_FlattenHeight = m_Cursor.y;
+	m_NoiseSeed++;
+	m_Stroking = true;
+	ApplyBrush(EDevice->fTimeDelta);
+}
+
 
 void CTerrainTool::ApplyBrush(float dt)
 {
 	if (!m_CursorValid || !Data.IsValid())
+	{
+		m_HasPaintPoint = false;
 		return;
+	}
+	if (Brush == ETerrainBrush::Paint)
+	{
+		PaintSegment();
+		return;
+	}
 
 	dt = std::clamp(dt, 0.f, 0.1f);
 	const float cell = Data.CellSize();
@@ -381,8 +616,10 @@ void CTerrainTool::ApplyBrush(float dt)
 				break;
 			case ETerrainBrush::Smooth:
 			{
-				const float avg = (Src(x - 1, z) + Src(x + 1, z) + Src(x, z - 1) + Src(x, z + 1) +
-					Src(x - 1, z - 1) + Src(x + 1, z - 1) + Src(x - 1, z + 1) + Src(x + 1, z + 1) + Src(x, z)) / 9.f;
+				const u32 xl = x > 0 ? x - 1 : x;
+				const u32 zl = z > 0 ? z - 1 : z;
+				const float avg = (Src(xl, z) + Src(x + 1, z) + Src(x, zl) + Src(x, z + 1) +
+					Src(xl, zl) + Src(x + 1, zl) + Src(xl, z + 1) + Src(x + 1, z + 1) + Src(x, z)) / 9.f;
 				h += (avg - h) * std::min(k * 0.5f, 1.f);
 				break;
 			}
@@ -392,17 +629,21 @@ void CTerrainTool::ApplyBrush(float dt)
 			case ETerrainBrush::Noise:
 				h += (Hash01(x, z, m_NoiseSeed) - 0.5f) * k * 2.f;
 				break;
-			case ETerrainBrush::Paint:
+			case ETerrainBrush::Grass:
 			{
-				const float a = std::min(k * 0.5f, 1.f);
-				u8* weights = Data.W(x, z);
-				for (u32 l = 0; l < CTerrainData::LayerCount; ++l)
+				u8& density = Data.Grass[z * Data.Resolution + x];
+				const int target = (GrassPercent * 255 + 50) / 100;
+				// Move toward a target, not a cumulative multiplier. Avoid a dead band
+				// caused by rounding per-frame 8-bit values near the target.
+				if (k > 0.f && density != target)
 				{
-					const float target = (int(l) == PaintLayer) ? 255.f : 0.f;
-					weights[l] = u8(std::clamp(weights[l] + (target - weights[l]) * a + 0.5f, 0.f, 255.f));
+					const int delta = target - int(density);
+					const int amount = std::max(1, int(std::abs(delta) * std::min(k, 1.f) + 0.5f));
+					density = u8(int(density) + (delta < 0 ? -amount : amount));
 				}
 				break;
 			}
+			case ETerrainBrush::Paint: break; // handled as a swept stroke above
 			}
 		}
 	}
@@ -547,9 +788,25 @@ void CTerrainTool::BuildChunk(SChunk& chunk, u32 step)
 
 			Fvector n;
 			Data.Normal(x, z, n);
-			const u32 color = ShadeColor(Data.BlendedColor(x, z), n);
+			u32 albedo = Data.BlendedColor(x, z);
+			if (GrassOverlay)
+			{
+				const u32 d = Data.Grass[z * Data.Resolution + x];
+				albedo = color_rgba((color_get_R(albedo) + 120 - d / 3) / 3,
+					(color_get_G(albedo) + 140 + d * 2) / 3,
+					(color_get_B(albedo) + 128 - d / 3) / 3, 255);
+			}
+			const u32 color = ShadeColor(albedo, n);
 
-			chunk.Tris.insert(chunk.Tris.end(), { p00, p01, p10, p10, p01, p11 });
+			auto V = [&](const Fvector& p, u32 vx, u32 vz)
+			{
+				Fvector normal;
+				Data.Normal(vx,vz,normal);
+				const auto* w = Data.W(vx,vz);
+				return CTerrainMaterialView::Vertex{p,normal,color_rgba(w[0],w[1],w[2],w[3])};
+			};
+			const auto v00=V(p00,x,z), v10=V(p10,xn,z), v01=V(p01,x,zn), v11=V(p11,xn,zn);
+			chunk.Tris.insert(chunk.Tris.end(), { v00,v01,v10,v10,v01,v11 });
 			chunk.Colors.push_back(color);
 			chunk.Colors.push_back(color);
 
@@ -570,48 +827,89 @@ void CTerrainTool::Render()
 	CFrustum& frustum = ::Render->ViewBase;
 
 	RCache.set_xform_world(Fidentity);
-	DU_impl.DD_DrawFace_begin(false);
-	GRHI->StateManager->SetCullMode(ERHI_CULLMODE::NONE);
-	EDevice->SetShader(EDevice->m_WireShader);
-
+	// Build each visible section once. The material pass and the old debug
+	// fallback share its geometry and never overlap RHI state transitions.
+	xr_vector<SChunk*> visible;
 	const float chunk_size = ChunkCells * Data.CellSize();
 	for (SChunk& chunk : m_Chunks)
 	{
-		// Distance based level of detail, rebuilt lazily
 		Fvector center;
 		center.set(-Data.HalfSize() + (chunk.X0 + ChunkCells * 0.5f) * Data.CellSize(), cam.y,
 			-Data.HalfSize() + (chunk.Z0 + ChunkCells * 0.5f) * Data.CellSize());
 		const float dist = center.distance_to(cam) / std::max(chunk_size, 1.f);
-		const u32 step = dist < 4.f ? 1 : dist < 8.f ? 2 : dist < 16.f ? 4 : 8;
-
+		const bool marked = (GrassOverlay || Brush == ETerrainBrush::Paint) && m_CursorValid &&
+			_sqrt((center.x - m_Cursor.x) * (center.x - m_Cursor.x) + (center.z - m_Cursor.z) * (center.z - m_Cursor.z)) < BrushRadius + chunk_size;
+		const u32 step = marked || dist < 4.f ? 1 : dist < 8.f ? 2 : dist < 16.f ? 4 : 8;
 		if (chunk.Dirty || chunk.Step != step)
 			BuildChunk(chunk, step);
-
-		if (chunk.Tris.empty())
-			continue;
-
+		if (chunk.Tris.empty()) continue;
 		float aabb[6] = { chunk.Box.min.x, chunk.Box.min.y, chunk.Box.min.z, chunk.Box.max.x, chunk.Box.max.y, chunk.Box.max.z };
 		u32 mask = 0xff;
-		if (frustum.testAABB(aabb, mask) == fcvNone)
-			continue;
-
-		for (size_t i = 0, t = 0; i < chunk.Tris.size(); i += 3, ++t)
-			DU_impl.DD_DrawFace_push(chunk.Tris[i], chunk.Tris[i + 1], chunk.Tris[i + 2], chunk.Colors[t]);
+		if (frustum.testAABB(aabb, mask) != fcvNone)
+			visible.push_back(&chunk);
 	}
 
-	DU_impl.DD_DrawFace_end();
+	bool drawn = false;
+	if (MaterialPreview && !GrassOverlay && !visible.empty() && MaterialView.Begin(Data))
+	{
+		drawn = true;
+		for (const SChunk* piece : visible)
+		{
+			if (!MaterialView.Draw(piece->Tris.data(), piece->Tris.size()))
+			{
+				drawn = false;
+				break;
+			}
+		}
+		if (drawn && m_CaptureRequested && ++m_CaptureFrames >= 4)
+		{
+			m_CaptureRequested = false;
+			m_Captured = MaterialView.Capture("checks\\brush-view.tga");
+		}
+		MaterialView.End();
+	}
+	m_MaterialDrawn = drawn;
+	if (!drawn)
+	{
+		DU_impl.DD_DrawFace_begin(false);
+		GRHI->StateManager->SetCullMode(ERHI_CULLMODE::NONE);
+		EDevice->SetShader(EDevice->m_WireShader);
+		for (const SChunk* piece : visible)
+		{
+			const auto& v = piece->Tris;
+			for (size_t i = 0, t = 0; i < v.size(); i += 3, ++t)
+				DU_impl.DD_DrawFace_push(v[i].Position,v[i+1].Position,v[i+2].Position,piece->Colors[t]);
+		}
+		DU_impl.DD_DrawFace_end();
+	}
+
 
 	// Brush outline on the surface
 	if (m_CursorValid)
 	{
+		const float visibleRadius = std::max(BrushRadius, Data.CellSize());
+		const float ringOffset = std::clamp(visibleRadius * .003f, .002f, .03f);
 		constexpr int segments = 48;
 		Fvector ring[segments + 1];
 		for (int i = 0; i <= segments; ++i)
 		{
 			const float a = PI_MUL_2 * float(i) / float(segments);
-			ring[i].set(m_Cursor.x + BrushRadius * std::cos(a), 0.f, m_Cursor.z + BrushRadius * std::sin(a));
-			ring[i].y = Data.HeightAt(ring[i].x, ring[i].z) + 0.15f;
+			ring[i].set(m_Cursor.x + visibleRadius * std::cos(a), 0.f, m_Cursor.z + visibleRadius * std::sin(a));
+			ring[i].y = Data.HeightAt(ring[i].x, ring[i].z) + ringOffset;
 		}
-		DU_impl.DrawPrimitiveL(ERHI_PRIMITIVE_TOPOLOGY::LINE_STRIP, segments, ring, segments + 1, 0xffffff00, false, false);
+		DU_impl.DrawPrimitiveL(ERHI_PRIMITIVE_TOPOLOGY::LINE_STRIP, segments, ring, segments + 1, 0xffffbf63, false, false);
+		if (Brush == ETerrainBrush::Paint && PaintSoftness > .02f && PaintSoftness < .99f)
+		{
+			const float core = visibleRadius * (1.f - PaintSoftness);
+			for (int i = 0; i <= segments; ++i)
+			{
+				const float a = PI_MUL_2 * float(i) / float(segments);
+				ring[i].set(m_Cursor.x + core*std::cos(a),0.f,m_Cursor.z + core*std::sin(a));
+				ring[i].y = Data.HeightAt(ring[i].x,ring[i].z) + ringOffset;
+			}
+			DU_impl.DrawPrimitiveL(ERHI_PRIMITIVE_TOPOLOGY::LINE_STRIP, segments, ring, segments + 1, 0xff79d3ca, false, false);
+		}
 	}
 }
+
+#include "MaterialBrushChecks.inl"

@@ -1,8 +1,9 @@
 #include "stdafx.h"
+#include "Editor/Utils/SdkGrass.h"
 
 void EDetailManager::CreateControls()
 {
-    AddControl(new TUI_CustomControl(estDefault, etaSelect, this));
+    AddControl(SdkGrass::CreateControl(this));
     // frame
     pForm = new UIDOTool();
     ((UIDOTool*)pForm)->DM = this;

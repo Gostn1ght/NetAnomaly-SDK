@@ -8,6 +8,8 @@ enum ECameraStyle{
     csFreeFly
 };
 
+union SDL_Event;
+struct SDL_Window;
 using TShiftState = int;
 class ECORE_API CUI_Camera
 {
@@ -22,6 +24,15 @@ class ECORE_API CUI_Camera
     Fvector			m_HPB;
     Fvector			m_Position;
     Fvector			m_Target;
+    SDL_Window* m_NavigationCanvas = nullptr;
+    SDL_Window* m_NavigationWindow = nullptr;
+    unsigned m_NavigationKeys = 0;
+    bool m_NavigationUsed = false;
+    bool m_SuppressFlyContext = false;
+
+    bool UpdateNavigation(float dt);
+    bool NavigationKey(WORD key, bool down);
+    void ReleaseNavigation(bool cancel);
 protected:
 	friend class	CEditorRenderDevice;
 	friend class	TUI;
@@ -49,7 +60,13 @@ public:
 
     bool			MoveStart	(TShiftState Shift);
     bool			MoveEnd		(TShiftState Shift);
-    bool			IsMoving	(){return m_bMoving;}
+    bool			IsMoving	(){return m_bMoving || m_NavigationWindow;}
+    void SetNavigationCanvas(SDL_Window* window) { m_NavigationCanvas = window; }
+    bool IsNavigating() const { return m_NavigationWindow != nullptr; }
+    bool BlocksNavigationContext() const { return IsNavigating() || m_SuppressFlyContext; }
+    void ClearNavigationContext() { m_SuppressFlyContext = false; }
+    bool HandleNavigationEvent(const SDL_Event& event);
+    bool RunNavigationQa();
 	bool 			Process		(TShiftState Shift, int dx, int dy);
     bool			KeyDown		(WORD Key, TShiftState Shift);
     bool			KeyUp		(WORD Key, TShiftState Shift);

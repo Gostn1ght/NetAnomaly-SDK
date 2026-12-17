@@ -58,7 +58,18 @@ void	CBlender_Detail_Still::Compile	(CBlender_Compile& C)
 	//	C.PassEnd			();
 
 		//RImplementation.addShaderOption("USE_TREEWAVE", "1");
-		uber_deffer(C, false, "deffer_detail", "deffer_base", true, nullptr, true);
+        const char* ps = "deffer_base";
+#ifdef _EDITOR
+        string_path resolved{};
+        if (FS.exist(resolved, "$game_shaders$", "editor\\sdk_grass_lit.ps.hlsl"))
+        {
+            ps = "sdk_grass_lit";
+            static std::atomic_flag printed{};
+            if (!printed.test_and_set(std::memory_order_relaxed))
+                Msg("* [SDK grass] DX9 preview lighting, original atlas/alpha and slots");
+        }
+#endif
+        uber_deffer(C, false, "deffer_detail", ps, true, nullptr, true);
 		C.r_End();
 	} 
 	else 

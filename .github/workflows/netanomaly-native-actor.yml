@@ -1,53 +1,35 @@
-name: NetAnomaly Native Actor Editor
-
+name: Native Studio x64
 on:
   push:
-    branches:
-      - sdk/000112-studio
-    paths:
-      - 'src/Editors/ActorEditor/**'
-      - '.github/workflows/netanomaly-native-actor.yml'
+    branches: ['codex/native-assets']
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: native-actor-${{ github.ref }}
-  cancel-in-progress: true
-
-defaults:
-  run:
-    shell: pwsh
-
 jobs:
-  build:
+  studio:
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 150
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: Configure native editors
-        run: cmake --preset Editors-x64-Windows
-
-      - name: Build native Actor Editor x64
-        run: cmake --build --preset Editors-x64-Windows-RelWithDebInfo --target ActorEditor --parallel 2
-
-      - name: Verify executable
+          fetch-depth: 0
+      - name: Build native workspace
+        shell: pwsh
         run: |
-          $bin = 'build/x64/Editors-Windows/bin/RelWithDebInfo/ActorEditor.exe'
-          if (!(Test-Path -LiteralPath $bin -PathType Leaf)) { throw "ActorEditor.exe missing" }
-          Get-FileHash -LiteralPath $bin -Algorithm SHA256
-
-      # This is an editor binary, not a standalone SDK. It requires the existing native runtime.
-      - name: Upload Actor Editor binary
-        uses: actions/upload-artifact@v7
-        continue-on-error: true
+          cmake --preset Editors-x64-Windows -DIXRAY_PROFILER=OFF
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          cmake --build build/x64/Editors-Windows --config RelWithDebInfo --target NetAnomalyStudio -- /m:2 /p:CL_MPCount=2
+      - name: Stage application without game data
+        shell: pwsh
+        run: |
+          $bin = 'build/x64/Editors-Windows/bin/RelWithDebInfo'
+          New-Item -ItemType Directory -Path runtime
+          Copy-Item "$bin/NetAnomaly Studio.exe","$bin/*.dll","$bin/*.ini",fs.ltx,fsfactory.ltx,LICENSE.md runtime
+          foreach ($name in 'Actor','Level','Shader','Terrain','Particles') {
+            if (!(Test-Path "runtime/Studio.$($name)Editor.dll")) {throw "Missing $name"}
+          }
+      - uses: actions/upload-artifact@v4
         with:
-          name: NetAnomaly-Native-Actor-win-x64
-          path: build/x64/Editors-Windows/bin/RelWithDebInfo/ActorEditor.exe
-          if-no-files-found: error
-          retention-days: 7
+          name: Studio-Windows-x64-${{ github.sha }}
+          path: runtime

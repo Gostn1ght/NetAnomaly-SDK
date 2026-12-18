@@ -4,36 +4,15 @@
 
 UITopBarForm::UITopBarForm()
 {
-    m_timeUndo  = 0;
-    m_timeRedo  = 0;
-
-    InitIcons();
-
     m_Simulate  = false;
 }
 
 UITopBarForm::~UITopBarForm() {}
 
-#define IMGUI_HINT_BUTTON(Name, Ptr, Hint, dImDrawFlags, Callback) \
-			Ptr->Load(); \
-			if (XRay::ImGui::ToolbarIconButton("##" Name, Ptr->get_SRView()->GetRawSRV(), nullptr, dImDrawFlags)) \
-				Callback(); \
-			if (ImGui::IsItemHovered()) \
-			{ \
-				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand); \
-				ImGui::SetTooltip(Hint); \
-			} \
-			ImGui::SameLine()
-
-#define STR_HELPER(x) #x
-#define STR(x) STR_HELPER(x)
-
 void UITopBarForm::Draw()
 {
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
     const float ButtonSize = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonSize);
-    const float IconSize = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::IconSize);
-    const float ButtonRadius = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonRadius);
     const float ToolbarPadding = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ToolbarPadding);
     ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x, viewport->Pos.y + UI->GetMenuBarHeight()));
 	ImGui::SetNextWindowSize(ImVec2(viewport->Size.x, ButtonSize + ToolbarPadding * 2));
@@ -55,75 +34,39 @@ void UITopBarForm::Draw()
     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.f, 0.f, 0.f, 0.f));
     ImGui::PushStyleColor(ImGuiCol_WindowBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelBorderTint).Value);
 
-    ImGui::Begin("TOOLBAR", NULL, window_flags);
+    if (ImGui::Begin("TOOLBAR", nullptr, window_flags))
     {
-        if (ImGui::BeginTable("##ToolbarTable", 5, ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ContextMenuInBody | ImGuiTableFlags_Hideable))
+        const auto button = [this, ButtonSize](const char* text, const char* tooltip, void (UITopBarForm::*action)())
         {
-            ImGui::TableSetupColumn("Actions");
-            ImGui::TableSetupColumn("File");
-            ImGui::TableSetupColumn("Directory Actions");
-            ImGui::TableSetupColumn("Physics");
-            ImGui::TableSetupColumn("Preferences");
-
-            auto yMaxSize = ImGui::GetContentRegionAvail().y;
-
-            if (ImGui::TableNextColumn())
-            {
-                IMGUI_HINT_BUTTON("Undo", Icons["undo"], "Undo the last action", ImDrawFlags_RoundCornersLeft, ClickUndo);
-                IMGUI_HINT_BUTTON("Redo", Icons["redo"], "Repeat the last action", ImDrawFlags_RoundCornersRight, ClickRedo);
-            }
-
-            if (ImGui::TableNextColumn())
-            {
-                IMGUI_HINT_BUTTON("I_CNS", Icons["new_scene"], "Clear/New Scene", ImDrawFlags_RoundCornersLeft, ClickNew);
-                IMGUI_HINT_BUTTON("I_OL", Icons["open_level"], "Open level", ImDrawFlags_RoundCornersNone, ClickOpen);
-                IMGUI_HINT_BUTTON("I_SL", Icons["save_level"], "Save level", ImDrawFlags_RoundCornersRight, ClickSave);
-            }
-
-            if (ImGui::TableNextColumn())
-            {
-                IMGUI_HINT_BUTTON("I_OGF", Icons["open_gamedata_folder"], "Open 'gamedata' folder", ImDrawFlags_RoundCornersAll, ClickOpenGameData);
-            }
-
-            if (ImGui::TableNextColumn())
-            {
-                if (XRay::ImGui::ToolbarButton("PhysSimulation228", "Phys Simulation", &m_Simulate, { 0.f, ButtonSize }, ImDrawFlags_RoundCornersAll))
-                {
-                    bool isPhysics = ATools->IsPhysics();
-
-                    if (isPhysics)
-                        ATools->PhysicsSimulate();
-                    else
-                        ATools->PhysicsStopSimulate();
-                }
-                if (ImGui::IsItemHovered())
-                {
-                    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-                    ImGui::SetTooltip("Activates physics simulation");
-                }
-            }
-
-            if (ImGui::TableNextColumn())
-            {
-                IMGUI_HINT_BUTTON("I_Preferences", Icons["preferences"], "Preferences", ImDrawFlags_RoundCornersAll, ClickPreferences);
-            }
+            if (ImGui::Button(text, ImVec2(0, ButtonSize)))
+                (this->*action)();
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", tooltip);
+            ImGui::SameLine(0, 4.f);
+        };
+        button(ICON_FA_FILE "##new", "New asset", &UITopBarForm::ClickNew);
+        button(ICON_FA_FILE_IMPORT "  Open", "Open a native actor asset", &UITopBarForm::ClickOpen);
+        button(ICON_FA_FLOPPY_DISK "  Save", "Save this asset", &UITopBarForm::ClickSave);
+        if (ImGui::Button(ICON_FA_FILE_IMPORT "##import", ImVec2(0, ButtonSize)))
+            ExecCommand(COMMAND_IMPORT);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Import a model");
+        ImGui::SameLine(0, 16.f);
+        button(ICON_FA_ROTATE_LEFT "##undo", "Undo", &UITopBarForm::ClickUndo);
+        button(ICON_FA_ROTATE_RIGHT "##redo", "Redo", &UITopBarForm::ClickRedo);
+        button(ICON_FA_FOLDER_OPEN "##gamedata", "Open gamedata folder", &UITopBarForm::ClickOpenGameData);
+        button(ICON_FA_GEAR "##preferences", "Editor preferences", &UITopBarForm::ClickPreferences);
+        if (XRay::ImGui::ToolbarButton("ActorPhysics", "Simulate", &m_Simulate, {0.f, ButtonSize}, ImDrawFlags_RoundCornersAll))
+        {
+            if (ATools->IsPhysics())
+                ATools->PhysicsSimulate();
+            else
+                ATools->PhysicsStopSimulate();
         }
-        ImGui::EndTable();
     }
     ImGui::End();
     ImGui::PopStyleColor(2);
     ImGui::PopStyleVar(6);
-}
-
-void UITopBarForm::InitIcons()
-{
-    Icons["undo"] = EDevice->Resources->_CreateTexture("ed\\icons\\Edit Undo");
-    Icons["redo"] = EDevice->Resources->_CreateTexture("ed\\icons\\Edit Redo");
-    Icons["new_scene"] = EDevice->Resources->_CreateTexture("ed\\icons\\File New");
-    Icons["open_level"] = EDevice->Resources->_CreateTexture("ed\\icons\\File Open");
-    Icons["save_level"] = EDevice->Resources->_CreateTexture("ed\\icons\\File Save");
-    Icons["open_gamedata_folder"] = EDevice->Resources->_CreateTexture("ed\\icons\\File Open Game Data Folder");
-    Icons["preferences"] = EDevice->Resources->_CreateTexture("ed\\icons\\Tab Preferences");
 }
 
 void UITopBarForm::ClickUndo()

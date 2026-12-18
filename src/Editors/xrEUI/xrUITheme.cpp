@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "xrUITheme.h"
+#include "NetAnomalyVisualTheme.h"
 #include "imgui_user.h"
 #include "../xrEUI/ModernUI.h"
 
@@ -33,7 +34,7 @@ void CUIThemeManager::Draw()
 		ImVec4* colors = ImGui::GetStyle().Colors;
 		ImVec2 button_size = ImVec2(100.0f, 20.0f);
 
-		if (ImGui::Button("Dark Blue"))
+		if (ImGui::Button("Studio Dark"))
 		{
 			InitDefault(0);
 		}
@@ -322,6 +323,11 @@ void CUIThemeManager::InitDefault(int InThemeID)
 	style.WindowMenuButtonPosition			= ImGuiDir_Right;
 
 	style.CellPadding						= { GetEditorSize(ButtonTextPaddingY), GetEditorSize(TableTextPaddingY) };
+
+if (ThemeID == 0)
+	{
+		NetAnomaly::Studio::ApplyVisualTheme(style, ScreenDPI);
+	}
 
 	log_color_default = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
 	log_color_error = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);

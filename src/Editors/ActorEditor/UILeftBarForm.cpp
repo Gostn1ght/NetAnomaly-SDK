@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "ActorWorkspaceLayout.h"
 
 #include "../xrECore/Editor/EditMesh.h"
 
@@ -50,10 +51,10 @@ void UILeftBarForm::SetAnim(EAnimMode mode)
 void UILeftBarForm::Draw()
 {
     ImVec2	ItemSpacing = ImGui::GetStyle().ItemSpacing;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 300, 100 });
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 165, 90 });
     ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, 0.f);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ItemSpacing.y, ItemSpacing.y));
-    if (ImGui::Begin("Object Tool", 0))
+    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Preview))
     {
         if (XRay::ImGui::BeginDarkChild("ObjectToolsBorder", { 0, 0 }, ImGuiChildFlags_AutoResizeY))
         {
@@ -189,11 +190,11 @@ void UILeftBarForm::Draw()
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
         if (XRay::ImGui::BeginExpand("Pick"))
         {
-            ImGui::AlignTextToFramePadding();             // âûðàâíèâàåì òåêñò ïî ñåðåäèíå ñòðîêè ïî Y
+            ImGui::AlignTextToFramePadding();             // Ã¢Ã»Ã°Ã Ã¢Ã­Ã¨Ã¢Ã Ã¥Ã¬ Ã²Ã¥ÃªÃ±Ã² Ã¯Ã® Ã±Ã¥Ã°Ã¥Ã¤Ã¨Ã­Ã¥ Ã±Ã²Ã°Ã®ÃªÃ¨ Ã¯Ã® Y
             XRay::ImGui::TextFramed("Mode:");
             ImGui::SameLine(0, 1.f);
 
-            ImGui::SetNextItemWidth(-0.01);                  // ðàñòÿãèâàåì combo íà âñ¸ îñòàâøååñÿ ìåñòî
+            ImGui::SetNextItemWidth(-0.01);                  // Ã°Ã Ã±Ã²Ã¿Ã£Ã¨Ã¢Ã Ã¥Ã¬ combo Ã­Ã  Ã¢Ã±Â¸ Ã®Ã±Ã²Ã Ã¢Ã¸Ã¥Ã¥Ã±Ã¿ Ã¬Ã¥Ã±Ã²Ã®
             static const char* PickModeList[] = { "None", "Surface", "Bone" };
             ImGui::Combo("##Mode", &m_PickMode, PickModeList, IM_ARRAYSIZE(PickModeList));
 
@@ -206,9 +207,11 @@ void UILeftBarForm::Draw()
     ImGui::End();
 
     // OBJECT ITEMS
-    if (ImGui::Begin("Object Properties"))
+    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Outliner))
     {
         ImGui::BeginGroup();
+        if (!ATools->CurrentObject())
+            ImGui::TextDisabled("Open or import a model to begin.");
         ATools->m_ObjectItems->Draw();
         ImGui::EndGroup();
 
@@ -238,9 +241,11 @@ void UILeftBarForm::Draw()
     }
     ImGui::End();
 
-    if (ImGui::Begin("Item Properties", 0))
+    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Details))
     {
         ImGui::BeginGroup();
+        if (!ATools->CurrentObject())
+            ImGui::TextDisabled("No asset selected");
         ATools->m_Props->Draw();
         ImGui::EndGroup();
     }

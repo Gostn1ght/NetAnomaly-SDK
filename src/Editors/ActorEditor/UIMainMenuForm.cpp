@@ -324,8 +324,11 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		};
 
-		if (ImGui::BeginMenu("Windows")) {
+		if (ImGui::BeginMenu("Window")) {
 		{
+			if (ImGui::MenuItem("Reset Actor Workspace"))
+				MainForm->RequestWorkspaceReset();
+			ImGui::Separator();
 			bool selected = AllowLogCommands();
 
 			if (ImGui::MenuItem("Log", "", &selected))

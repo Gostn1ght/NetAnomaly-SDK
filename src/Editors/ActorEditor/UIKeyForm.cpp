@@ -1,4 +1,10 @@
 #include "stdafx.h"
+#include "ActorWorkspaceLayout.h"
+#include "IconsFontAwesome6.h"
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
 
 constexpr u8 NotifyWidth = 2;
 
@@ -41,113 +47,146 @@ void UIKeyForm::Draw()
 	bool Mark3 = bMarksPresent34 || ((CAEPreferences*)EPrefs)->bAlwaysShowKeyBar34;
 	bool Mark4 = bMarksPresent34 || ((CAEPreferences*)EPrefs)->bAlwaysShowKeyBar34;
 
-	ImGui::Begin("KeyForm");
+	if (!ImGui::Begin(NetAnomaly::ActorWorkspace::Timeline))
+	{
+		ImGui::End();
+		return;
+	}
 	{
 		float a, b, c;
 		ATools->GetStatTime(a, b, c);
 
-		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
-		ImGui::BeginChild("Left", ImVec2(130, 100));
-		{
-		
-			ImGui::Checkbox("Auto", &m_AutoChange);
-			ImGui::Text("Left1");
-			ImGui::Text("Right1");
-			ImGui::Text("Left2");
-			ImGui::Text("Right2");
-			ImGui::Separator();
-			ImGui::EndChild();
-		}ImGui::SameLine();
-		ImVec2 size;
-		ImGui::BeginChild("Midle", ImVec2(-120, 100));
-		{
-			ImGui::SetNextItemWidth(-1);
-			if (AutoChange())m_Position = c ;
-			ImGui::SliderFloat("##key1", &m_Position, a , b , "%.4f");
-			ImGui::SetNextItemWidth(-1);
-			size = ImGui::GetItemRectSize();
-			static float Zero = 0;
-			if (size.x!= m_TempForPlotHistogram.size())
-			{
-				m_TempForPlotHistogram.resize(size.x);
-			}
-			if (!Mark1) ImGui::BeginDisabled();
-			if (Mark1)
-				DrawMark(0);
-			ImGui::PlotHistogram("##left1", Mark1?m_TempForPlotHistogram .data():&Zero, Mark1 ? m_TempForPlotHistogram.size() : 1, 0, NULL, 0.0f, 1.0f, size);
-			if (!Mark1) ImGui::EndDisabled();
 
-			if (!Mark2) ImGui::BeginDisabled();
-			if (Mark2)
-				DrawMark(1);
-			ImGui::PlotHistogram("##right1", Mark2 ? m_TempForPlotHistogram.data() : &Zero, Mark2 ? m_TempForPlotHistogram.size() : 1, 0, NULL, 0.0f, 1.0f, size);
-			if (!Mark2) ImGui::EndDisabled();
+        const bool validClip = std::isfinite(a) && std::isfinite(b) && b > a;
+        if (PrevCurrentMotion != m_currentEditMotion)
+        {
+            m_AutoChange = true;
+            m_Position = a;
+        }
 
-			if (!Mark3) ImGui::BeginDisabled();
-			if (Mark3)
-				DrawMark(2);
-			ImGui::PlotHistogram("##left2", Mark3 ? m_TempForPlotHistogram.data() : &Zero, Mark3 ? m_TempForPlotHistogram.size() : 1, 0, NULL, 0.0f, 1.0f, size);
-			if (!Mark3) ImGui::EndDisabled();
+        ImGui::BeginDisabled(!validClip);
+        if (ImGui::Button(ICON_FA_PLAY "##preview_play"))
+        {
+            m_AutoChange = true;
+            ATools->PlayMotion();
+        }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Play motion");
+        ImGui::SameLine();
+        if (ImGui::Button(ICON_FA_PAUSE "##preview_pause"))
+            ATools->PauseMotion();
+        ImGui::SameLine();
+        if (ImGui::Button(ICON_FA_STOP "##preview_stop"))
+        {
+            ATools->StopMotion();
+            m_AutoChange = true;
+        }
+        ImGui::SameLine(0, 16.f);
+        ImGui::Checkbox("Follow playback", &m_AutoChange);
+        ImGui::EndDisabled();
+        if (validClip)
+        {
+            ImGui::SameLine(0, 16.f);
+            ImGui::TextDisabled("%.2f / %.2f s", m_AutoChange ? c - a : m_Position - a, b - a);
+        }
 
-			if (!Mark4) ImGui::BeginDisabled();
-			if (Mark4)
-				DrawMark(3);
-			ImGui::PlotHistogram("##right2", Mark4 ? m_TempForPlotHistogram.data() : &Zero, Mark4 ? m_TempForPlotHistogram.size() : 1, 0, NULL, 0.0f, 1.0f, size);
-			if (!Mark4) ImGui::EndDisabled();
+        if (!validClip)
+        {
+            ImGui::Separator();
+            ImGui::TextDisabled("Select a motion in Asset Outliner to preview it here.");
+            ImGui::End();
+            return;
+        }
 
-			ImGui::Separator();
+        if (m_AutoChange && std::isfinite(c))
+            m_Position = c;
+        m_Position = std::clamp(m_Position, a, b);
 
-			ImGui::EndChild();
-		}ImGui::SameLine();
-		ImGui::BeginChild("Back", ImVec2(120, 100));
-		{
+        ImVec2 size(1.f, ImGui::GetTextLineHeight());
+        if (ImGui::BeginTable("ActorMotionLanes", 3, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg))
+        {
+            ImGui::TableSetupColumn("Track", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 6.f);
+            ImGui::TableSetupColumn("Range", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn("Edit", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 7.5f);
 
-			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 0));
-			{
-				ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-				ImGui::Text("LOD:"); ImGui::SameLine();
-				ImGui::PopStyleVar();
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted("Time (s)");
+            ImGui::TableNextColumn();
+            ImGui::SetNextItemWidth(-FLT_MIN);
+            if (ImGui::SliderFloat("##actor_seek", &m_Position, a, b, "%.2f s", ImGuiSliderFlags_AlwaysClamp))
+                m_AutoChange = false;
+            const auto rulerStart = ImGui::GetItemRectMin();
+            const auto rulerEnd = ImGui::GetItemRectMax();
+            const float rulerWidth = rulerEnd.x - rulerStart.x;
+            const int tickCount = std::clamp(int(rulerWidth / 10.f), 2, 60);
+            auto* painter = ImGui::GetWindowDrawList();
+            for (int tick = 1; tick < tickCount; ++tick)
+            {
+                const float x = rulerStart.x + rulerWidth * float(tick) / float(tickCount);
+                painter->AddLine(ImVec2(x, rulerEnd.y - (tick % 5 == 0 ? 6.f : 3.f)),
+                    ImVec2(x, rulerEnd.y - 1.f), ImGui::GetColorU32(ImGuiCol_TextDisabled));
+            }
 
-			}
-			ImGui::SetNextItemWidth(-1);
-			float LOD_TimeFactor[2] = { ATools->m_RenderObject.m_fLOD,m_TimeFactor };
-			ImGui::SliderFloat2("##lod", LOD_TimeFactor, 0, 1);
-			ATools->m_RenderObject.m_fLOD = LOD_TimeFactor[0];
-			if (m_TimeFactor != LOD_TimeFactor[1])
-			{
-				m_TimeFactor = LOD_TimeFactor[1];
-				EDevice->time_factor(m_TimeFactor);
-			}
+            const bool enabled[] = { Mark1, Mark2, Mark3, Mark4 };
+            const char* labels[] = { "Left 1", "Right 1", "Left 2", "Right 2" };
+            for (int id = 0; id < 4; ++id)
+            {
+                if (!enabled[id])
+                    continue;
+                ImGui::PushID(id);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(labels[id]);
+                ImGui::TableNextColumn();
+                const auto p = ImGui::GetCursorScreenPos();
+                const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
+                const float height = ImGui::GetTextLineHeight();
+                painter->AddRectFilled(p, ImVec2(p.x + width, p.y + height), ImGui::GetColorU32(ImGuiCol_FrameBg), 2.f);
 
-			if (!Mark1) ImGui::BeginDisabled();
-			ImGui::PushID("left1");
-			if (ImGui::Button("Del") && Mark1) { SetMark(0, 3); } ImGui::SameLine(); 	if (ImGui::Button("Up") && Mark1) { SetMark(0, 2); } ImGui::SameLine(); 	if (ImGui::Button("Down", ImVec2(-1, 0)) && Mark1) { SetMark(0, 1); }
-			ImGui::PopID();
-			if (!Mark1) ImGui::EndDisabled();
+                if (m_currentEditMotion && size_t(id) < m_currentEditMotion->marks.size())
+                    for (const auto& range : m_currentEditMotion->marks[id].intervals)
+                    {
+                        if (!std::isfinite(range.first) || !std::isfinite(range.second))
+                            continue;
+                        const float lo = std::clamp(range.first / (b - a), 0.f, 1.f);
+                        const float hi = std::clamp(range.second / (b - a), lo, 1.f);
+                        if (hi > lo)
+                            painter->AddRectFilled(ImVec2(p.x + lo * width, p.y + 2.f),
+                                ImVec2(p.x + hi * width, p.y + height - 2.f),
+                                ImGui::GetColorU32(ImGuiCol_HeaderActive), 2.f);
+                    }
+                const float cursor = p.x + (m_Position - a) * width / (b - a);
+                painter->AddLine(ImVec2(cursor, p.y), ImVec2(cursor, p.y + height),
+                    ImGui::GetColorU32(ImGuiCol_SliderGrabActive), 1.5f);
+                ImGui::Dummy(ImVec2(width, height));
+                ImGui::TableNextColumn();
+                ImGui::BeginDisabled(!m_currentEditMotion || size_t(id) >= m_currentEditMotion->marks.size());
+                if (ImGui::SmallButton("In")) SetMark(id, 1);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Out")) SetMark(id, 2);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Del")) SetMark(id, 3);
+                ImGui::EndDisabled();
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
 
-			if (!Mark2) ImGui::BeginDisabled();
-			ImGui::PushID("right1");
-			if (ImGui::Button("Del") && Mark2) { SetMark(1, 3); } ImGui::SameLine(); 	if (ImGui::Button("Up") && Mark2) { SetMark(1, 2); } ImGui::SameLine(); 	if (ImGui::Button("Down", ImVec2(-1, 0)) && Mark2) { SetMark(1, 1); }
-			ImGui::PopID();
-			if (!Mark2) ImGui::EndDisabled();
+        if (ImGui::CollapsingHeader("Playback options"))
+        {
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.f);
+            ImGui::SliderFloat("Preview LOD", &ATools->m_RenderObject.m_fLOD, 0.f, 1.f);
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.f);
+            if (ImGui::SliderFloat("Time scale", &m_TimeFactor, 0.05f, 1.f))
+                EDevice->time_factor(m_TimeFactor);
+        }
 
-			if (!Mark3) ImGui::BeginDisabled();
-			ImGui::PushID("left2");
-			if (ImGui::Button("Del") && Mark3) { SetMark(2, 3); } ImGui::SameLine(); 	if (ImGui::Button("Up") && Mark3) { SetMark(2, 2); } ImGui::SameLine(); 	if (ImGui::Button("Down", ImVec2(-1, 0)) && Mark3) { SetMark(2, 1); }
-			ImGui::PopID();
-			if (!Mark3) ImGui::EndDisabled();
-
-			if (!Mark4) ImGui::BeginDisabled();
-			ImGui::PushID("right2");
-			if (ImGui::Button("Del") && Mark4) { SetMark(3, 3); } ImGui::SameLine(); 	if (ImGui::Button("Up") && Mark4) { SetMark(3, 2); } ImGui::SameLine(); 	if (ImGui::Button("Down", ImVec2(-1, 0)) && Mark4) { SetMark(3, 1); }
-			ImGui::PopID();
-			if (!Mark4) ImGui::EndDisabled();
-
-			ImGui::Separator();
-			
-			ImGui::PopStyleVar();
-			ImGui::EndChild();
-		}
+        // Existing notify tools share a pixel-width lookup. Keep rows bounded in a narrow dock.
+        size.x = std::max(1.f, ImGui::GetContentRegionAvail().x - ImGui::GetFontSize() * 18.f);
+        m_TempForPlotHistogram.resize(std::clamp(int(size.x), 1, 8192));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 0));
 
 		if (m_currentEditMotion){
 		
@@ -228,9 +267,9 @@ void UIKeyForm::Draw()
 								float LocalPosA = (MousePos.x - ItemPos.x - NotifyWidth) / ItemSize.x;
 								float LocalPosB = (MousePos.x - ItemPos.x + NotifyWidth) / ItemSize.x;
 
-								float TimeOffset = detail::RoundToTwoDecimals(LocalPos * b);
-								float TimeOffsetA = detail::RoundToTwoDecimals(LocalPosA * b);
-								float TimeOffsetB = detail::RoundToTwoDecimals(LocalPosB * b);
+								float TimeOffset = detail::RoundToTwoDecimals(LocalPos * motion_length);
+								float TimeOffsetA = detail::RoundToTwoDecimals(LocalPosA * motion_length);
+								float TimeOffsetB = detail::RoundToTwoDecimals(LocalPosB * motion_length);
 
 								auto& data = Track.second[i].Notifies;
 
@@ -255,12 +294,12 @@ void UIKeyForm::Draw()
 								ImVec2 ItemPos = ImGui::GetItemRectMin();
 								float LocalPos = (MousePos.x - ItemPos.x) / ItemSize.x;
 
-								float TimeOffset = detail::RoundToTwoDecimals(LocalPos * b);
+								float TimeOffset = detail::RoundToTwoDecimals(LocalPos * motion_length);
 								float Step = detail::RoundToTwoDecimals(motion_length / 100);
 
 								auto& data = Track.second[i].Notifies;
 
-								float ToErase;
+								float ToErase = -1.f;
 
 								for (auto [Time, _] : data)
 								{
@@ -270,30 +309,28 @@ void UIKeyForm::Draw()
 										break;
 									}
 								}
-								data.erase(ToErase);
+								if (ToErase >= 0.f)
+									data.erase(ToErase);
 								m_currentNotify = nullptr;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("Current keyframe")) {
-								float LocalPosA = m_Position - NotifyWidth/ ItemSize.x;
-								float LocalPosB = m_Position + NotifyWidth / ItemSize.x;
-								float TimeOffsetA = detail::RoundToTwoDecimals(LocalPosA);
-								float TimeOffsetB = detail::RoundToTwoDecimals(LocalPosB);
-								auto& data = Track.second[i].Notifies;
-								m_currentNotify = nullptr;
-								float ToRemoveTime = -1;
-								for (auto& elem : data) {
-									if (elem.first >= TimeOffsetA && elem.first <= TimeOffsetB) {
-										m_currentNotify = &data[elem.first];
-										ToRemoveTime = elem.first;
-									}
-								}
-								data[m_Position] = {};
-								if (m_currentNotify) {
-									data[m_Position] = *m_currentNotify;
-									data.erase(ToRemoveTime);
-								}
-								m_currentNotify = &data[m_Position];
+								const float clipTime = detail::RoundToTwoDecimals(std::clamp(m_Position - a, 0.f, b - a));
+                                const float tolerance = (b - a) * NotifyWidth / std::max(ItemSize.x, 1.f);
+                                auto& data = Track.second[i].Notifies;
+                                auto related = data.end();
+                                for (auto it = data.begin(); it != data.end(); ++it)
+                                {
+                                    if (std::abs(it->first - clipTime) <= tolerance &&
+                                        (related == data.end() || std::abs(it->first - clipTime) < std::abs(related->first - clipTime)))
+                                        related = it;
+                                }
+                                if (related != data.end() && related->first != clipTime)
+                                {
+                                    data[clipTime] = related->second;
+                                    data.erase(related);
+                                }
+                                m_currentNotify = &data[clipTime];
 							}
 							ImGui::PopID();
 						}
@@ -322,7 +359,7 @@ void UIKeyForm::Draw()
 			{
 				char buff[64] = {};
 				if (str.size()) {
-					std::strcpy(buff, str.c_str());
+					std::snprintf(buff, sizeof(buff), "%s", str.c_str());
 				}
 				ImGui::InputText(label, buff, 64);
 				str = buff;
@@ -342,13 +379,16 @@ void UIKeyForm::SetMark(int id, int action)
 	if (!m_currentEditMotion)
 		return;
 
-	if (m_currentEditMotion->marks.size() == 0)
+	if (id < 0 || size_t(id) >= m_currentEditMotion->marks.size())
 		return;
 
 	motion_marks& M = m_currentEditMotion->marks[id];
 	float a, b, c;
 	ATools->GetStatTime(a, b, c);
-	float cur_time = c - a;
+	float cur_time = (m_AutoChange ? c : m_Position) - a;
+	if (!std::isfinite(cur_time) || b <= a)
+		return;
+	cur_time = std::clamp(cur_time, 0.f, b - a);
 
 	motion_marks::ITERATOR it = M.intervals.begin();
 	motion_marks::ITERATOR it_e = M.intervals.end();
@@ -422,7 +462,7 @@ void UIKeyForm::DrawNotify()
 	            float Key = Time * k_len;
 
             	for (int KeyStart = std::max(int(Key) - NotifyWidth, 0);
-            		KeyStart <= std::min(int(Key) + NotifyWidth + 1, (int)m_TempForPlotHistogram.size());
+            		KeyStart < std::min(int(Key) + NotifyWidth + 1, (int)m_TempForPlotHistogram.size());
             		KeyStart++)
             	{
             		if (KeyStart < 0)
@@ -485,34 +525,3 @@ void UIKeyForm::DrawNotify(const NotifyTrack& elem) {
 	}
 }
 
-void UIKeyForm::DrawMark(int id)
-{
-	std::memset(m_TempForPlotHistogram.data(), 0, sizeof(float) * m_TempForPlotHistogram.size());
-
-	if (!m_currentEditMotion)
-		return;
-
-	motion_marks& M = m_currentEditMotion->marks[id];
-
-	float a, b, c;
-	ATools->GetStatTime(a, b, c);
-	float motion_length = b - a;
-
-	if (motion_length == 0)
-		return;
-
-	float k_len = m_TempForPlotHistogram.size() / motion_length;
-
-	motion_marks::C_ITERATOR it = M.intervals.begin();
-	motion_marks::C_ITERATOR it_e = M.intervals.end();
-
-	for (; it != it_e; ++it)
-	{
-		const motion_marks::interval& iv = *it;
-		Ivector2	posLT, posRB;
-		for (int i = iv.first * k_len; i < iv.second * k_len; i++)
-		{
-			m_TempForPlotHistogram[i] = 1;
-		}
-	}
-}

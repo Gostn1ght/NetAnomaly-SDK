@@ -11,6 +11,7 @@ public:
 	virtual void ResetEnd() override;
 
 	bool Frame();
+	void RequestWorkspaceReset() { ResetWorkspaceRequested = true; }
 	IC UILeftBarForm* GetLeftBarForm() {return m_LeftBar;}
 	IC UITopBarForm* GetTopBarForm() { return m_TopBar; }
 	IC UIKeyForm* GetKeyForm() { return m_KeyForm; }
@@ -20,6 +21,8 @@ private:
 	void DrawRenderToolBar(ImVec2 Pos, ImVec2 Size);
 
 private:
+	bool WorkspaceReady = false;
+	bool ResetWorkspaceRequested = false;
 	UITopBarForm *m_TopBar;
 	UIRenderForm* m_Render;
 	UIMainMenuForm* m_MainMenu;

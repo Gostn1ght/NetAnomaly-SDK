@@ -2,6 +2,7 @@
 
 #include "../xrECore/Editor/EditorChooseEvents.h"
 #include "IconsFontAwesome6.h"
+#include "ActorWorkspaceLayout.h"
 
 UIMainForm* MainForm = nullptr;
 UIMainForm::UIMainForm()
@@ -64,6 +65,12 @@ UIMainForm::~UIMainForm()
 void UIMainForm::Draw()
 {
     m_MainMenu->Draw();
+    if (!WorkspaceReady || ResetWorkspaceRequested)
+    {
+        WorkspaceReady = NetAnomaly::ActorWorkspace::Prepare(ResetWorkspaceRequested);
+        if (WorkspaceReady)
+            ResetWorkspaceRequested = false;
+    }
     m_TopBar->Draw();
     m_LeftBar->Draw();
     m_KeyForm->Draw();

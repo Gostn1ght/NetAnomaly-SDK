@@ -8,20 +8,20 @@ std::array<ImColor, 26>* CurrentTheme = nullptr;
 
 std::array<ImColor, 26> DarkBlueTheme =
 {
-	ImColor(52, 54, 58, 255),	  // Base Color
-	ImColor(35, 122, 209, 255),	  // Accent Color
-	ImColor(0.f, 0.f, 0.f, 0.3f), // ToolbarButtonTint
-	ImColor(0.f, 0.f, 0.f, 0.8f), // BackgroundTint
-	ImColor(0.f, 0.f, 0.f, 0.5f), // TableTint
-	ImColor(0.f, 0.f, 0.f, 0.5f), // TabBarTint
-	ImColor(0.f, 0.f, 0.f, 0.3f), // PanelTint
-	ImColor(0.f, 0.f, 0.f, 0.1f), // PanelBorderTint
-	ImColor(0.f, 0.f, 0.f, 0.f),  // ButtonTint
-	ImColor(1.f, 1.f, 1.f, 0.1f), // ButtonBorderTint
-	ImColor(1.f, 1.f, 1.f, 0.6f), // ContentIconTint
-	ImColor(0.f, 0.f, 0.f, 0.8f), // PanelBackgroundTint
-	ImColor(1.f, 1.f, 1.f, 0.1f), // HoverTint
-	ImColor(1.f, 1.f, 1.f, 0.05f) // ActiveTint
+	ImColor(33, 33, 33, 255),     // Base Color
+	ImColor(37, 108, 243, 255),   // Accent Color
+	ImColor(0.f, 0.f, 0.f, 0.1f), // ToolbarButtonTint
+	ImColor(0.f, 0.f, 0.f, 0.40f), // BackgroundTint
+	ImColor(0.f, 0.f, 0.f, 0.22f), // TableTint
+	ImColor(0.f, 0.f, 0.f, 0.30f), // TabBarTint
+	ImColor(0.f, 0.f, 0.f, 0.14f), // PanelTint
+	ImColor(1.f, 1.f, 1.f, 0.13f), // PanelBorderTint
+	ImColor(1.f, 1.f, 1.f, 0.055f), // ButtonTint
+	ImColor(1.f, 1.f, 1.f, 0.15f), // ButtonBorderTint
+	ImColor(1.f, 1.f, 1.f, 0.72f), // ContentIconTint
+	ImColor(0.f, 0.f, 0.f, 0.38f), // PanelBackgroundTint
+	ImColor(1.f, 1.f, 1.f, 0.095f), // HoverTint
+	ImColor(0.13f, 0.37f, 0.78f, 0.38f) // ActiveTint
 };
 
 std::array<ImColor, DarkBlueTheme.size()> VSTheme =
@@ -263,7 +263,7 @@ std::array<float, SizeCount> DefaultSizes =
     4.0f,								// PanelPadding
 	26.0f, 								// ButtonSize
 	1.0f, 								// ButtonBorderSize
-	2.0f, 								// ButtonRadius
+	4.0f, 								// ButtonRadius
 	8.0f, 								// ButtonPaddingW
 	4.0f, 								// ButtonPaddingH
 	14.0f,								// CheckboxSize
@@ -281,7 +281,7 @@ std::array<float, SizeCount> TitySizes =
     4.0f,								// PanelPadding
 	26.0f, 								// ButtonSize
 	1.0f, 								// ButtonBorderSize
-	2.0f, 								// ButtonRadius
+	4.0f, 								// ButtonRadius
 	8.0f, 								// ButtonPaddingW
 	4.0f, 								// ButtonPaddingH
 	14.0f,								// CheckboxSize

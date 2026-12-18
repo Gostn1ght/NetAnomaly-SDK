@@ -784,7 +784,30 @@ bool CActorTools::Import(const char* initial, const char* obj_name)
 bool CActorTools::ExportOGF(const char* name)
 {
 	VERIFY(m_bReady);
-	if (m_pEditObject && m_pEditObject->ExportOGF(name, 4)) return true;
+	if (m_pEditObject)
+	{
+		// The skeleton exporter prioritizes external OMF references over edited keys.
+		struct MotionSource
+		{
+			CEditableObject& Object;
+			xr_vector<shared_str> References;
+			explicit MotionSource(CEditableObject& Source) : Object(Source)
+			{
+				if (Object.SMotionCount())
+				{
+					References.swap(Object.m_SMotionRefs);
+				}
+			}
+			~MotionSource()
+			{
+				if (!References.empty())
+				{
+					References.swap(Object.m_SMotionRefs);
+				}
+			}
+		} Source(*m_pEditObject);
+		return m_pEditObject->ExportOGF(name, 4);
+	}
 	return false;
 }
 

@@ -154,6 +154,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		Msg("* Studio asset check result %d", CheckResult);
 		xrLogger::FlushLog();
 	}
+	int StartupFrames = 0;
 	bool NeedExit = false;
 
 	while (!NeedExit && !UI->NeedQuit())
@@ -244,6 +245,11 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				break;
 		}
 		MainForm->Frame();
+		if (StartupFrames < 8 && ++StartupFrames == 8 && ATools->CurrentObject())
+		{
+			ATools->ZoomObject(false);
+			UI->RedrawScene();
+		}
 	}
 	s.join();
 	xr_delete(MainForm);

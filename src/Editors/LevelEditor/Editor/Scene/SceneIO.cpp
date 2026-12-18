@@ -808,7 +808,7 @@ static void PresentLoadedScene(const char* name)
         std::unique_ptr<xr_string> label(static_cast<xr_string*>(opaque));
         if (g_AppInfo.Window)
         {
-            const xr_string title=xr_string("IX-Ray Level Editor [")+*label+"]";
+            const xr_string title=xr_string("NetAnomaly Level Editor [")+*label+"]";
             SDL_SetWindowTitle(g_AppInfo.Window,title.c_str());
         }
         if (UI && !UI->GeneralTabs.empty())

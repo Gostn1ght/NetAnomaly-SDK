@@ -286,7 +286,17 @@ void CUIThemeManager::InitDefault(int InThemeID)
 	//colors[ImGuiCol_SeparatorActive]		= GetEditorColor(EEditorColors::Accent);
 
 
-	//style.ChildBorderSize = 0.0f;
+	// Keep selected docks and the viewport border legible on dark surfaces.
+    colors[ImGuiCol_TabSelectedOverline] = GetEditorColor(EEditorColors::Accent);
+    colors[ImGuiCol_DockingPreview] = GetEditorColor(EEditorColors::Accent);
+    colors[ImGuiCol_DockingPreview].w = 0.35f;
+    colors[ImGuiCol_SeparatorActive] = GetEditorColor(EEditorColors::Accent);
+    colors[ImGuiCol_SeparatorHovered] = GetEditorColor(EEditorColors::Accent);
+    style.TabBarOverlineSize = 2.0f;
+    style.WindowRounding = 0.0f;
+    style.PopupRounding = 2.0f;
+
+    //style.ChildBorderSize = 0.0f;
 	//style.PopupBorderSize = 0.0f;
 	style.TabBorderSize = 0.0f;
 	//style.WindowBorderSize					= 1.0f;

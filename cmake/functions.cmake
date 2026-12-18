@@ -71,21 +71,29 @@ find_package(PkgConfig QUIET)
 
 # Общая функция для скачивания и распаковки SDK
 function(download_and_extract_sdk url zip_file out_dir)
-	if(NOT EXISTS "${zip_file}")
-		message(STATUS "Downloading ${url} ...")
-		file(DOWNLOAD
-			"${url}"
-			"${zip_file}"
-			SHOW_PROGRESS
-		)
-
-		file(MAKE_DIRECTORY "${out_dir}")
-
-		execute_process(
-			COMMAND ${CMAKE_COMMAND} -E tar -xzf "${zip_file}"
-			WORKING_DIRECTORY "${out_dir}"
-		)
-	endif()
+    if(EXISTS "${zip_file}" AND EXISTS "${out_dir}/.extracted")
+        return()
+    endif()
+    if(EXISTS "${zip_file}")
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E tar tf "${zip_file}"
+            RESULT_VARIABLE invalid OUTPUT_QUIET ERROR_QUIET)
+    endif()
+    if(NOT EXISTS "${zip_file}" OR invalid)
+        message(STATUS "Downloading ${url} ...")
+        file(DOWNLOAD "${url}" "${zip_file}.part" STATUS status SHOW_PROGRESS)
+        list(GET status 0 code)
+        if(NOT code EQUAL 0)
+            message(FATAL_ERROR "Download failed for ${url}: ${status}")
+        endif()
+        file(RENAME "${zip_file}.part" "${zip_file}")
+    endif()
+    file(MAKE_DIRECTORY "${out_dir}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar xf "${zip_file}"
+        WORKING_DIRECTORY "${out_dir}" RESULT_VARIABLE extraction)
+    if(NOT extraction EQUAL 0)
+        message(FATAL_ERROR "Cannot extract ${zip_file}. Check archive integrity.")
+    endif()
+    file(TOUCH "${out_dir}/.extracted")
 endfunction()
 
 # Папка с зависимостями

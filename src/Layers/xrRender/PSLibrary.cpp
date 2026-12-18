@@ -30,6 +30,15 @@ void CPSLibrary::OnCreate()
     if(pCreateEAction)
     {
         Load2();
+        // A portable workspace can start from compiled game effects.
+        // Once the author saves loose sources, those always take precedence.
+        if (m_PEDs.empty() && m_PGDs.empty() && m_PACDs.empty())
+        {
+            string_path library;
+            FS.update_path(library, _game_data_, "particles.xr");
+            if (FS.exist(library) && Load(library))
+                Msg("* Studio: loaded %u effects and %u groups", unsigned(m_PEDs.size()), unsigned(m_PGDs.size()));
+        }
     }else
 #endif
     {

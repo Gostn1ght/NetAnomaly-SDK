@@ -4,7 +4,7 @@ xrCriticalSection::xrCriticalSection()
 {
 #ifdef IXR_WINDOWS
 	InitializeCriticalSection(&pmutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_mutexattr_t attr;
 	pthread_mutexattr_init(&attr);
 	pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
@@ -17,7 +17,7 @@ xrCriticalSection::~xrCriticalSection()
 {
 #ifdef IXR_WINDOWS
 	DeleteCriticalSection(&pmutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_mutex_destroy(&pmutex);
 #endif
 }
@@ -26,7 +26,7 @@ void xrCriticalSection::Enter()
 {
 #ifdef IXR_WINDOWS
 	EnterCriticalSection(&pmutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_mutex_lock(&pmutex);
 #else
     pmutex.lock();
@@ -37,7 +37,7 @@ void xrCriticalSection::Leave()
 {
 #ifdef IXR_WINDOWS
 	LeaveCriticalSection(&pmutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_mutex_unlock(&pmutex);
 #else
     pmutex.unlock();
@@ -48,7 +48,7 @@ bool xrCriticalSection::TryEnter()
 {
 #ifdef IXR_WINDOWS
 	return TryEnterCriticalSection(&pmutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	return (pthread_mutex_trylock(&pmutex) == 0) ? true : false;
 #else
 	return pmutex.try_lock() ? true : false;
@@ -78,7 +78,7 @@ xrSRWLock::xrSRWLock()
 {
 #ifdef IXR_WINDOWS
     InitializeSRWLock(&smutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_rwlock_init(&smutex, nullptr);
 #endif
 }
@@ -96,7 +96,7 @@ void xrSRWLock::AcquireExclusive()
 {
 #ifdef IXR_WINDOWS
     AcquireSRWLockExclusive(&smutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_rwlock_wrlock(&smutex);
 #else
     smutex.lock();
@@ -107,7 +107,7 @@ void xrSRWLock::ReleaseExclusive()
 {
 #ifdef IXR_WINDOWS
     ReleaseSRWLockExclusive(&smutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_rwlock_unlock(&smutex);
 #else
     smutex.unlock();
@@ -118,7 +118,7 @@ void xrSRWLock::AcquireShared()
 {
 #ifdef IXR_WINDOWS
     AcquireSRWLockShared(&smutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_rwlock_rdlock(&smutex);
 #else
     smutex.lock_shared();
@@ -129,7 +129,7 @@ void xrSRWLock::ReleaseShared()
 {
 #ifdef IXR_WINDOWS
     ReleaseSRWLockShared(&smutex);
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	pthread_rwlock_unlock(&smutex);
 #else
     smutex.unlock_shared();
@@ -140,7 +140,7 @@ bool xrSRWLock::TryAcquireExclusive()
 {
 #ifdef IXR_WINDOWS
 	return TryAcquireSRWLockExclusive(&smutex) ? true : false;
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	return (pthread_rwlock_trywrlock(&smutex) == 0) ? true : false;
 #else
 	return smutex.try_lock() ? true : false;
@@ -151,7 +151,7 @@ bool xrSRWLock::TryAcquireShared()
 {
 #ifdef IXR_WINDOWS
 	return TryAcquireSRWLockShared(&smutex) ? true : false;
-#elifdef IXR_LINUX
+#elif defined(IXR_LINUX)
 	return (pthread_rwlock_tryrdlock(&smutex) == 0) ? true : false;
 #else
 	return smutex.try_lock_shared() ? true : false;

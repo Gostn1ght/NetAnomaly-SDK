@@ -19,8 +19,8 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			if (ImGui::MenuItemI("Export", ICON_FA_FILE_EXPORT, ""))
 				TTools->Export();
-			if (ImGui::MenuItemI("Open in Level Editor", ICON_FA_MOUNTAIN, ""))
-				TTools->OpenInLevelEditor();
+			if (ImGui::MenuItemI("Save to Level Library", ICON_FA_MOUNTAIN, ""))
+				TTools->ExportToLevelLibrary();
 			ImGui::EndMenu();
 		}
 

@@ -8,8 +8,8 @@ std::array<ImColor, 26>* CurrentTheme = nullptr;
 
 std::array<ImColor, 26> DarkBlueTheme =
 {
-	ImColor(63, 71, 101, 255),	  // Base Color
-	ImColor(29, 129, 136, 255),	  // Accent Color
+	ImColor(52, 54, 58, 255),	  // Base Color
+	ImColor(35, 122, 209, 255),	  // Accent Color
 	ImColor(0.f, 0.f, 0.f, 0.3f), // ToolbarButtonTint
 	ImColor(0.f, 0.f, 0.f, 0.8f), // BackgroundTint
 	ImColor(0.f, 0.f, 0.f, 0.5f), // TableTint
@@ -263,7 +263,7 @@ std::array<float, SizeCount> DefaultSizes =
     4.0f,								// PanelPadding
 	26.0f, 								// ButtonSize
 	1.0f, 								// ButtonBorderSize
-	4.0f, 								// ButtonRadius
+	2.0f, 								// ButtonRadius
 	8.0f, 								// ButtonPaddingW
 	4.0f, 								// ButtonPaddingH
 	14.0f,								// CheckboxSize
@@ -281,7 +281,7 @@ std::array<float, SizeCount> TitySizes =
     4.0f,								// PanelPadding
 	26.0f, 								// ButtonSize
 	1.0f, 								// ButtonBorderSize
-	4.0f, 								// ButtonRadius
+	2.0f, 								// ButtonRadius
 	8.0f, 								// ButtonPaddingW
 	4.0f, 								// ButtonPaddingH
 	14.0f,								// CheckboxSize

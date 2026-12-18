@@ -27,31 +27,6 @@ namespace LocalWater
 	constexpr const char* Material = "materials\\water";
 	constexpr const char* DefaultTexture = "water\\water_water";
 
-	static void OpenTerrainEditor()
-	{
-		wchar_t exe[MAX_PATH]{};
-		const DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
-		wchar_t* sep = n && n < MAX_PATH ? wcsrchr(exe, L'\\') : nullptr;
-		if (!sep)
-		{
-			ELog.DlgMsg(mtError, "Can't locate the SDK folder.");
-			return;
-		}
-		sep[1] = 0;
-		const std::wstring path = std::wstring(exe) + L"TerrainEditor.exe";
-		STARTUPINFOW info{};
-		info.cb = sizeof(info);
-		PROCESS_INFORMATION process{};
-		// Explicit executable path; never resolve through a shell, current folder or PATH.
-		if (!CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, 0, nullptr, exe, &info, &process))
-		{
-			ELog.DlgMsg(mtError, "Could not open TerrainEditor.exe next to this Level Editor.");
-			return;
-		}
-		CloseHandle(process.hThread);
-		CloseHandle(process.hProcess);
-	}
-
 	static bool SaveUnitPatch(const char* path, const char* ref, const char* texture)
 	{
 		// A real, editable two-triangle library model. Width and length belong
@@ -479,8 +454,6 @@ void UIMainMenuForm::Draw()
 		}
 
 		if (ImGui::BeginMenu("Объекты###Objects")) {
-			if (ImGui::MenuItem("Open Terrain Editor...")) LocalWater::OpenTerrainEditor();
-			if (ImGui::IsItemHovered()) ImGui::SetTooltip("Opens a separate editor. Save and Export there, then use Objects > Reload here.");
 			if (ImGui::BeginMenu("Local water plane"))
 			{
 				LocalWater::DrawMenu();

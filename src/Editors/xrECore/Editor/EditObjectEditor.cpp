@@ -99,7 +99,8 @@ void CEditableObject::Render(const Fmatrix& parent, int priority, bool strictB2F
 	if (!(m_LoadState.is(LS_RBUFFERS)))
 		DefferedLoadRP();
     extern ECORE_API bool SdkLegacyMeshPass();
-    const bool legacyPass = SdkLegacyMeshPass();
+    // Resolve skeletal surface shaders only after the four-weight variant is active.
+    const bool legacyPass = IsSkeleton() || SdkLegacyMeshPass();
     const bool canLOD = EPrefs->object_flags.is(epoDrawLOD) && m_objectFlags.is(eoUsingLOD);
     bool drawLOD = false;
     if (legacyPass || canLOD)

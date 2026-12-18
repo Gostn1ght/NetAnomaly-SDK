@@ -2,13 +2,14 @@
 
 // Private to ActorEditor: the other native tools keep their own saved layouts.
 #include <imgui_internal.h>
+#include "../Studio/Language.h"
 
 namespace NetAnomaly::ActorWorkspace
 {
-inline constexpr char Outliner[] = "Asset Outliner###NA.Actor.Outliner";
-inline constexpr char Details[] = "Details###NA.Actor.Details";
-inline constexpr char Preview[] = "Preview Settings###NA.Actor.Preview";
-inline constexpr char Timeline[] = "Animation Timeline###NA.Actor.Timeline";
+inline const char* const Outliner = NetAnomaly::Label("Asset Outliner###NA.Actor.Outliner", "\xd0\x94\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd0\xbe\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8###NA.Actor.Outliner");
+inline const char* const Details = NetAnomaly::Label("Details###NA.Actor.Details", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0###NA.Actor.Details");
+inline const char* const Preview = NetAnomaly::Label("Preview Settings###NA.Actor.Preview", "\xd0\x9f\xd1\x80\xd0\xb5\xd0\xb4\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80###NA.Actor.Preview");
+inline const char* const Timeline = NetAnomaly::Label("Animation Timeline###NA.Actor.Timeline", "\xd0\x90\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f###NA.Actor.Timeline");
 
 inline bool Prepare(bool reset)
 {

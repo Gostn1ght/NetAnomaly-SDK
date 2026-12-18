@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 #include "ActorWorkspaceLayout.h"
 #include "IconsFontAwesome6.h"
 #include <algorithm>
@@ -27,7 +28,7 @@ void MoveVertex(CEditableObject& Object, CEditableMesh& Mesh, int Index, const F
 void DrawMeshEdit()
 {
 	auto* Object = ATools->CurrentObject();
-	if (!Object || !Object->MeshCount() || !ImGui::CollapsingHeader("Vertex editing"))
+	if (!Object || !Object->MeshCount() || !ImGui::CollapsingHeader(NetAnomaly::Label("Vertex editing", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb5 \xd0\xb2\xd0\xb5\xd1\x80\xd1\x88\xd0\xb8\xd0\xbd")))
 	{
 		return;
 	}
@@ -35,7 +36,7 @@ void DrawMeshEdit()
 	static int Vertex = 0;
 	static float Shift[3] = {};
 	ImGui::SetNextItemWidth(95);
-	ImGui::InputInt("Mesh", &Part);
+	ImGui::InputInt(NetAnomaly::Label("Mesh", "\xd0\x9c\xd0\xb5\xd1\x88"), &Part);
 	Part = std::clamp(Part, 0, Object->MeshCount() - 1);
 	auto& Mesh = *Object->Meshes()[Part];
 	if (Mesh.GetVertexCount() < 1)
@@ -44,15 +45,15 @@ void DrawMeshEdit()
 	}
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(110);
-	ImGui::InputInt("Vertex", &Vertex);
+	ImGui::InputInt(NetAnomaly::Label("Vertex", "\xd0\x92\xd0\xb5\xd1\x80\xd1\x88\xd0\xb8\xd0\xbd\xd0\xb0"), &Vertex);
 	Vertex = std::clamp(Vertex, 0, Mesh.GetVertexCount() - 1);
 	const auto& Point = Mesh.Vertices()[Vertex];
 	ImGui::SameLine();
 	ImGui::Text("XYZ  %.4f  %.4f  %.4f", Point.x, Point.y, Point.z);
 	ImGui::SetNextItemWidth(290);
-	ImGui::DragFloat3("Delta (m)", Shift, 0.001f, -1.f, 1.f, "%.4f", ImGuiSliderFlags_AlwaysClamp);
+	ImGui::DragFloat3(NetAnomaly::Label("Delta (m)", "\xd0\xa1\xd0\xbc\xd0\xb5\xd1\x89\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 (\xd0\xbc)"), Shift, 0.001f, -1.f, 1.f, "%.4f", ImGuiSliderFlags_AlwaysClamp);
 	ImGui::SameLine();
-	if (ImGui::Button("Apply move"))
+	if (ImGui::Button(NetAnomaly::Label("Apply move", "\xd0\xa1\xd0\xb4\xd0\xb2\xd0\xb8\xd0\xbd\xd1\x83\xd1\x82\xd1\x8c")))
 	{
 		Fvector Delta;
 		Delta.set(Shift[0], Shift[1], Shift[2]);
@@ -74,7 +75,7 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 	static int Bone = 0;
 	Bone = std::clamp(Bone, 0, int(Tracks.size()) - 1);
 	ImGui::SetNextItemWidth(185);
-	if (ImGui::BeginCombo("Bone", Tracks[Bone].name.c_str()))
+	if (ImGui::BeginCombo(NetAnomaly::Label("Bone", "\xd0\x9a\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), Tracks[Bone].name.c_str()))
 	{
 		for (int Index = 0; Index < int(Tracks.size()); ++Index)
 		{
@@ -89,14 +90,14 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 	ImGui::SameLine();
 	int Frame = int(std::round((Position - Start) * Clip.FPS()));
 	ImGui::SetNextItemWidth(110);
-	if (ImGui::InputInt("Frame", &Frame))
+	if (ImGui::InputInt(NetAnomaly::Label("Frame", "\xd0\x9a\xd0\xb0\xd0\xb4\xd1\x80"), &Frame))
 	{
 		Position = std::clamp(Start + Frame / Clip.FPS(), Start, End);
 		Follow = false;
 	}
 	ImGui::SameLine();
 	bool Loop = !Clip.m_Flags.test(esmStopAtEnd);
-	if (ImGui::Checkbox("Loop", &Loop))
+	if (ImGui::Checkbox(NetAnomaly::Label("Loop", "\xd0\xa6\xd0\xb8\xd0\xba\xd0\xbb"), &Loop))
 	{
 		Clip.m_Flags.set(esmStopAtEnd, !Loop);
 		ATools->OnMotionKeysModified();
@@ -130,7 +131,7 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 		Follow = false;
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Set rotation key"))
+	if (ImGui::Button(NetAnomaly::Label("Set rotation key", "\xd0\x9a\xd0\xbb\xd1\x8e\xd1\x87 \xd0\xbf\xd0\xbe\xd0\xb2\xd0\xbe\xd1\x80\xd0\xbe\xd1\x82\xd0\xb0")))
 	{
 		for (int Axis = 0; Axis < 3; ++Axis)
 		{
@@ -139,7 +140,7 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 		ATools->OnMotionKeysModified();
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Remove rotation key"))
+	if (ImGui::Button(NetAnomaly::Label("Remove rotation key", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87")))
 	{
 		bool Changed = false;
 		for (int Axis = 0; Axis < 3; ++Axis)
@@ -297,7 +298,7 @@ void UIKeyForm::Draw()
 			ImGui::SetNextItemWidth(160);
 			ImGui::InputText("##clip_name", Name, sizeof(Name));
 			ImGui::SameLine();
-			if (ImGui::Button("New pose clip") && Name[0])
+			if (ImGui::Button(NetAnomaly::Label("New pose clip", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c \xd0\xba\xd0\xbb\xd0\xb8\xd0\xbf")) && Name[0])
 			{
 				if (!AddRestClip(*Asset, Name))
 				{
@@ -334,7 +335,7 @@ void UIKeyForm::Draw()
             m_AutoChange = true;
         }
         ImGui::SameLine(0, 16.f);
-        ImGui::Checkbox("Follow playback", &m_AutoChange);
+        ImGui::Checkbox(NetAnomaly::Label("Follow playback", "\xd0\xa1\xd0\xbb\xd0\xb5\xd0\xb4\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb0 \xd0\xb2\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb5\xd0\xbc"), &m_AutoChange);
         ImGui::EndDisabled();
         if (validClip)
         {
@@ -345,7 +346,7 @@ void UIKeyForm::Draw()
         if (!validClip)
         {
             ImGui::Separator();
-            ImGui::TextDisabled("Select a motion in Asset Outliner to preview it here.");
+            ImGui::TextDisabled(NetAnomaly::Label("Select a motion in Asset Outliner to preview it here.", "\xd0\x92\xd1\x8b\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xba\xd0\xbb\xd0\xb8\xd0\xbf \xd0\xb2 \xd0\xb4\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8."));
             ImGui::End();
             return;
         }
@@ -368,7 +369,7 @@ void UIKeyForm::Draw()
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted("Time (s)");
+            ImGui::TextUnformatted(NetAnomaly::Label("Time (s)", "\xd0\x92\xd1\x80\xd0\xb5\xd0\xbc\xd1\x8f (\xd1\x81)"));
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-FLT_MIN);
             if (ImGui::SliderFloat("##actor_seek", &m_Position, a, b, "%.2f s", ImGuiSliderFlags_AlwaysClamp))
@@ -430,12 +431,12 @@ void UIKeyForm::Draw()
             ImGui::EndTable();
         }
 
-        if (ImGui::CollapsingHeader("Playback options"))
+        if (ImGui::CollapsingHeader(NetAnomaly::Label("Playback options", "\xd0\x92\xd0\xbe\xd1\x81\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb8\xd0\xb7\xd0\xb2\xd0\xb5\xd0\xb4\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5")))
         {
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.f);
             ImGui::SliderFloat("Preview LOD", &ATools->m_RenderObject.m_fLOD, 0.f, 1.f);
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.f);
-            if (ImGui::SliderFloat("Time scale", &m_TimeFactor, 0.05f, 1.f))
+            if (ImGui::SliderFloat(NetAnomaly::Label("Time scale", "\xd0\xa1\xd0\xba\xd0\xbe\xd1\x80\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), &m_TimeFactor, 0.05f, 1.f))
                 EDevice->time_factor(m_TimeFactor);
         }
 

@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "../../Studio/Language.h"
 #include "SdkWorldBrowser.inl"
 #include "Editor/Utils/SdkGrass.h"
 #include "../../xrEUI/imgui_IconMenuItem.h"
@@ -287,10 +288,10 @@ void UIMainMenuForm::Draw()
 	if (IXBeginMainMenuBar())
 	{
 		ImVec2 cp;
-		if (ImGui::BeginMenu("Файл###File")){
+		if (ImGui::BeginMenu(NetAnomaly::Label("File###File", "\xd0\xa4\xd0\xb0\xd0\xb9\xd0\xbb###File"))){
 			DrawMenuItemI("Clear", ICON_FA_FILE, COMMAND_CLEAR);
-			DrawMenuItemI("Open", ICON_FA_FILE_IMPORT, COMMAND_LOAD);
-			DrawMenuItemI("Save", ICON_FA_FLOPPY_DISK, COMMAND_SAVE, LTools->m_LastFileName);
+			DrawMenuItemI(NetAnomaly::Label("Open", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c"), ICON_FA_FILE_IMPORT, COMMAND_LOAD);
+			DrawMenuItemI(NetAnomaly::Label("Save", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c"), ICON_FA_FLOPPY_DISK, COMMAND_SAVE, LTools->m_LastFileName);
 			DrawMenuItemI("Save As...", ICON_FA_FLOPPY_DISK, COMMAND_SAVE, 0, 1);
 			ImGui::Separator();
 
@@ -298,7 +299,7 @@ void UIMainMenuForm::Draw()
 			DrawMenuItemI("Save Selection", ICON_FA_FLOPPY_DISK, COMMAND_SAVE_SELECTION);
 			ImGui::Separator();
 
-			if (ImGui::BeginMenu("Open Recent", *GetCommandShortcat(COMMAND_LOAD)))
+			if (ImGui::BeginMenu(NetAnomaly::Label("Open Recent", "\xd0\x9d\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xb2\xd0\xbd\xd0\xb8\xd0\xb5"), *GetCommandShortcat(COMMAND_LOAD)))
 			{
 				for (auto& str : EPrefs->scene_recent_list)
 				{
@@ -320,14 +321,14 @@ void UIMainMenuForm::Draw()
 			}
 			ImGui::Separator();
 
-			DrawMenuItemI("Quit", ICON_FA_POWER_OFF, COMMAND_QUIT);
+			DrawMenuItemI(NetAnomaly::Label("Quit", "\xd0\x92\xd1\x8b\xd1\x85\xd0\xbe\xd0\xb4"), ICON_FA_POWER_OFF, COMMAND_QUIT);
 			ImGui::EndMenu();
 		}
 		
 
 		SdkWorldBrowser::Menu();
 		SdkGrass::DrawMenu();
-		if (ImGui::BeginMenu("Сцена###Scene")){
+		if (ImGui::BeginMenu(NetAnomaly::Label("Scene###Scene", "\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0###Scene"))){
 			{
 				auto* left = MainForm->GetLeftBarForm();
 				bool selected = left->HasPane(UILeftBarForm::Pane::World);
@@ -378,7 +379,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Сборка###Compile")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Compile###Compile", "\xd0\xa1\xd0\xb1\xd0\xbe\xd1\x80\xd0\xba\xd0\xb0###Compile"))) {
 			if (ImGui::BeginMenuI("Make", ICON_FA_WRENCH))
 			{
 				DrawMenuItem("Make All", COMMAND_BUILD);
@@ -453,7 +454,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Объекты###Objects")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Objects###Objects", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b###Objects"))) {
 			if (ImGui::BeginMenu("Local water plane"))
 			{
 				LocalWater::DrawMenu();
@@ -476,7 +477,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Текстуры###Images")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Images###Images", "\xd0\xa2\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b###Images"))) {
 			DrawMenuItemI("Image Editor", ICON_FA_IMAGE, COMMAND_IMAGE_EDITOR);
 			ImGui::Separator();
 
@@ -506,7 +507,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Звуки###Sounds")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Sounds###Sounds", "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba\xd0\xb8###Sounds"))) {
 			DrawMenuItemI("Sound Editor", ICON_FA_MUSIC, COMMAND_SOUND_EDITOR, "");
 			ImGui::Separator();
 
@@ -519,10 +520,10 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Настройки###Options")) {
-			if (ImGui::BeginMenu("Render"))
+		if (ImGui::BeginMenu(NetAnomaly::Label("Options###Options", "\xd0\x9d\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb8###Options"))) {
+			if (ImGui::BeginMenu(NetAnomaly::Label("Render", "\xd0\xa0\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb5\xd1\x80")))
 			{
-				if (ImGui::BeginMenu("Quality"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Quality", "\xd0\x9a\xd0\xb0\xd1\x87\xd0\xb5\xd1\x81\xd1\x82\xd0\xb2\xd0\xbe")))
 				{
 					static bool selected[4] = { false,false,true,false };
 					if (ImGui::MenuItem("25%", "", &selected[0]))
@@ -551,7 +552,7 @@ void UIMainMenuForm::Draw()
 					}
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("Fill Mode"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Fill Mode", "\xd0\x97\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					bool selected[3] = { EDevice->dwFillMode == D3DFILL_POINT,EDevice->dwFillMode == D3DFILL_WIREFRAME,EDevice->dwFillMode == D3DFILL_SOLID };
 					if (ImGui::MenuItem("Point", "", &selected[0]))
@@ -631,7 +632,7 @@ void UIMainMenuForm::Draw()
 				}
 			}
 			{
-				if (ImGui::BeginMenu("Coordinate Axes"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Coordinate Axes", "\xd0\x9e\xd1\x81\xd0\xb8 \xd0\xba\xd0\xbe\xd0\xbe\xd1\x80\xd0\xb4\xd0\xb8\xd0\xbd\xd0\xb0\xd1\x82")))
 				{
 					bool disabled = psDeviceFlags.test(rsDisableAxisCube);
 
@@ -733,7 +734,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Окна###Windows"))
+		if (ImGui::BeginMenu(NetAnomaly::Label("Windows###Windows", "\xd0\x9e\xd0\xba\xd0\xbd\xd0\xb0###Windows")))
 		{
 			DrawMenuItemI("Light Anim Editor", ICON_FA_LIGHTBULB, COMMAND_LIGHTANIM_EDITOR);
 
@@ -807,7 +808,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Справка###Help")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Help###Help", "\xd0\xa1\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0###Help"))) {
 			if (ImGui::MenuItem("Wiki", ""))
 			{
 

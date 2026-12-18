@@ -10,14 +10,14 @@ namespace NetAnomaly::Studio
 {
     namespace VisualTheme
     {
-        constexpr unsigned Canvas = 0x141517;
-        constexpr unsigned Panel = 0x1D1F22;
-        constexpr unsigned Raised = 0x282B30;
-        constexpr unsigned Border = 0x42464E;
+        constexpr unsigned Canvas = 0x2C2C2C;
+        constexpr unsigned Panel = 0x393939;
+        constexpr unsigned Raised = 0x464646;
+        constexpr unsigned Border = 0x282828;
         constexpr unsigned Text = 0xF0F1F3;
         constexpr unsigned TextMuted = 0xA4AAB4;
-        constexpr unsigned Accent = 0x398CDE;
-        constexpr unsigned Focus = 0x83C4FF;
+        constexpr unsigned Accent = 0xF2BC65;
+        constexpr unsigned Focus = 0xFFDA94;
 
         inline ImVec4 Color(unsigned rgb, float alpha = 1.0f)
         {
@@ -39,9 +39,9 @@ namespace NetAnomaly::Studio
         ImGui::StyleColorsDark(&style);
 
         style.WindowPadding = ImVec2(8, 7);
-        style.FramePadding = ImVec2(7, 4);
+        style.FramePadding = ImVec2(5, 3);
         style.CellPadding = ImVec2(6, 3);
-        style.ItemSpacing = ImVec2(6, 4);
+        style.ItemSpacing = ImVec2(5, 3);
         style.ItemInnerSpacing = ImVec2(5, 3);
         style.IndentSpacing = 15.0f;
         style.ScrollbarSize = 12.0f;
@@ -75,9 +75,9 @@ namespace NetAnomaly::Studio
         c[ImGuiCol_TitleBgActive] = Color(0x23262B);
         c[ImGuiCol_TitleBgCollapsed] = Color(0x181A1D);
         c[ImGuiCol_MenuBarBg] = Color(0x202226);
-        c[ImGuiCol_FrameBg] = Color(0x17191C);
-        c[ImGuiCol_FrameBgHovered] = Color(0x2F3743);
-        c[ImGuiCol_FrameBgActive] = Color(0x29384B);
+        c[ImGuiCol_FrameBg] = Color(0x272727);
+        c[ImGuiCol_FrameBgHovered] = Color(0x494743);
+        c[ImGuiCol_FrameBgActive] = Color(0x67533B);
         c[ImGuiCol_ScrollbarBg] = Color(0x181A1D);
         c[ImGuiCol_ScrollbarGrab] = Color(0x484E57);
         c[ImGuiCol_ScrollbarGrabHovered] = Color(0x666E7A);
@@ -86,11 +86,11 @@ namespace NetAnomaly::Studio
         c[ImGuiCol_SliderGrab] = Color(Accent);
         c[ImGuiCol_SliderGrabActive] = Color(Focus);
         c[ImGuiCol_Button] = Color(Raised);
-        c[ImGuiCol_ButtonHovered] = Color(0x374555);
-        c[ImGuiCol_ButtonActive] = Color(0x315A83);
-        c[ImGuiCol_Header] = Color(0x244765);
-        c[ImGuiCol_HeaderHovered] = Color(0x2F5A80);
-        c[ImGuiCol_HeaderActive] = Color(0x316B9E);
+        c[ImGuiCol_ButtonHovered] = Color(0x56524A);
+        c[ImGuiCol_ButtonActive] = Color(0x815C2C);
+        c[ImGuiCol_Header] = Color(0x303030);
+        c[ImGuiCol_HeaderHovered] = Color(0x554832);
+        c[ImGuiCol_HeaderActive] = Color(0x805C31);
         c[ImGuiCol_Separator] = Color(Border);
         c[ImGuiCol_SeparatorHovered] = Color(Accent);
         c[ImGuiCol_SeparatorActive] = Color(Focus);
@@ -98,15 +98,15 @@ namespace NetAnomaly::Studio
         c[ImGuiCol_ResizeGripHovered] = Color(Accent);
         c[ImGuiCol_ResizeGripActive] = Color(Focus);
         c[ImGuiCol_Tab] = Color(0x24262A);
-        c[ImGuiCol_TabHovered] = Color(0x374555);
+        c[ImGuiCol_TabHovered] = Color(0x56524A);
 #if IMGUI_VERSION_NUM >= 19090
-        c[ImGuiCol_TabSelected] = Color(0x263B51);
+        c[ImGuiCol_TabSelected] = Color(0x654D2E);
         c[ImGuiCol_TabSelectedOverline] = Color(Accent);
         c[ImGuiCol_TabDimmed] = Color(0x202225);
         c[ImGuiCol_TabDimmedSelected] = Color(0x2B3038);
         c[ImGuiCol_TabDimmedSelectedOverline] = Color(0x536275);
 #else
-        c[ImGuiCol_TabActive] = Color(0x263B51);
+        c[ImGuiCol_TabActive] = Color(0x654D2E);
         c[ImGuiCol_TabUnfocused] = Color(0x202225);
         c[ImGuiCol_TabUnfocusedActive] = Color(0x2B3038);
 #endif
@@ -123,7 +123,7 @@ namespace NetAnomaly::Studio
         c[ImGuiCol_TableBorderLight] = Color(0x353942);
         c[ImGuiCol_TableRowBg] = Color(Panel);
         c[ImGuiCol_TableRowBgAlt] = Color(0x22252A);
-        c[ImGuiCol_TextSelectedBg] = Color(0x336EA6, 0.83f);
+        c[ImGuiCol_TextSelectedBg] = Color(0x8D6531, 0.83f);
         c[ImGuiCol_DragDropTarget] = Color(Focus);
 #if IMGUI_VERSION_NUM >= 19140
         c[ImGuiCol_NavCursor] = Color(Focus);

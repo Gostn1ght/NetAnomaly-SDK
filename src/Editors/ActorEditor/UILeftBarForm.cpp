@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 #include "ActorWorkspaceLayout.h"
 
 #include "../xrECore/Editor/EditMesh.h"
@@ -174,12 +175,12 @@ void UILeftBarForm::Draw()
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
         if (XRay::ImGui::BeginExpand("Tools"))
         {
-            if (XRay::ImGui::Button("Bone View", { -0.01, 0 }))
+            if (XRay::ImGui::Button(NetAnomaly::Label("Bone View", "\xd0\xa1\xd0\xba\xd0\xb5\xd0\xbb\xd0\xb5\xd1\x82"), { -0.01, 0 }))
             {
                 ATools->BoneView->Show(true);
             }
 
-            if (XRay::ImGui::Button("Bone Parts", { -0.01, 0 }))
+            if (XRay::ImGui::Button(NetAnomaly::Label("Bone Parts", "\xd0\x93\xd1\x80\xd1\x83\xd0\xbf\xd0\xbf\xd1\x8b \xd0\xba\xd0\xbe\xd1\x81\xd1\x82\xd0\xb5\xd0\xb9"), { -0.01, 0 }))
             {
                 UIBoneForm::Show();
             }

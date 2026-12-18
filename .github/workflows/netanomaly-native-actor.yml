@@ -1,0 +1,53 @@
+name: NetAnomaly Native Actor Editor
+
+on:
+  push:
+    branches:
+      - sdk/000112-studio
+    paths:
+      - 'src/Editors/ActorEditor/**'
+      - '.github/workflows/netanomaly-native-actor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-actor-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configure native editors
+        run: cmake --preset Editors-x64-Windows
+
+      - name: Build native Actor Editor x64
+        run: cmake --build --preset Editors-x64-Windows-RelWithDebInfo --target ActorEditor --parallel 2
+
+      - name: Verify executable
+        run: |
+          $bin = 'build/x64/Editors-Windows/bin/RelWithDebInfo/ActorEditor.exe'
+          if (!(Test-Path -LiteralPath $bin -PathType Leaf)) { throw "ActorEditor.exe missing" }
+          Get-FileHash -LiteralPath $bin -Algorithm SHA256
+
+      # This is an editor binary, not a standalone SDK. It requires the existing native runtime.
+      - name: Upload Actor Editor binary
+        uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: NetAnomaly-Native-Actor-win-x64
+          path: build/x64/Editors-Windows/bin/RelWithDebInfo/ActorEditor.exe
+          if-no-files-found: error
+          retention-days: 7

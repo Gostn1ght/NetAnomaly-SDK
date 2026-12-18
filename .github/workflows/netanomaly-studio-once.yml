@@ -1,0 +1,67 @@
+name: Studio Windows x64 one-time private draft
+on:
+  push:
+    branches:
+      - sdk/000112-studio
+    paths:
+      - '.github/workflows/netanomaly-studio-once.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  one-draft:
+    if: github.repository == 'Gostn1ght/NetAnomaly-SDK' && github.event.repository.private == true && github.event.before == 'be32ebf646d560cff147e9fc0a0f3209cdf5432d' && github.run_attempt == 1
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: tools/netanomaly-studio
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Node 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Test Studio
+        run: npm test
+      - name: Build Windows x64 ZIP
+        run: npm run package:win
+      - name: Verify the ZIP and write its checksum
+        run: |
+          $zip = (Resolve-Path -LiteralPath 'dist/NetAnomaly-Studio-win-x64.zip').Path
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            if (-not $archive.GetEntry('NetAnomaly Studio.exe') -or -not $archive.GetEntry('resources/app/web/studio.js')) { throw 'Incomplete portable ZIP' }
+          } finally {
+            $archive.Dispose()
+          }
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NetAnomaly-Studio-win-x64.zip" | Set-Content -LiteralPath 'dist/SHA256SUMS.txt' -Encoding ascii
+      - name: Save and verify the single unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'studio-0.1.0-run-' + $env:GITHUB_RUN_ID
+          $url = & gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title 'NetAnomaly Studio 0.1.0 (Windows x64)' --notes 'One-time private draft. Portable Windows x64 build from GitHub Actions. Unzip the complete archive and launch NetAnomaly Studio.exe.' 'dist/NetAnomaly-Studio-win-x64.zip' 'dist/SHA256SUMS.txt'
+          if ($LASTEXITCODE -ne 0 -or -not $url) { throw 'Could not create or upload the private draft' }
+          Write-Host "Draft URL: $url"
+          $response = & gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify the draft' }
+          $draft = @($response | ConvertFrom-Json | Where-Object { $_.tag_name -eq $tag })
+          if ($draft.Count -ne 1 -or -not $draft[0].draft) { throw 'Release was not verified as an unpublished draft' }
+          $assets = @($draft[0].assets | Where-Object { $_.state -eq 'uploaded' })
+          $exe = @($assets | Where-Object { $_.name -eq 'NetAnomaly-Studio-win-x64.zip' -and $_.size -eq (Get-Item 'dist/NetAnomaly-Studio-win-x64.zip').Length })
+          $sum = @($assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' -and $_.size -eq (Get-Item 'dist/SHA256SUMS.txt').Length })
+          if ($exe.Count -ne 1 -or $sum.Count -ne 1) { throw 'Draft is missing the complete ZIP or checksum' }
+          Write-Host "Verified unpublished draft: $($draft[0].html_url)"
+          Write-Host "Build SHA-256: $(Get-Content 'dist/SHA256SUMS.txt')"
+          "[Download from the private draft]($($draft[0].html_url))" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY

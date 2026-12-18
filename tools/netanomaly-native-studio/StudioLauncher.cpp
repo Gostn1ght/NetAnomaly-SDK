@@ -412,6 +412,7 @@ int RunTool(std::size_t i, const wchar_t* args)
         fs::last_write_time(State.Project, fs::file_time_type::clock::now(), Error);
     }
     const auto dll=State.Root/Tools[i].Dll;
+    _putenv_s("NETANOMALY_LANGUAGE", English ? "EN" : "RU");
     HMODULE mod=LoadLibraryExW(dll.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if(!mod)
     {
@@ -430,7 +431,6 @@ int RunTool(std::size_t i, const wchar_t* args)
     std::string native(static_cast<std::size_t>(n),'\0');
     if(!WideCharToMultiByte(CP_ACP,0,args,-1,native.data(),n,nullptr,nullptr))return ErrorDialog(L"Не удалось обработать параметры запуска.");
     // Do not unload: the SDK modules retain process-lifetime callbacks.
-    _putenv_s("NETANOMALY_LANGUAGE", English ? "EN" : "RU");
     return entry(native.data());
 }
 }

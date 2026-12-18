@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - '**'
+      - '!sdk/000112-studio'
     paths:
       - '.github/workflows/**'
       - 'gamedata*/**'

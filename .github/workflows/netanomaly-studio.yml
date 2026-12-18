@@ -1,0 +1,73 @@
+name: Build NetAnomaly Studio
+run-name: Studio Windows x64 · ${{ github.sha }}
+
+on:
+  push:
+    branches:
+      - sdk/000112-studio
+    paths:
+      - '.github/workflows/netanomaly-studio.yml'
+      - 'tools/netanomaly-studio/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+    working-directory: tools/netanomaly-studio
+
+jobs:
+  package-windows:
+    name: Test and package Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Studio source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tools/netanomaly-studio/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Package portable Windows build
+        run: npm run package:win
+
+      - name: Check portable archive
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $path = (Resolve-Path -LiteralPath 'dist/NetAnomaly-Studio-win-x64.zip').Path
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($path)
+          try {
+            $exes = @($archive.Entries | Where-Object { $_.FullName -eq 'NetAnomaly Studio.exe' -and $_.Length -gt 1024 })
+            if ($exes.Count -ne 1 -or -not $archive.GetEntry('resources/app/web/studio.js')) { throw 'Portable Studio ZIP is incomplete' }
+          } finally {
+            $archive.Dispose()
+          }
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NetAnomaly-Studio-win-x64.zip" | Set-Content -LiteralPath 'dist/SHA256SUMS.txt' -Encoding ascii
+
+      - name: Upload Studio ZIP and SHA-256
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: NetAnomaly-Studio-win-x64
+          path: |
+            tools/netanomaly-studio/dist/NetAnomaly-Studio-win-x64.zip
+            tools/netanomaly-studio/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

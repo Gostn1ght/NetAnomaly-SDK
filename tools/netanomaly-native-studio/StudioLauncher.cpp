@@ -29,7 +29,8 @@ struct App
     HWND Window = nullptr, Search = nullptr, View = nullptr, Open = nullptr, Cancel = nullptr;
     HFONT Normal = nullptr, DetailFont = nullptr, Bold = nullptr, Heading = nullptr, ControlFont = nullptr;
     HBRUSH EditBackground = nullptr;
-    fs::path Root;
+    fs::path Root, Project;
+    std::vector<fs::path> Recent;
     UINT Dpi = 96;
     std::size_t CategoryIndex = 0, Selection = 0;
     int Hover = -1;
@@ -38,6 +39,69 @@ struct App
     std::array<bool,Tools.size()> Present{};
 };
 App State;
+
+void LoadProjects()
+{
+    State.Recent.clear();
+    std::error_code Error;
+    for (const auto& Entry : fs::directory_iterator(State.Root / L"Projects", Error))
+    {
+        if (Entry.is_directory(Error) && !Entry.is_symlink(Error) &&
+            fs::is_regular_file(Entry.path() / L"fs.ltx", Error))
+        {
+            State.Recent.push_back(Entry.path());
+        }
+    }
+    std::sort(State.Recent.begin(), State.Recent.end(), [](const auto& A, const auto& B)
+    {
+        std::error_code Ec;
+        return fs::last_write_time(A, Ec) > fs::last_write_time(B, Ec);
+    });
+}
+
+void CreateProject()
+{
+    const auto Parent = State.Root / L"Projects";
+    std::error_code Error;
+    fs::create_directories(Parent, Error);
+    for (int Index = 1; !Error && Index <= 9999; ++Index)
+    {
+        const auto Path = Parent / (L"Studio_" + std::to_wstring(Index));
+        if (!fs::create_directory(Path, Error))
+        {
+            continue;
+        }
+        SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+        for (const auto* Folder : {L"gamedata", L"rawdata", L"import", L"temp", L"logs", L"_appdata_studio_"})
+        {
+            if (wcscmp(Folder,L"gamedata")==0 || wcscmp(Folder,L"rawdata")==0)
+            {
+                fs::copy(State.Root / Folder, Path / Folder, fs::copy_options::recursive | fs::copy_options::skip_symlinks, Error);
+            }
+            else
+            {
+                fs::create_directory(Path / Folder, Error);
+            }
+            if (Error)
+            {
+                break;
+            }
+        }
+        if (!Error)
+        {
+            fs::copy_file(State.Root / L"ActorEditorLevel.cform", Path / L"ActorEditorLevel.cform", Error);
+        }
+        if (!Error && fs::copy_file(State.Root / L"fs.ltx", Path / L"fs.ltx", Error))
+        {
+            State.Project = Path;
+            LoadProjects();
+            InvalidateRect(State.View, nullptr, FALSE);
+            return;
+        }
+        break;
+    }
+    MessageBoxW(State.Window, L"Не удалось создать проект. Проверьте папку данных и свободное место.", L"NetAnomaly Studio", MB_ICONERROR);
+}
 
 int Px(int value) { return MulDiv(value,static_cast<int>(State.Dpi),96); }
 int Logical(int value) { return MulDiv(value,96,static_cast<int>(State.Dpi)); }
@@ -167,6 +231,19 @@ void DrawView(HWND wnd)
         TextAt(dc,{row.left+13,row.top+3,row.right-4,row.top+29},Labels[i],State.Bold,Text);
         TextAt(dc,{row.left+13,row.top+29,row.right-4,row.bottom-3},Detail[i],State.DetailFont,Quiet);
     }
+    TextAt(dc,{17,372,222,404},L"Недавние проекты",State.Bold,Quiet);
+    for (int Row = 0; Row < 4 && Row <= int(State.Recent.size()); ++Row)
+    {
+        const auto& Path = Row ? State.Recent[Row-1] : State.Root;
+        int Y = 406 + Row*34;
+        if (State.Project == Path)
+        {
+            Fill(dc,{16,Y,222,Y+32},Select);
+        }
+        TextAt(dc,{26,Y,220,Y+32},Row ? Path.filename().native() : L"Базовый комплект",State.Normal,Text);
+    }
+    Fill(dc,{670,641,821,675},Panel);
+    TextAt(dc,{670,641,821,675},L"+ Создать проект",State.Normal,Text,DT_CENTER);
     TextAt(dc,{247,91,1060,118},L"РАБОЧАЯ ОБЛАСТЬ",State.DetailFont,Quiet);
     if(State.Visible.empty())
         TextAt(dc,{248,164,1068,216},L"Ничего не найдено. Измените запрос или категорию.",State.Normal,Quiet,DT_CENTER);
@@ -181,16 +258,16 @@ void DrawView(HWND wnd)
         TextAt(dc,{r.left+12,r.top+145,r.right-7,r.bottom-3},t.Format,State.DetailFont,Quiet);
     }
     Fill(dc,{0,553,Width,Height},Raised);Fill(dc,{0,553,Width,554},Border);
-    TextAt(dc,{17,562,220,590},L"Папка SDK",State.Normal,Text);
+    TextAt(dc,{17,562,220,590},L"Папка проекта",State.Normal,Text);
     Fill(dc,{247,562,1067,590},Background);Edge(dc,{247,562,1067,590},Border);
-    TextAt(dc,{257,562,1059,590},State.Root.native(),State.Normal,Quiet);
+    TextAt(dc,{257,562,1059,590},State.Project.native(),State.Normal,Quiet);
     if(State.Selection<Tools.size())
     {
         const auto& t=Tools[State.Selection];
         TextAt(dc,{17,598,226,630},t.Title,State.Bold,Text);
         TextAt(dc,{248,598,1061,630},State.Present[State.Selection]?t.Hint:L"Этот модуль отсутствует в папке SDK.",State.Normal,Quiet);
     }
-    TextAt(dc,{17,640,760,677},L"Ctrl+F  Поиск    ·    Стрелки  Выбор    ·    Enter  Открыть",State.DetailFont,Quiet);
+    TextAt(dc,{17,640,660,677},L"Ctrl+F  Поиск    ·    Стрелки  Выбор    ·    Enter  Открыть",State.DetailFont,Quiet);
     SetMapMode(dc,MM_TEXT);BitBlt(target,0,0,cr.right,cr.bottom,dc,0,0,SRCCOPY);
     SelectObject(dc,old);DeleteObject(image);DeleteDC(dc);EndPaint(wnd,&ps);
 }
@@ -255,6 +332,21 @@ LRESULT CALLBACK ViewProc(HWND wnd,UINT msg,WPARAM key,LPARAM data)
             return 0;
         }
         SetFocus(wnd);
+        if (msg == WM_LBUTTONDOWN && p.x >= 670 && p.x < 821 && p.y >= 641 && p.y < 675)
+        {
+            CreateProject();
+            return 0;
+        }
+        if (p.x >= 16 && p.x < 222 && p.y >= 406 && p.y < 542)
+        {
+            const int Row = (p.y - 406) / 34;
+            if (Row <= int(State.Recent.size()))
+            {
+                State.Project = Row ? State.Recent[Row - 1] : State.Root;
+                Refresh();
+            }
+            return 0;
+        }
         for(std::size_t i=0;i<Categories.size();++i)
         {
             const auto r=CategoryRow(i);
@@ -329,7 +421,12 @@ int ErrorDialog(std::wstring text)
 int RunTool(std::size_t i, const wchar_t* args)
 {
     if(!HasModule(i))return ErrorDialog(L"В выбранной папке нет модуля редактора.");
-    if(!SetCurrentDirectoryW(State.Root.c_str()))return ErrorDialog(L"Папка SDK недоступна.");
+    if(!SetCurrentDirectoryW(State.Project.c_str()))return ErrorDialog(L"Папка SDK недоступна.");
+    if (State.Project != State.Root)
+    {
+        std::error_code Error;
+        fs::last_write_time(State.Project, fs::file_time_type::clock::now(), Error);
+    }
     const auto dll=State.Root/Tools[i].Dll;
     HMODULE mod=LoadLibraryExW(dll.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if(!mod)
@@ -361,6 +458,8 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,wchar_t* args,int show)
     const DWORD size=GetModuleFileNameW(nullptr,exe,static_cast<DWORD>(std::size(exe)));
     if(!size||size==std::size(exe))return ErrorDialog(L"Не удалось определить путь к SDK.");
     State.Root=fs::path(exe).parent_path();
+    State.Project=State.Root;
+    LoadProjects();
     WNDCLASSW cls{};cls.hInstance=instance;cls.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     cls.lpfnWndProc=MainProc;cls.lpszClassName=L"NetAnomaly.UnifiedProjectBrowser";
     if(!RegisterClassW(&cls))return 1;

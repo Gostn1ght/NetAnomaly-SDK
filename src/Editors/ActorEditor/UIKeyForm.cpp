@@ -6,6 +6,243 @@
 #include <cmath>
 #include <cstdio>
 
+#include "../xrECore/Editor/EditMesh.h"
+#include "../xrECore/Editor/EditObject.h"
+#include "../../xrEngine/Envelope.h"
+
+namespace
+{
+void MoveVertex(CEditableObject& Object, CEditableMesh& Mesh, int Index, const Fvector& Delta)
+{
+	Mesh.Vertices()[Index].add(Delta);
+	Mesh.UnloadRenderBuffers();
+	Mesh.UnloadSVertices(true);
+	Mesh.UnloadVNormals(true);
+	Mesh.UnloadFNormals(true);
+	Mesh.RecomputeBBox();
+	Object.UpdateBox();
+	ATools->OnGeometryModified();
+}
+
+void DrawMeshEdit()
+{
+	auto* Object = ATools->CurrentObject();
+	if (!Object || !Object->MeshCount() || !ImGui::CollapsingHeader("Vertex editing"))
+	{
+		return;
+	}
+	static int Part = 0;
+	static int Vertex = 0;
+	static float Shift[3] = {};
+	ImGui::SetNextItemWidth(95);
+	ImGui::InputInt("Mesh", &Part);
+	Part = std::clamp(Part, 0, Object->MeshCount() - 1);
+	auto& Mesh = *Object->Meshes()[Part];
+	if (Mesh.GetVertexCount() < 1)
+	{
+		return;
+	}
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth(110);
+	ImGui::InputInt("Vertex", &Vertex);
+	Vertex = std::clamp(Vertex, 0, Mesh.GetVertexCount() - 1);
+	const auto& Point = Mesh.Vertices()[Vertex];
+	ImGui::SameLine();
+	ImGui::Text("XYZ  %.4f  %.4f  %.4f", Point.x, Point.y, Point.z);
+	ImGui::SetNextItemWidth(290);
+	ImGui::DragFloat3("Delta (m)", Shift, 0.001f, -1.f, 1.f, "%.4f", ImGuiSliderFlags_AlwaysClamp);
+	ImGui::SameLine();
+	if (ImGui::Button("Apply move"))
+	{
+		Fvector Delta;
+		Delta.set(Shift[0], Shift[1], Shift[2]);
+		if (_valid(Delta) && Delta.square_magnitude() > 0.f)
+		{
+			MoveVertex(*Object, Mesh, Vertex, Delta);
+			Shift[0] = Shift[1] = Shift[2] = 0.f;
+		}
+	}
+}
+
+void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, float End)
+{
+	auto& Tracks = Clip.BoneMotions();
+	if (Tracks.empty() || Clip.FPS() <= 0.f)
+	{
+		return;
+	}
+	static int Bone = 0;
+	Bone = std::clamp(Bone, 0, int(Tracks.size()) - 1);
+	ImGui::SetNextItemWidth(185);
+	if (ImGui::BeginCombo("Bone", Tracks[Bone].name.c_str()))
+	{
+		for (int Index = 0; Index < int(Tracks.size()); ++Index)
+		{
+			if (ImGui::Selectable(Tracks[Index].name.c_str(), Index == Bone))
+			{
+				Bone = Index;
+				Follow = false;
+			}
+		}
+		ImGui::EndCombo();
+	}
+	ImGui::SameLine();
+	int Frame = int(std::round((Position - Start) * Clip.FPS()));
+	ImGui::SetNextItemWidth(110);
+	if (ImGui::InputInt("Frame", &Frame))
+	{
+		Position = std::clamp(Start + Frame / Clip.FPS(), Start, End);
+		Follow = false;
+	}
+	ImGui::SameLine();
+	bool Loop = !Clip.m_Flags.test(esmStopAtEnd);
+	if (ImGui::Checkbox("Loop", &Loop))
+	{
+		Clip.m_Flags.set(esmStopAtEnd, !Loop);
+		ATools->OnMotionKeysModified();
+	}
+	auto& Track = Tracks[Bone];
+	for (auto* Curve : Track.envs)
+	{
+		if (!Curve || Curve->keys.empty())
+		{
+			return;
+		}
+	}
+	static CSMotion* Previous = nullptr;
+	static int LastBone = -1;
+	static float LastTime = -1.f;
+	static float Degrees[3] = {};
+	if (Previous != &Clip || LastBone != Bone || LastTime != Position)
+	{
+		for (int Axis = 0; Axis < 3; ++Axis)
+		{
+			Degrees[Axis] = rad2deg(Track.envs[ctRotationH + Axis]->Evaluate(Position));
+		}
+		Previous = &Clip;
+		LastBone = Bone;
+		LastTime = Position;
+	}
+	ImGui::SetNextItemWidth(260);
+	ImGui::DragFloat3("H / P / B", Degrees, 0.25f);
+	if (ImGui::IsItemActivated())
+	{
+		Follow = false;
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Set rotation key"))
+	{
+		for (int Axis = 0; Axis < 3; ++Axis)
+		{
+			Track.envs[ctRotationH + Axis]->InsertKey(Position, deg2rad(Degrees[Axis]));
+		}
+		ATools->OnMotionKeysModified();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Remove rotation key"))
+	{
+		bool Changed = false;
+		for (int Axis = 0; Axis < 3; ++Axis)
+		{
+			auto* Curve = Track.envs[ctRotationH + Axis];
+			if (Curve->keys.size() > 1)
+			{
+				const auto Count = Curve->keys.size();
+				Curve->DeleteKey(Position);
+				Changed |= Curve->keys.size() != Count;
+			}
+		}
+		if (Changed)
+		{
+			Previous = nullptr;
+			ATools->OnMotionKeysModified();
+		}
+	}
+}
+}
+
+#include "../../xrEngine/bone.h"
+
+namespace
+{
+CSMotion* AddRestClip(CEditableObject& Object, const char* Name)
+{
+	if (!Object.BoneCount() || Object.FindSMotionByName(Name))
+	{
+		return nullptr;
+	}
+	auto* Clip = new CSMotion();
+	Clip->SetName(Name);
+	Clip->SetParam(0, 60, 30.f);
+	for (int Index = 0; Index < Object.BoneCount(); ++Index)
+	{
+		auto* Bone = Object.Bones()[Index];
+		Clip->add_empty_motion(Object.BoneNameByID(Index));
+		auto& Track = Clip->BoneMotions().back();
+		Track.m_Flags.zero();
+		const auto& P = Bone->_RestOffset();
+		const auto& R = Bone->_RestRotate();
+		const float Values[] = { P.x, P.y, P.z, R.y, R.x, R.z };
+		for (int Channel = 0; Channel < ctMaxChannel; ++Channel)
+		{
+			Track.envs[Channel]->InsertKey(0.f, Values[Channel]);
+			Track.envs[Channel]->InsertKey(2.f, Values[Channel]);
+		}
+	}
+	Object.SMotions().push_back(Clip);
+	ATools->OnMotionKeysModified();
+	ATools->UpdateProperties();
+	ATools->SetCurrentMotion(Clip->Name(), 0);
+	return Clip;
+}
+}
+
+int RunAssetCheck()
+{
+	auto* Object = ATools->CurrentObject();
+	if (!Object || !Object->MeshCount() || Object->BoneCount() < 2 || !Object->Meshes()[0]->GetVertexCount())
+	{
+		return 41;
+	}
+	Msg("* Asset check meshes=%d bones=%d clips=%d", Object->MeshCount(), Object->BoneCount(), Object->SMotionCount());
+	ATools->UndoSave();
+	const float X = Object->Meshes()[0]->Vertices()[0].x;
+	Fvector Delta;
+	Delta.set(0.005f, 0.f, 0.f);
+	MoveVertex(*Object, *Object->Meshes()[0], 0, Delta);
+	if (!ATools->Undo() || !ATools->CurrentObject() || !fsimilar(ATools->CurrentObject()->Meshes()[0]->Vertices()[0].x, X))
+	{
+		return 42;
+	}
+	if (!ATools->Redo() || !ATools->CurrentObject())
+	{
+		return 43;
+	}
+	Object = ATools->CurrentObject();
+	auto* Clip = AddRestClip(*Object, "studio_pose");
+	if (!Clip)
+	{
+		return 44;
+	}
+	auto* Curve = Clip->BoneMotions()[1].envs[ctRotationP];
+	const float Angle = Curve->Evaluate(0.f) + 0.12f;
+	Curve->InsertKey(1.f, Angle);
+	ATools->OnMotionKeysModified();
+	if (!ATools->Save("import\\edited.object") || !ATools->Load("import\\edited.object"))
+	{
+		return 45;
+	}
+	Object = ATools->CurrentObject();
+	Clip = Object->FindSMotionByName("studio_pose");
+	if (!Clip || !fsimilar(Clip->BoneMotions()[1].envs[ctRotationP]->Evaluate(1.f), Angle) ||
+		!fsimilar(Object->Meshes()[0]->Vertices()[0].x, X + Delta.x))
+	{
+		return 46;
+	}
+	Object->SetActiveSMotion(Clip);
+	return ATools->ExportOGF("import\\edited.ogf") ? 0 : 47;
+}
+
 constexpr u8 NotifyWidth = 2;
 
 namespace detail
@@ -53,6 +290,21 @@ void UIKeyForm::Draw()
 		return;
 	}
 	{
+		DrawMeshEdit();
+		if (auto* Asset = ATools->CurrentObject(); Asset && Asset->BoneCount())
+		{
+			static char Name[64] = "pose_01";
+			ImGui::SetNextItemWidth(160);
+			ImGui::InputText("##clip_name", Name, sizeof(Name));
+			ImGui::SameLine();
+			if (ImGui::Button("New pose clip") && Name[0])
+			{
+				if (!AddRestClip(*Asset, Name))
+				{
+					ELog.DlgMsg(mtError, "Choose a unique clip name.");
+				}
+			}
+		}
 		float a, b, c;
 		ATools->GetStatTime(a, b, c);
 
@@ -102,6 +354,10 @@ void UIKeyForm::Draw()
             m_Position = c;
         m_Position = std::clamp(m_Position, a, b);
 
+        if (m_currentEditMotion)
+        {
+            DrawBoneTrack(*m_currentEditMotion, m_Position, m_AutoChange, a, b);
+        }
         ImVec2 size(1.f, ImGui::GetTextLineHeight());
         if (ImGui::BeginTable("ActorMotionLanes", 3, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg))
         {

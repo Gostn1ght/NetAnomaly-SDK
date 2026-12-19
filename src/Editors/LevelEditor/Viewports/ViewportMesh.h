@@ -1,18 +1,26 @@
 #pragma once
 #include "IViewport.h"
 
-class CViewportMesh :
-    public IViewport
+class CViewportMesh final : public IViewport
 {
 public:
-    CViewportMesh();
-    virtual ~CViewportMesh();
+	CViewportMesh();
+	~CViewportMesh() override;
+	void Draw() override;
+	void Render() override;
 
-    virtual void Draw() override;
-    virtual void Render() override;
-    void OpenModel(const xr_path& File);
+	static void Open(const xr_string& File);
+	static void RequestPreview();
+	static void RequestLevel();
+	static bool Active();
+	static void Update();
+	static void Shutdown();
+	static void DrawWorkspace();
+	static void DrawControls();
+	static void CheckTransition();
 
 private:
-    UIRenderForm View;
-    CEditableObject* ViewMesh = nullptr;
+	CEditableObject* Mesh = nullptr;
+	bool Focus = false;
+	u32 RenderCount = 0;
 };

@@ -1777,10 +1777,7 @@ bool CContentView::DrawContext(const xr_path& Path)
 		{
 			if (ImGui::MenuItem("Открыть в библиотеке моделей"))
 			{
-				CViewportMesh* MeshView = new CViewportMesh;
-				MeshView->OpenModel(Path);
-
-				UI->Push(MeshView);
+				CViewportMesh::Open(Path.xstring());
 			}
 		}
 		else if (Path.extension().string() == ".ltx" || Path.extension().string() == ".script")

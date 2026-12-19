@@ -1,6 +1,8 @@
 // LevelEditor.cpp : Определяет точку входа для приложения.
 //
 #include "stdafx.h"
+#include "Viewports/ViewportMesh.h"
+#include "../Studio/Language.h"
 #include "../xrECore/Editor/SdkAssetOverlay.h"
 #include "../xrECore/Editor/SdkViewportQuality.h"
 #include "UI/SdkViewportQa.inl"
@@ -336,6 +338,14 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 			case SDL_EVENT_KEY_DOWN:
 				if (UI)
 				{
+					if (CViewportMesh::Active())
+					{
+						if (Event.key.scancode == SDL_SCANCODE_ESCAPE && !ImGui::GetIO().WantTextInput)
+						{
+							CViewportMesh::RequestLevel();
+						}
+						break;
+					}
 					UI->KeyDown(Event.key.scancode, UI->GetShiftState());
 					UI->ApplyShortCutInput(Event.key.scancode);
 
@@ -406,6 +416,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		SdkViewportQa::BeforeFrame();
 		MainForm->Frame();
 		SdkViewportQa::AfterFrame();
+		CViewportMesh::CheckTransition();
 
 		if (StartupFrames >= 0 && ++StartupFrames == 10)
 		{

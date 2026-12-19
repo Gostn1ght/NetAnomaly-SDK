@@ -1,4 +1,6 @@
 ﻿#include "stdafx.h"
+#include "Viewports/ViewportMesh.h"
+#include "../Studio/Language.h"
 #include "UITopBarForm.h"
 #include "../Editor/Utils/StaticDent.h"
 #include <shellapi.h>
@@ -72,7 +74,11 @@ void UITopBarForm::Draw()
 	if (ImGui::Begin("TOOLBAR", NULL, window_flags))
 	{
 		ImGui::PopStyleVar(); // WindowMinSize
-		if (ImGui::BeginTable("##ToolbarTable", 10, ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ContextMenuInBody | ImGuiTableFlags_Hideable))
+		if (CViewportMesh::Active())
+		{
+			CViewportMesh::DrawControls();
+		}
+		else if (ImGui::BeginTable("##ToolbarTable", 10, ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ContextMenuInBody | ImGuiTableFlags_Hideable))
 		{
 			ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed);
 			ImGui::TableSetupColumn("File");
@@ -88,6 +94,13 @@ void UITopBarForm::Draw()
 			auto yMaxSize = ImGui::GetContentRegionAvail().y;
 			if (ImGui::TableNextColumn())
 			{
+				ImGui::BeginDisabled(UI->IsPlayInEditor() || Scene->locked());
+				if (ImGui::Button(NetAnomaly::Label("Models", "\xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8"), ImVec2(0, ButtonSize)))
+				{
+					CViewportMesh::RequestPreview();
+				}
+				ImGui::EndDisabled();
+				ImGui::SameLine();
 				IMGUI_HINT_BUTTON("Undo", Icons["undo"], "Undo the last action", ImDrawFlags_RoundCornersLeft, ClickUndo);
 				IMGUI_HINT_BUTTON("Redo", Icons["redo"], "Repeat the last action", ImDrawFlags_RoundCornersRight, ClickRedo);
 
@@ -209,8 +222,8 @@ void UITopBarForm::Draw()
 			{
 				IMGUI_HINT_BUTTON("I_Preferences", Icons["prefs"], "Preferences", ImDrawFlags_RoundCornersAll, ClickPreferences);
 			}
-        }
-		ImGui::EndTable();
+			ImGui::EndTable();
+		}
 	}
 	ImGui::End();
 	ImGui::PopStyleColor(2);

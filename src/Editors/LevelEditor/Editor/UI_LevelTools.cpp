@@ -83,6 +83,10 @@ void CLevelTool::Reset()
 
 bool CLevelTool::MouseStart(TShiftState Shift)
 {
+	if (CViewportMesh::Active())
+	{
+		return false;
+	}
 	if (Scene->IsPlayInEditor())
 	{
 		return false;

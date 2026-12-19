@@ -1,4 +1,6 @@
 #include "stdafx.h"
+#include "Viewports/ViewportMesh.h"
+#include "../Studio/Language.h"
 #include "../xrECore/Editor/UILogForm.h"
 
 #include "../xrECore/Editor/EditorChooseEvents.h"
@@ -16,8 +18,14 @@ UIMainForm* MainForm = nullptr;
 
 static void ViewportFocusCallback()
 {
-	LUI->EndEState(esEditLibrary);
-	LUI->BeginEState(esEditScene);
+	if (LUI->GetEState() == esEditLibrary || LUI->GetEState() == esEditCustom)
+	{
+		LUI->EndEState();
+		if (!LUI->ContainEState(esEditScene))
+		{
+			LUI->BeginEState(esEditScene);
+		}
+	}
 }
 
 UIMainForm::UIMainForm()
@@ -117,6 +125,7 @@ UIMainForm::~UIMainForm()
 	UIObjectList::Close();
 	LPrefs->OpenLightAnim = UIEditLightAnim::IsOpen();
 
+	CViewportMesh::Shutdown();
 	ClearChooseEvents();
 	xr_delete(m_WorldProperties);
 	xr_delete(m_Properties);
@@ -235,12 +244,23 @@ void UIMainForm::DrawMenuItemI(const char* label, const char* icon, int command,
 void UIMainForm::Draw()
 {
 	bOpen = true;
+	CViewportMesh::Update();
+	const bool Preview = CViewportMesh::Active();
+	ImGui::BeginDisabled(Preview);
 	m_MainMenu->Draw();
+	ImGui::EndDisabled();
 	m_TopBar->Draw();
+	ImGui::BeginDisabled(Preview);
 	m_LeftBar->Draw();
-
-
-	m_Render->Draw();
+	ImGui::EndDisabled();
+	if (Preview)
+	{
+		CViewportMesh::DrawWorkspace();
+	}
+	else
+	{
+		m_Render->Draw();
+	}
 }
 
 bool UIMainForm::Frame()

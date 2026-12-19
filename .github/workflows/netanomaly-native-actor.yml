@@ -1,0 +1,36 @@
+name: Native Studio x64
+on:
+  push:
+    branches: ['sdk/000112-unified-studio-redesign']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build native workspace
+        shell: pwsh
+        run: |
+          cmake --preset Editors-x64-Windows -DIXRAY_PROFILER=OFF
+          if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          cmake --build build/x64/Editors-Windows --config RelWithDebInfo --target NetAnomalyStudio -- /m:2 /p:CL_MPCount=2
+      - name: Stage application without game data
+        shell: pwsh
+        run: |
+          $bin = 'build/x64/Editors-Windows/bin/RelWithDebInfo'
+          New-Item -ItemType Directory -Path runtime
+          Copy-Item "$bin/NetAnomaly Studio.exe","$bin/*.dll","$bin/*.ini",fs.ltx,fsfactory.ltx,LICENSE.md runtime
+          foreach ($name in 'Actor','Level','Shader','Terrain','Particles') {
+            if (!(Test-Path "runtime/Studio.$($name)Editor.dll")) {throw "Missing $name"}
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio-Windows-x64-${{ github.sha }}
+          retention-days: 2
+          path: runtime

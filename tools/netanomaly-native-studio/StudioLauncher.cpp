@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <commctrl.h>
+#include <commdlg.h>
 #include <dwmapi.h>
 #include <algorithm>
 #include <cstdlib>
@@ -71,8 +72,29 @@ void LoadProjects()
     });
 }
 
-void CreateProject()
+bool CheckProfile(const fs::path& Source)
 {
+	std::error_code Error;
+	for (const auto* Name : {L"fs.ltx", L"ActorEditorLevel.cform", L"gamedata/shaders.xr", L"gamedata/gamemtl.xr", L"gamedata/particles.xr", L"rawdata", L"gamedata/configs", L"gamedata/textures"})
+	{
+		const auto Item = Source / Name;
+		if (Item.has_extension() ? fs::is_regular_file(Item, Error) : fs::is_directory(Item, Error))
+		{
+			continue;
+		}
+		const auto Message = Tr(L"Не найден ресурс редактора. Выберите «Импорт профиля».\n", L"Missing editor resource. Choose Import profile.\n") + Item.wstring();
+		MessageBoxW(State.Window, Message.c_str(), L"NetAnomaly Studio", MB_ICONWARNING);
+		return false;
+	}
+	return true;
+}
+
+void CreateProject(fs::path Source)
+{
+	if (!CheckProfile(Source))
+	{
+		return;
+	}
     const auto Parent = State.Root / L"Projects";
     std::error_code Error;
     fs::create_directories(Parent, Error);
@@ -88,7 +110,7 @@ void CreateProject()
         {
             if (wcscmp(Folder,L"gamedata")==0 || wcscmp(Folder,L"rawdata")==0)
             {
-                fs::copy(State.Root / Folder, Path / Folder, fs::copy_options::recursive | fs::copy_options::skip_symlinks, Error);
+                fs::copy(Source / Folder, Path / Folder, fs::copy_options::recursive | fs::copy_options::skip_symlinks, Error);
             }
             else
             {
@@ -101,7 +123,7 @@ void CreateProject()
         }
         if (!Error)
         {
-            fs::copy_file(State.Root / L"ActorEditorLevel.cform", Path / L"ActorEditorLevel.cform", Error);
+            fs::copy_file(Source / L"ActorEditorLevel.cform", Path / L"ActorEditorLevel.cform", Error);
         }
         if (!Error && fs::copy_file(State.Root / L"fs.ltx", Path / L"fs.ltx", Error))
         {
@@ -227,7 +249,9 @@ void DrawView(HWND wnd)
         TextAt(dc,{17,598,226,630},English?Titles[State.Selection]:t.Title,State.Bold,Text);
         TextAt(dc,{248,598,1061,630},State.Present[State.Selection]?(English?Hints[State.Selection]:t.Hint):Tr(L"Этот модуль отсутствует в папке SDK.", L"Module missing in the SDK folder."),State.Normal,Quiet);
     }
-    TextAt(dc,{17,640,660,677},Tr(L"Ctrl+F  Поиск    ·    Стрелки  Выбор    ·    Enter  Открыть", L"Ctrl+F  Search    ·    Arrows  Select    ·    Enter  Open"),State.DetailFont,Quiet);
+	Fill(dc,{498,641,659,675},Panel);
+	TextAt(dc,{498,641,659,675},Tr(L"Импорт профиля", L"Import profile"),State.Normal,Accent,DT_CENTER);
+    TextAt(dc,{17,640,488,677},Tr(L"Ctrl+F  Поиск    ·    Стрелки  Выбор    ·    Enter  Открыть", L"Ctrl+F  Search    ·    Arrows  Select    ·    Enter  Open"),State.DetailFont,Quiet);
     SetMapMode(dc,MM_TEXT);BitBlt(target,0,0,cr.right,cr.bottom,dc,0,0,SRCCOPY);
     SelectObject(dc,old);DeleteObject(image);DeleteDC(dc);EndPaint(wnd,&ps);
 }
@@ -249,9 +273,33 @@ void Refresh()
     EnableWindow(State.Open,State.Selection<Tools.size()&&State.Present[State.Selection]);
     InvalidateRect(State.View,nullptr,FALSE);
 }
+void ImportProfile()
+{
+	wchar_t File[32768]{};
+	OPENFILENAMEW Dialog{};
+	Dialog.lStructSize = sizeof(Dialog);
+	Dialog.hwndOwner = State.Window;
+	Dialog.lpstrFile = File;
+	Dialog.nMaxFile = static_cast<DWORD>(std::size(File));
+	Dialog.lpstrFilter = L"SDK (fs.ltx)\0fs.ltx\0\0";
+	Dialog.lpstrTitle = Tr(L"Копировать ресурсы SDK в новый проект", L"Copy SDK resources into a new project");
+	Dialog.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST;
+	if (GetOpenFileNameW(&Dialog))
+	{
+		CreateProject(fs::path(File).parent_path());
+	}
+}
+
 void OpenSelection()
 {
     if(!HasModule(State.Selection))return;
+	if (!CheckProfile(State.Project))
+	{
+		return;
+	}
+	const auto Settings = State.Root / L"Studio.ini";
+	WritePrivateProfileStringW(L"Studio", L"Project", State.Project == State.Root ? L"" : State.Project.filename().c_str(), Settings.c_str());
+	WritePrivateProfileStringW(L"Studio", L"Tool", std::to_wstring(State.Selection).c_str(), Settings.c_str());
     State.Result=static_cast<int>(State.Selection);DestroyWindow(State.Window);
 }
 void FontSetup()
@@ -302,9 +350,14 @@ LRESULT CALLBACK ViewProc(HWND wnd,UINT msg,WPARAM key,LPARAM data)
             RedrawWindow(State.Window,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
             return 0;
         }
+		if (msg == WM_LBUTTONDOWN && p.x >= 498 && p.x < 659 && p.y >= 641 && p.y < 675)
+		{
+			ImportProfile();
+			return 0;
+		}
         if (msg == WM_LBUTTONDOWN && p.x >= 670 && p.x < 821 && p.y >= 641 && p.y < 675)
         {
-            CreateProject();
+            CreateProject(State.Project);
             return 0;
         }
         if (p.x >= 16 && p.x < 222 && p.y >= 406 && p.y < 542)
@@ -446,6 +499,17 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,wchar_t* args,int show)
     State.Project=State.Root;
     English = GetPrivateProfileIntW(L"Studio", L"English", 0, (State.Root/L"Studio.ini").c_str()) != 0;
     LoadProjects();
+	const auto Settings = State.Root / L"Studio.ini";
+	wchar_t Last[256]{};
+	GetPrivateProfileStringW(L"Studio", L"Project", L"", Last, 256, Settings.c_str());
+	for (const auto& Project : State.Recent)
+	{
+		if (Project.filename() == Last)
+		{
+			State.Project = Project;
+		}
+	}
+	State.Selection = GetPrivateProfileIntW(L"Studio", L"Tool", 0, Settings.c_str());
     WNDCLASSW cls{};cls.hInstance=instance;cls.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     cls.lpfnWndProc=MainProc;cls.lpszClassName=L"NetAnomaly.UnifiedProjectBrowser";
     if(!RegisterClassW(&cls))return 1;

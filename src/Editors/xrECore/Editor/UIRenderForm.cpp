@@ -16,6 +16,7 @@ namespace ImGui
 
 UIRenderForm::UIRenderForm()
 {
+	DragFunctor = nullptr;
 	m_mouse_down = false;
 	m_mouse_move = false;
 	m_shiftstate_down = false;
@@ -380,8 +381,23 @@ void UIRenderForm::HandleDragDrop(const ImVec2& canvas_pos)
 		draw_list->AddRect(p_min, p_max, IM_COL32(100, 180, 255, 255));
 	}
 
-	if (ViewportID != 0 || !ImGui::BeginDragDropTarget())
+	if (ViewportID != 0 || !DragFunctor || UI->IsPlayInEditor() || !ImGui::BeginDragDropTarget())
 		return;
+
+	if (const auto* Payload = ImGui::AcceptDragDropPayload("NA_OBJECT"))
+	{
+		if (Payload->DataSize > 1 && static_cast<const char*>(Payload->Data)[Payload->DataSize - 1] == 0)
+		{
+			const xr_string File = static_cast<const char*>(Payload->Data);
+			if (File.ends_with(".object"))
+			{
+				UI->CurrentView().m_Camera.MouseRayFromPoint(UI->m_ContextRStart, UI->m_ContextRDir, m_mouse_position);
+				DragFunctor(File, 2);
+			}
+		}
+		ImGui::EndDragDropTarget();
+		return;
+	}
 
 	auto ImData = ImGui::AcceptDragDropPayload("TEST");
 

@@ -115,9 +115,24 @@ void DragDrop(const xr_string& Path, int Type)
 		}
 		else if (OBJCLASS_SCENEOBJECT == Type)
 		{
-			FS.update_path(fn, "$objects$", fn);
-			xr_string NewPath = Path.substr(Path.find(fn) + xr_strlen(fn));
-			NewPath = NewPath.substr(0, NewPath.length() - 7);
+			FS.update_path(fn, "$objects$", "");
+			xr_string Root = fn;
+			xr_string File = Path;
+			xr_strlwr(Root);
+			xr_strlwr(File);
+			std::replace(File.begin(), File.end(), '/', '\\');
+			std::replace(Root.begin(), Root.end(), '/', '\\');
+			if (Root.empty() || !File.starts_with(Root) || File.size() <= Root.size() + 7 ||
+				!File.ends_with(".object") || File.find("..\\") != xr_string::npos)
+			{
+				ELog.Msg(mtError, "Drop requires an asset inside $objects$: %s", Path.c_str());
+				return;
+			}
+			xr_string NewPath = File.substr(Root.size(), File.size() - Root.size() - 7);
+			if (NewPath.size() >= sizeof(string256) - 16)
+			{
+				return;
+			}
 
 			string256 namebuffer;
 			Scene->GenObjectName(OBJCLASS_SCENEOBJECT, namebuffer, NewPath.data());

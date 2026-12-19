@@ -6,6 +6,7 @@
 #include "../xrECore/Editor/SdkAssetOverlay.h"
 #include "../xrECore/Editor/SdkViewportQuality.h"
 #include "UI/SdkViewportQa.inl"
+#include "UI/StudioDropQa.inl"
 
 #include "Engine/XrGameManager.h"
 #include "Engine/XRayEditor.h"
@@ -417,11 +418,13 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		MainForm->Frame();
 		SdkViewportQa::AfterFrame();
 		CViewportMesh::CheckTransition();
+		StudioDropQa::Tick();
 
 		if (StartupFrames >= 0 && ++StartupFrames == 10)
 		{
 			StartupFrames = -1;
 			RunStartupCommands();
+			StudioDropQa::Start();
 	if (strstr(Core.Params,"-qa_navigation111") && std::filesystem::is_regular_file("checks/lz111-viewport-test.flag"))
 	{
 		LUI->LoaderEvent.wait();

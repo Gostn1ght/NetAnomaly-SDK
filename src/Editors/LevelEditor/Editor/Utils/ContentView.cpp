@@ -1243,6 +1243,17 @@ void CContentView::AcceptDragDropAction(const CContentView::FileOptData& InitFil
 		return;
 	}
 
+	if (const auto* Object = ImGui::AcceptDragDropPayload("NA_OBJECT"))
+	{
+		if (Object->DataSize > 1 && static_cast<const char*>(Object->Data)[Object->DataSize - 1] == 0 &&
+			InitFileName.IsDir && InitFileName.File.xstring() != static_cast<const char*>(Object->Data))
+		{
+			CutAction();
+			PasteAction(InitFileName.File);
+		}
+		ImGui::EndDragDropTarget();
+		return;
+	}
 	auto ImData = ImGui::AcceptDragDropPayload("TEST");
 
 	if (ImData == nullptr)
@@ -1339,7 +1350,15 @@ bool CContentView::BeginDragDropAction(xr_path& FilePath, xr_string& FileName, c
 				GUIManager->DnDType = EDragDropType::Logic;
 			}
 
-			ImGui::SetDragDropPayload(PayloadName.c_str(), &Data, sizeof(DragDropData));
+			if (Extension == ".object" && (SelectedObjects.size() <= 1 || std::find(SelectedObjects.begin(), SelectedObjects.end(), FilePath) == SelectedObjects.end()))
+			{
+				GUIManager->DnDType = EDragDropType::Viewport;
+				ImGui::SetDragDropPayload("NA_OBJECT", Data.FileName.c_str(), Data.FileName.size() + 1);
+			}
+			else
+			{
+				ImGui::SetDragDropPayload(PayloadName.c_str(), &Data, sizeof(DragDropData));
+			}
 		}
 		else 
 		{
@@ -1509,6 +1528,11 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 			if (IsZaz && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
 				ImGui::SetTooltip("%s\nvehicles\\%s", ZazDisplayName, FileName.c_str());
 
+			if (FilePath.xfilename() == "burer.object" && strstr(Core.Params, "-studio-drop-check"))
+			{
+				extern void RecordDropSource(ImVec2);
+				RecordDropSource(ImGui::GetItemRectMin());
+			}
 			DrawItemHelper(FilePath, FileName, InitFileName, IconPtr, inSelectedList);
 
 			ImVec2 cursorPos = ImGui::GetItemRectMin();

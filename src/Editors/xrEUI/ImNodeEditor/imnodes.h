@@ -245,14 +245,14 @@ namespace IMNODES_NAMESPACE
 
     XREUI_API ImNodesContext* CreateContext();
     XREUI_API  void            DestroyContext(ImNodesContext* ctx = NULL); // NULL = destroy current context
-    ImNodesContext* GetCurrentContext();
-    void            SetCurrentContext(ImNodesContext* ctx);
+    XREUI_API ImNodesContext* GetCurrentContext();
+    XREUI_API void            SetCurrentContext(ImNodesContext* ctx);
 
     ImNodesEditorContext* EditorContextCreate();
     void                  EditorContextFree(ImNodesEditorContext*);
     void                  EditorContextSet(ImNodesEditorContext*);
     ImVec2                EditorContextGetPanning();
-    void                  EditorContextResetPanning(const ImVec2& pos);
+    XREUI_API void                  EditorContextResetPanning(const ImVec2& pos);
     void                  EditorContextMoveToNode(const int node_id);
 
     ImNodesIO& GetIO();
@@ -341,11 +341,11 @@ namespace IMNODES_NAMESPACE
 
     XREUI_API void SetNodeScreenSpacePos(int node_id, const ImVec2& screen_space_pos);
     void SetNodeEditorSpacePos(int node_id, const ImVec2& editor_space_pos);
-    void SetNodeGridSpacePos(int node_id, const ImVec2& grid_pos);
+    XREUI_API void SetNodeGridSpacePos(int node_id, const ImVec2& grid_pos);
 
     ImVec2 GetNodeScreenSpacePos(const int node_id);
     ImVec2 GetNodeEditorSpacePos(const int node_id);
-    ImVec2 GetNodeGridSpacePos(const int node_id);
+    XREUI_API ImVec2 GetNodeGridSpacePos(const int node_id);
 
     // If ImNodesStyleFlags_GridSnapping is enabled, snap the specified node's origin to the grid.
     void SnapNodeToGrid(int node_id);

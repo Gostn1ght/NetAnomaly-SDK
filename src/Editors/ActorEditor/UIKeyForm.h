@@ -1,4 +1,5 @@
 #pragma once
+class PreviewGraph;
 class UIKeyForm :public IEditorWnd
 {
 public:
@@ -9,6 +10,7 @@ public:
 	IC float Position() const { return m_Position; };
 
 private:
+	PreviewGraph* Graph = nullptr;
 	void SetMark(int id, int action);
 	void DrawNotify();
 	void DrawNotify(const NotifyTracksType::value_type& elem);

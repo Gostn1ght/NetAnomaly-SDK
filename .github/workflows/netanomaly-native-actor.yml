@@ -25,9 +25,37 @@ jobs:
         run: |
           $bin = 'build/x64/Editors-Windows/bin/RelWithDebInfo'
           New-Item -ItemType Directory -Path runtime
-          Copy-Item "$bin/NetAnomaly Studio.exe","$bin/*.dll","$bin/*.ini",fs.ltx,fsfactory.ltx,LICENSE.md runtime
+          Copy-Item "$bin/NetAnomaly Studio.exe","$bin/*.dll","$bin/*.ini",fs.ltx,fsfactory.ltx,LICENSE.md,README_STUDIO.md runtime
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object { [version]$_.Parent.Parent.Name } -Descending | Select-Object -First 1
+          if (!$crt) {throw "MSVC x64 runtime not found"}
+          Copy-Item "$($crt.FullName)/*.dll" runtime
+          $config = (Get-Content runtime/fs.ltx -Raw).Replace('_appdata_ixray_', '_appdata_studio_')
+          Set-Content runtime/fs.ltx -Value $config -Encoding utf8NoBOM -NoNewline
           foreach ($name in 'Actor','Level','Shader','Terrain','Particles') {
             if (!(Test-Path "runtime/Studio.$($name)Editor.dll")) {throw "Missing $name"}
+          }
+      - name: Verify the portable runtime in a Cyrillic directory
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "Проверка Студии $env:GITHUB_RUN_ID"
+          $archive = "$target.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path runtime).Path, $archive)
+          [IO.Compression.ZipFile]::ExtractToDirectory($archive, $target)
+          if (@(Get-ChildItem $target -Recurse -Filter *.exe).Count -ne 1) {throw "Unexpected EXE count"}
+          Get-ChildItem runtime -File | ForEach-Object {
+            if ((Get-FileHash $_.FullName).Hash -ne (Get-FileHash (Join-Path $target $_.Name)).Hash) {throw $_.Name}
+          }
+          $process = Start-Process -FilePath "$target/NetAnomaly Studio.exe" -WorkingDirectory $target -PassThru
+          try {
+            if (!$process.WaitForInputIdle(30000)) {throw "Hub startup timeout"}
+            $process.Refresh()
+            if ($process.MainWindowTitle -ne 'NetAnomaly Studio') {throw "Missing project browser"}
+            if (!$process.CloseMainWindow() -or !$process.WaitForExit(15000) -or $process.ExitCode -ne 0) {throw "Hub shutdown failed"}
+          } finally {
+            if (!$process.HasExited) {$process.Kill()}
+            $process.Dispose()
           }
       - uses: actions/upload-artifact@v4
         with:

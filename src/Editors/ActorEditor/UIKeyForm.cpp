@@ -242,6 +242,8 @@ CSMotion* AddRestClip(CEditableObject& Object, const char* Name)
 }
 }
 
+#include "PreviewGraph.inl"
+
 int RunAssetCheck()
 {
 	auto* Object = ATools->CurrentObject();
@@ -284,7 +286,12 @@ int RunAssetCheck()
 	{
 		return 46;
 	}
-	Object->SetActiveSMotion(Clip);
+	PreviewGraph Test;
+	if (!Test.Check(*Object))
+	{
+		return 48;
+	}
+	Msg("* Studio graph check disconnected, save, reload, trigger: %s", ATools->GetCurrentMotion()->Name());
 	return ATools->ExportOGF("import\\edited.ogf") ? 0 : 47;
 }
 
@@ -310,6 +317,7 @@ UIKeyForm::UIKeyForm():m_AutoChange(true), m_TimeFactor(1), m_Position(0), m_cur
 
 UIKeyForm::~UIKeyForm()
 {
+	xr_delete(Graph);
 }
 
 void UIKeyForm::Draw()
@@ -335,6 +343,23 @@ void UIKeyForm::Draw()
 		return;
 	}
 	{
+		if (!Graph)
+		{
+			Graph = new PreviewGraph();
+			Graph->Visible = strstr(GetCommandLineA(), "-studio-graph-view") != nullptr;
+			Graph->Load(Graph->Visible ? "import/edited.nagraph" : "preview.nagraph");
+		}
+		if (auto* Asset = ATools->CurrentObject(); Asset && Asset->BoneCount())
+		{
+			ImGui::Checkbox(NetAnomaly::Label("Preview graph", "\xd0\x93\xd1\x80\xd0\xb0\xd1\x84\x20\xd0\xbf\xd1\x80\xd0\xb5\xd0\xb2\xd1\x8c\xd1\x8e"), &Graph->Visible);
+			if (Graph->Visible)
+			{
+				Graph->Draw(*Asset, m_AutoChange);
+				ImGui::End();
+				return;
+			}
+			ImGui::SameLine();
+		}
 		DrawMeshEdit();
 		if (auto* Asset = ATools->CurrentObject(); Asset && Asset->BoneCount())
 		{

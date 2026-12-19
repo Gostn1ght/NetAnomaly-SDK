@@ -146,11 +146,14 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	splash::Close();
 
 	int CheckResult = 0;
+	bool AwaitPlayback = false;
 	if (strstr(pCmdLine, "-studio-asset-check") && GetFileAttributesA("import\\isolated.flag") != INVALID_FILE_ATTRIBUTES &&
+		GetFileAttributesA("import\\edited.nagraph") == INVALID_FILE_ATTRIBUTES &&
 		GetFileAttributesA("import\\edited.object") == INVALID_FILE_ATTRIBUTES && GetFileAttributesA("import\\edited.ogf") == INVALID_FILE_ATTRIBUTES)
 	{
 		extern int RunAssetCheck();
 		CheckResult = RunAssetCheck();
+		AwaitPlayback = CheckResult == 0;
 		Msg("* Studio asset check result %d", CheckResult);
 		xrLogger::FlushLog();
 	}
@@ -245,6 +248,17 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				break;
 		}
 		MainForm->Frame();
+		if (AwaitPlayback)
+		{
+			float Start, End, Time;
+			ATools->GetStatTime(Start, End, Time);
+			if (End > Start && Time > Start + 0.1f && Time <= End)
+			{
+				Msg("* Studio graph playback advanced to %.3f seconds", Time - Start);
+				xrLogger::FlushLog();
+				AwaitPlayback = false;
+			}
+		}
 		if (StartupFrames < 8 && ++StartupFrames == 8 && ATools->CurrentObject())
 		{
 			ATools->ZoomObject(false);
@@ -255,5 +269,5 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	xr_delete(MainForm);
 
 	Core._destroy();
-	return CheckResult;
+	return AwaitPlayback ? 49 : CheckResult;
 }

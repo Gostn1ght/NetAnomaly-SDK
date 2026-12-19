@@ -157,6 +157,17 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		Msg("* Studio asset check result %d", CheckResult);
 		xrLogger::FlushLog();
 	}
+	if (strstr(pCmdLine, "-studio-omf-check") && !strstr(pCmdLine, "-studio-asset-check") &&
+		GetFileAttributesA("import\\isolated.flag") != INVALID_FILE_ATTRIBUTES &&
+		GetFileAttributesA("import\\motions.object") == INVALID_FILE_ATTRIBUTES &&
+		GetFileAttributesA("import\\feet.csv") == INVALID_FILE_ATTRIBUTES)
+	{
+		extern int RunOmfCheck();
+		CheckResult = RunOmfCheck();
+		AwaitPlayback = CheckResult == 0;
+		Msg("* [OMF] result %d", CheckResult);
+		xrLogger::FlushLog();
+	}
 	int StartupFrames = 0;
 	bool NeedExit = false;
 

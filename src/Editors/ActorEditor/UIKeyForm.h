@@ -1,5 +1,6 @@
 #pragma once
 class PreviewGraph;
+class OmfClips;
 class UIKeyForm :public IEditorWnd
 {
 public:
@@ -11,6 +12,7 @@ public:
 
 private:
 	PreviewGraph* Graph = nullptr;
+	OmfClips* Archive = nullptr;
 	void SetMark(int id, int action);
 	void DrawNotify();
 	void DrawNotify(const NotifyTracksType::value_type& elem);

@@ -243,6 +243,7 @@ CSMotion* AddRestClip(CEditableObject& Object, const char* Name)
 }
 
 #include "PreviewGraph.inl"
+#include "OmfClips.inl"
 
 int RunAssetCheck()
 {
@@ -318,6 +319,7 @@ UIKeyForm::UIKeyForm():m_AutoChange(true), m_TimeFactor(1), m_Position(0), m_cur
 UIKeyForm::~UIKeyForm()
 {
 	xr_delete(Graph);
+	xr_delete(Archive);
 }
 
 void UIKeyForm::Draw()
@@ -373,6 +375,33 @@ void UIKeyForm::Draw()
 				{
 					ELog.DlgMsg(mtError, "Choose a unique clip name.");
 				}
+			}
+			if (!Archive)
+			{
+				Archive = new OmfClips();
+			}
+			Archive->Draw(*Asset);
+			if (Asset->SMotionCount())
+			{
+				ImGui::SameLine();
+				ImGui::SetNextItemWidth(200);
+				if (ImGui::BeginCombo("##activeClip", m_currentEditMotion ? m_currentEditMotion->Name() : "..."))
+				{
+					for (auto* Motion : Asset->SMotions())
+					{
+						if (ImGui::Selectable(Motion->Name(), Motion == m_currentEditMotion))
+						{
+							ATools->SetCurrentMotion(Motion->Name(), 0);
+							m_AutoChange = true;
+						}
+					}
+					ImGui::EndCombo();
+				}
+			}
+			if (m_currentEditMotion != ATools->GetCurrentMotion())
+			{
+				ImGui::End();
+				return;
 			}
 		}
 		float a, b, c;

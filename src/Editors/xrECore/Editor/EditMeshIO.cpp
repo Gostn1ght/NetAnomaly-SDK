@@ -187,8 +187,9 @@ bool CEditableMesh::LoadMesh(IReader& F){
         std::sort		(face_lst.begin(),face_lst.end());
     }
 
-    if(F.find_chunk(EMESH_CHUNK_VMAPS_2))
+    if (const u32 MapSize = F.find_chunk(EMESH_CHUNK_VMAPS_2))
 	{
+		const u64 MapEnd = u64(F.tell()) + MapSize;
 		m_VMaps.resize	(F.r_u32());
 		for (VMapIt vm_it=m_VMaps.begin(); vm_it!=m_VMaps.end(); vm_it++)
         {
@@ -197,7 +198,18 @@ bool CEditableMesh::LoadMesh(IReader& F){
 			(*vm_it)->dim 	= F.r_u8();
 			(*vm_it)->polymap=F.r_u8();
 			(*vm_it)->type	= F.r_u8();
-			(*vm_it)->resize(F.r_u32());
+			const u32 Count = F.r_u32();
+			const u64 Stride = sizeof(float) * (*vm_it)->dim + sizeof(int) * (1 + (*vm_it)->polymap);
+			if (!(*vm_it)->dim || u64(F.tell()) + Count * Stride > MapEnd)
+			{
+				Msg("! Invalid vertex map in mesh, export the object again");
+				return false;
+			}
+			(*vm_it)->resize(Count);
+			if (!Count)
+			{
+				continue;
+			}
 			F.r			((*vm_it)->getVMdata(), (*vm_it)->VMdatasize());
 			F.r			((*vm_it)->getVIdata(), (*vm_it)->VIdatasize());
 			if ((*vm_it)->polymap)

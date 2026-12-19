@@ -729,7 +729,10 @@ bool CTerrainData::ExportObject(const char* path, const char* object_name, const
 	st_VMap* uv = new st_VMap("Texture", vmtUV, false);
 	for (u32 z = 0; z < n; ++z)
 		for (u32 x = 0; x < n; ++x)
+		{
 			uv->appendUV(float(x) / float(n - 1), 1.f - float(z) / float(n - 1));
+			uv->appendVI(z * n + x);
+		}
 	mesh->m_VMaps.push_back(uv);
 
 	mesh->m_VMRefs.resize(vertices.size());

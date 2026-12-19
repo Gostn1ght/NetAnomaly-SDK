@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 #include "UITopBarForm.h"
 #include "IconsFontAwesome6.h"
 
@@ -44,19 +45,19 @@ void UITopBarForm::Draw()
                 ImGui::SetTooltip("%s", tooltip);
             ImGui::SameLine(0, 4.f);
         };
-        button(ICON_FA_FILE "##new", "New asset", &UITopBarForm::ClickNew);
-        button(ICON_FA_FILE_IMPORT "  Open", "Open a native actor asset", &UITopBarForm::ClickOpen);
-        button(ICON_FA_FLOPPY_DISK "  Save", "Save this asset", &UITopBarForm::ClickSave);
+        button(ICON_FA_FILE "##new", NetAnomaly::Label("New asset", "\xd0\x9d\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c"), &UITopBarForm::ClickNew);
+        button(NetAnomaly::Label(ICON_FA_FILE_IMPORT "  Open", ICON_FA_FILE_IMPORT "  \xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c"), NetAnomaly::Label("Open a native actor asset", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c"), &UITopBarForm::ClickOpen);
+        button(NetAnomaly::Label(ICON_FA_FLOPPY_DISK "  Save", ICON_FA_FLOPPY_DISK "  \xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c"), NetAnomaly::Label("Save this asset", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c"), &UITopBarForm::ClickSave);
         if (ImGui::Button(ICON_FA_FILE_IMPORT "##import", ImVec2(0, ButtonSize)))
             ExecCommand(COMMAND_IMPORT);
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Import a model");
+            ImGui::SetTooltip(NetAnomaly::Label("Import a model", "\xd0\x98\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8"));
         ImGui::SameLine(0, 16.f);
-        button(ICON_FA_ROTATE_LEFT "##undo", "Undo", &UITopBarForm::ClickUndo);
-        button(ICON_FA_ROTATE_RIGHT "##redo", "Redo", &UITopBarForm::ClickRedo);
-        button(ICON_FA_FOLDER_OPEN "##gamedata", "Open gamedata folder", &UITopBarForm::ClickOpenGameData);
-        button(ICON_FA_GEAR "##preferences", "Editor preferences", &UITopBarForm::ClickPreferences);
-        if (XRay::ImGui::ToolbarButton("ActorPhysics", "Simulate", &m_Simulate, {0.f, ButtonSize}, ImDrawFlags_RoundCornersAll))
+        button(ICON_FA_ROTATE_LEFT "##undo", NetAnomaly::Label("Undo", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c"), &UITopBarForm::ClickUndo);
+        button(ICON_FA_ROTATE_RIGHT "##redo", NetAnomaly::Label("Redo", "\xd0\x9f\xd0\xbe\xd0\xb2\xd1\x82\xd0\xbe\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c"), &UITopBarForm::ClickRedo);
+        button(ICON_FA_FOLDER_OPEN "##gamedata", NetAnomaly::Label("Open gamedata folder", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c\x20\xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd1\x83\x20\x67\x61\x6d\x65\x64\x61\x74\x61"), &UITopBarForm::ClickOpenGameData);
+        button(ICON_FA_GEAR "##preferences", NetAnomaly::Label("Editor preferences", "\xd0\x9d\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb8\x20\xd1\x80\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80\xd0\xb0"), &UITopBarForm::ClickPreferences);
+        if (XRay::ImGui::ToolbarButton("ActorPhysics", NetAnomaly::Label("Simulate", "\xd0\xa1\xd0\xb8\xd0\xbc\xd1\x83\xd0\xbb\xd1\x8f\xd1\x86\xd0\xb8\xd1\x8f"), &m_Simulate, {0.f, ButtonSize}, ImDrawFlags_RoundCornersAll))
         {
             if (ATools->IsPhysics())
                 ATools->PhysicsSimulate();

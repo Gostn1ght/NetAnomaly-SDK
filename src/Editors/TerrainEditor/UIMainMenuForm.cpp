@@ -37,7 +37,7 @@ void UIMainMenuForm::Draw()
 		if (ImGui::BeginMenu(NetAnomaly::Label("View", "\xd0\x92\xd0\xb8\xd0\xb4")))
 		{
 			bool wire = EDevice->dwFillMode == D3DFILL_WIREFRAME;
-			if (ImGui::MenuItem("Wireframe", "", &wire))
+			if (ImGui::MenuItem(NetAnomaly::Label("Wireframe", "\xd0\x9a\xd0\xb0\xd1\x80\xd0\xba\xd0\xb0\xd1\x81"), "", &wire))
 			{
 				EDevice->dwFillMode = wire ? D3DFILL_WIREFRAME : D3DFILL_SOLID;
 				UI->RedrawScene();
@@ -54,7 +54,7 @@ void UIMainMenuForm::Draw()
 				TTools->ZoomObject(false);
 
 			bool log = AllowLogCommands();
-			if (ImGui::MenuItem("Log", "", &log))
+			if (ImGui::MenuItem(NetAnomaly::Label("Log", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"), "", &log))
 				ExecCommand(COMMAND_LOG_COMMANDS);
 			ImGui::EndMenu();
 		}

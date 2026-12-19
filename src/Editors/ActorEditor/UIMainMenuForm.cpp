@@ -108,10 +108,10 @@ void UIMainMenuForm::Draw()
 			DrawMenuItemI("Import...", ICON_FA_FILE_IMPORT, COMMAND_IMPORT);
 			ImGui::Separator();
 
-			DrawMenuItem("Optimize Motions", COMMAND_OPTIMIZE_MOTIONS);
+			DrawMenuItem(NetAnomaly::Label("Optimize Motions", "\xd0\x9e\xd0\xbf\xd1\x82\xd0\xb8\xd0\xbc\xd0\xb8\xd0\xb7\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c\x20\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd0\xb8"), COMMAND_OPTIMIZE_MOTIONS);
 			ImGui::Separator();
 
-			DrawMenuItem("Batch Convert...", COMMAND_BATCH_CONVERT);
+			DrawMenuItem(NetAnomaly::Label("Batch Convert...", "\xd0\x9f\xd0\xb0\xd0\xba\xd0\xb5\xd1\x82\xd0\xbd\xd0\xb0\xd1\x8f\x20\xd0\xba\xd0\xbe\xd0\xbd\xd0\xb2\xd0\xb5\xd1\x80\xd1\x82\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f\xe2\x80\xa6"), COMMAND_BATCH_CONVERT);
 			ImGui::Separator();
 
 			if (ImGui::BeginMenuI("Export", ICON_FA_FILE_EXPORT))
@@ -130,11 +130,11 @@ void UIMainMenuForm::Draw()
 		};
 
 		if (ImGui::BeginMenu(NetAnomaly::Label("Preview Object", "\xd0\x9f\xd1\x80\xd0\xb5\xd0\xb4\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80"))) {
-			DrawMenuItem("Custom...", COMMAND_SELECT_PREVIEW_OBJ, false);
-			DrawMenuItem("Clear", COMMAND_SELECT_PREVIEW_OBJ, true);
+			DrawMenuItem(NetAnomaly::Label("Custom...", "\xd0\x92\xd1\x8b\xd0\xb1\xd1\x80\xd0\xb0\xd1\x82\xd1\x8c\xe2\x80\xa6"), COMMAND_SELECT_PREVIEW_OBJ, false);
+			DrawMenuItem(NetAnomaly::Label("Clear", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), COMMAND_SELECT_PREVIEW_OBJ, true);
 			ImGui::Separator();
 
-			DrawMenuItem("Preferences", COMMAND_PREVIEW_OBJ_PREF);
+			DrawMenuItem(NetAnomaly::Label("Preferences", "\xd0\x9d\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb8"), COMMAND_PREVIEW_OBJ_PREF);
 			ImGui::EndMenu();
 		};
 
@@ -164,7 +164,7 @@ void UIMainMenuForm::Draw()
 			DrawMenuItemI("Light Anim Editor", ICON_FA_LIGHTBULB, COMMAND_LIGHTANIM_EDITOR);
 
 			auto& PPE = CMainPPE::Instance();
-			if (ImGui::MenuItem("Post Process Editor", nullptr))
+			if (ImGui::MenuItem(NetAnomaly::Label("Post Process Editor", "\xd0\x9f\xd0\xbe\xd1\x81\xd1\x82\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xba\xd0\xb0"), nullptr))
 			{
 				PPE.OpenState() = true;
 			}
@@ -211,12 +211,12 @@ void UIMainMenuForm::Draw()
 						EDevice->dwFillMode = D3DFILL_POINT;
 						UI->RedrawScene();
 					}
-					if (ImGui::MenuItem("Wireframe", "", &selected[1]))
+					if (ImGui::MenuItem(NetAnomaly::Label("Wireframe", "\xd0\x9a\xd0\xb0\xd1\x80\xd0\xba\xd0\xb0\xd1\x81"), "", &selected[1]))
 					{
 						EDevice->dwFillMode = D3DFILL_WIREFRAME;
 						UI->RedrawScene();
 					}
-					if (ImGui::MenuItem("Solid", "", &selected[2]))
+					if (ImGui::MenuItem(NetAnomaly::Label("Solid", "\xd0\xa1\xd0\xbf\xd0\xbb\xd0\xbe\xd1\x88\xd0\xbd\xd0\xbe\xd0\xb9"), "", &selected[2]))
 					{
 						EDevice->dwFillMode = D3DFILL_SOLID;
 						UI->RedrawScene();
@@ -225,7 +225,7 @@ void UIMainMenuForm::Draw()
 				}
 				{
 					bool selected = psDeviceFlags.test(rsEdgedFaces);
-					if (ImGui::MenuItem("Edged Faces", "", &selected))
+					if (ImGui::MenuItem(NetAnomaly::Label("Edged Faces", "\xd0\x9f\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd1\x8c\x20\xd1\x80\xd1\x91\xd0\xb1\xd1\x80\xd0\xb0"), "", &selected))
 					{
 						psDeviceFlags.set(rsEdgedFaces, selected);
 						UI->RedrawScene();
@@ -315,7 +315,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsStatistic);
-				if (ImGui::MenuItem("Stats", "", &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("Stats", "\xd0\xa1\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd0\xba\xd0\xb0"), "", &selected))
 				{
 					psDeviceFlags.set(rsStatistic, selected);
 					UI->RedrawScene();
@@ -327,12 +327,12 @@ void UIMainMenuForm::Draw()
 
 		if (ImGui::BeginMenu(NetAnomaly::Label("Window", "\xd0\x9e\xd0\xba\xd0\xbd\xd0\xbe"))) {
 		{
-			if (ImGui::MenuItem("Reset Actor Workspace"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Reset Actor Workspace", "\xd0\xa1\xd0\xb1\xd1\x80\xd0\xbe\xd1\x81\xd0\xb8\xd1\x82\xd1\x8c\x20\xd1\x80\xd0\xb0\xd1\x81\xd0\xbf\xd0\xbe\xd0\xbb\xd0\xbe\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5\x20\xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xb9")))
 				MainForm->RequestWorkspaceReset();
 			ImGui::Separator();
 			bool selected = AllowLogCommands();
 
-			if (ImGui::MenuItem("Log", "", &selected))
+			if (ImGui::MenuItem(NetAnomaly::Label("Log", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"), "", &selected))
 			{
 				ExecCommand(COMMAND_LOG_COMMANDS);
 			}

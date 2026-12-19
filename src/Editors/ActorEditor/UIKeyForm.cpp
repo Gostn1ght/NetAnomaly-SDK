@@ -110,6 +110,50 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 			return;
 		}
 	}
+	// Map the three rotation envelopes onto the same frame scale.
+	const float Width = std::max(32.f, ImGui::GetContentRegionAvail().x);
+	const float Height = ImGui::GetFrameHeight();
+	const auto Origin = ImGui::GetCursorScreenPos();
+	ImGui::InvisibleButton("##rotationKeys", ImVec2(Width, Height));
+	auto* Draw = ImGui::GetWindowDrawList();
+	Draw->AddRectFilled(Origin, ImVec2(Origin.x + Width, Origin.y + Height), ImGui::GetColorU32(ImGuiCol_FrameBg));
+	const auto Pixel = [&](float Time)
+	{
+		return Origin.x + 6.f + (Width - 12.f) * (Time - Start) / (End - Start);
+	};
+	const float Mouse = ImGui::GetIO().MousePos.x;
+	float Snap = 6.f;
+	float Target = Start + std::round((Mouse - Origin.x - 6.f) / (Width - 12.f) * (End - Start) * Clip.FPS()) / Clip.FPS();
+	for (int Axis = 0; Axis < 3; ++Axis)
+	{
+		for (const auto* Key : Track.envs[ctRotationH + Axis]->keys)
+		{
+			if (Key->time < Start || Key->time > End)
+			{
+				continue;
+			}
+			const float X = Pixel(Key->time);
+			const float Y = Origin.y + Height * 0.5f;
+			if (std::abs(Mouse - X) < Snap)
+			{
+				Snap = std::abs(Mouse - X);
+				Target = Key->time;
+			}
+			Draw->AddQuadFilled(ImVec2(X, Y - 5), ImVec2(X + 5, Y), ImVec2(X, Y + 5), ImVec2(X - 5, Y), IM_COL32(241, 186, 98, 255));
+		}
+	}
+	Target = std::clamp(Target, Start, End);
+	if (ImGui::IsItemActive())
+	{
+		Follow = false;
+		Position = Target;
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("%s  %d", Track.name.c_str(), int(std::round((Target - Start) * Clip.FPS())));
+	}
+	const float Cursor = Pixel(Position);
+	Draw->AddLine(ImVec2(Cursor, Origin.y), ImVec2(Cursor, Origin.y + Height), ImGui::GetColorU32(ImGuiCol_Text), 2.f);
 	static CSMotion* Previous = nullptr;
 	static int LastBone = -1;
 	static float LastTime = -1.f;
@@ -324,7 +368,7 @@ void UIKeyForm::Draw()
             ATools->PlayMotion();
         }
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Play motion");
+            ImGui::SetTooltip(NetAnomaly::Label("Play motion", "\xd0\x92\xd0\xbe\xd1\x81\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb8\xd0\xb7\xd0\xb2\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8"));
         ImGui::SameLine();
         if (ImGui::Button(ICON_FA_PAUSE "##preview_pause"))
             ATools->PauseMotion();

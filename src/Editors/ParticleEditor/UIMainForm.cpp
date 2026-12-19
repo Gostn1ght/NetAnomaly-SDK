@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/VisualWorkspace.h"
 
 #include "../xrECore/Editor/EditorChooseEvents.h"
 UIMainForm* MainForm = nullptr;
@@ -36,6 +37,7 @@ UIMainForm::~UIMainForm()
 
 void UIMainForm::Draw()
 {
+    NetAnomaly::VisualWorkspace::Prepare("RightBar");
     m_MainMenu->Draw();
     m_TopBar->Draw();
     m_RightBar->Draw();

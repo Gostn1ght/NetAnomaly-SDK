@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/VisualWorkspace.h"
 #include "../Studio/Language.h"
 #include "../../Layers/xrRender/dxRenderDeviceRender.h"
 #include "../xrEUI/xrUITheme.h"
@@ -278,6 +279,10 @@ void UIMainMenuForm::Draw()
 			{
 				bool selected = AllowLogCommands();
 
+				if (ImGui::MenuItem(NetAnomaly::Label("Reset layout", "\xd0\xa1\xd0\xb1\xd1\x80\xd0\xbe\xd1\x81\xd0\xb8\xd1\x82\xd1\x8c\x20\xd1\x80\xd0\xb0\xd1\x81\xd0\xbf\xd0\xbe\xd0\xbb\xd0\xbe\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5\x20\xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xb9")))
+				{
+					NetAnomaly::VisualWorkspace::ResetRequested = true;
+				}
 				if (ImGui::MenuItem(NetAnomaly::Label("Log", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"), "", &selected))
 				{
 					ExecCommand(COMMAND_LOG_COMMANDS);

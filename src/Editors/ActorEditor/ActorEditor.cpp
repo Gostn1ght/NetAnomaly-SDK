@@ -145,6 +145,16 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	splash::SetProgressStatus(100, "Finalizing");
 	splash::Close();
 
+	int CheckResult = 0;
+	if (strstr(pCmdLine, "-studio-asset-check") && GetFileAttributesA("import\\isolated.flag") != INVALID_FILE_ATTRIBUTES &&
+		GetFileAttributesA("import\\edited.object") == INVALID_FILE_ATTRIBUTES && GetFileAttributesA("import\\edited.ogf") == INVALID_FILE_ATTRIBUTES)
+	{
+		extern int RunAssetCheck();
+		CheckResult = RunAssetCheck();
+		Msg("* Studio asset check result %d", CheckResult);
+		xrLogger::FlushLog();
+	}
+	int StartupFrames = 0;
 	bool NeedExit = false;
 
 	while (!NeedExit && !UI->NeedQuit())
@@ -235,10 +245,15 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				break;
 		}
 		MainForm->Frame();
+		if (StartupFrames < 8 && ++StartupFrames == 8 && ATools->CurrentObject())
+		{
+			ATools->ZoomObject(false);
+			UI->RedrawScene();
+		}
 	}
 	s.join();
 	xr_delete(MainForm);
 
 	Core._destroy();
-	return 0;
+	return CheckResult;
 }

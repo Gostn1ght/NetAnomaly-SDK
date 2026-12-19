@@ -363,6 +363,6 @@ void UILeftBarForm::DrawExport()
 	if (ImGui::Button("Export"))
 		TTools->Export();
 	ImGui::SameLine();
-	if (ImGui::Button("Open in Level Editor"))
-		TTools->OpenInLevelEditor();
+	if (ImGui::Button("Save to Level Library"))
+		TTools->ExportToLevelLibrary();
 }

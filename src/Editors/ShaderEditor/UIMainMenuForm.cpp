@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 #include "../xrEUI/xrUITheme.h"
 #include "../xrECore/Editor/imgui_EditorEx.h"
 
@@ -75,14 +76,14 @@ void UIMainMenuForm::Draw()
 	if (IXBeginMainMenuBar())
 	{
 		ImVec2 cp;
-		if (ImGui::BeginMenu("File")) {
-			DrawMenuItemI("Save", ICON_FA_FLOPPY_DISK, COMMAND_SAVE);
+		if (ImGui::BeginMenu(NetAnomaly::Label("File", "\xd0\xa4\xd0\xb0\xd0\xb9\xd0\xbb"))) {
+			DrawMenuItemI(NetAnomaly::Label("Save", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c"), ICON_FA_FLOPPY_DISK, COMMAND_SAVE);
 			DrawMenuItemI("Reload", ICON_FA_ARROWS_ROTATE, COMMAND_LOAD);
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Editors")) {
-			if (ImGui::BeginMenu("Images"))
+		if (ImGui::BeginMenu(NetAnomaly::Label("Editors", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80\xd1\x8b"))) {
+			if (ImGui::BeginMenu(NetAnomaly::Label("Images", "\xd0\xa2\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b")))
 			{
 				DrawMenuItemI("Image Editor", ICON_FA_IMAGE, COMMAND_IMAGE_EDITOR);
 				ImGui::Separator();
@@ -94,7 +95,7 @@ void UIMainMenuForm::Draw()
 				DrawMenuItemI("Minimap Editor", ICON_FA_MAP, COMMAND_MINIMAP_EDITOR);
 				ImGui::EndMenu();
 			}
-			if (ImGui::BeginMenu("Sounds"))
+			if (ImGui::BeginMenu(NetAnomaly::Label("Sounds", "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba\xd0\xb8")))
 			{
 				DrawMenuItemI("Sound Editor", ICON_FA_MUSIC, COMMAND_SOUND_EDITOR);
 				ImGui::Separator();
@@ -107,10 +108,10 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Options")) {
-			if (ImGui::BeginMenu("Render"))
+		if (ImGui::BeginMenu(NetAnomaly::Label("Options", "\xd0\x9d\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb8"))) {
+			if (ImGui::BeginMenu(NetAnomaly::Label("Render", "\xd0\xa0\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb5\xd1\x80")))
 			{
-				if (ImGui::BeginMenu("Quality"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Quality", "\xd0\x9a\xd0\xb0\xd1\x87\xd0\xb5\xd1\x81\xd1\x82\xd0\xb2\xd0\xbe")))
 				{
 					static bool selected[4] = { false,false,true,false };
 					if (ImGui::MenuItem("25%", "", &selected[0]))
@@ -139,7 +140,7 @@ void UIMainMenuForm::Draw()
 					}
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("Fill Mode"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Fill Mode", "\xd0\x97\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					bool selected[3] = { EDevice->dwFillMode == D3DFILL_POINT,EDevice->dwFillMode == D3DFILL_WIREFRAME,EDevice->dwFillMode == D3DFILL_SOLID };
 					if (ImGui::MenuItem("Point", "", &selected[0]))
@@ -264,7 +265,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Windows")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Windows", "\xd0\x9e\xd0\xba\xd0\xbd\xd0\xb0"))) {
 			{
 				bool selected = AllowLogCommands();
 

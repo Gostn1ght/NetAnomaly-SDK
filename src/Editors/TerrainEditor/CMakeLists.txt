@@ -13,7 +13,7 @@ source_group("src" FILES ${ETE_SOURCE_ALL_FILES})
 list(APPEND ETE_SRC_FILES ${ETE_SOURCE_ALL_FILES})
 
 # TerrainEditor project
-add_executable(TerrainEditor WIN32 ${ETE_SRC_FILES})
+studio_editor(TerrainEditor ${ETE_SRC_FILES})
 target_include_directories(TerrainEditor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(TerrainEditor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../xrCore/")
 target_precompile_headers(TerrainEditor PRIVATE "stdafx.h")

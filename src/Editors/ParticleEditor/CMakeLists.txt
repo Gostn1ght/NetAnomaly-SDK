@@ -22,7 +22,7 @@ list(APPEND EPE_SRC_FILES ${EPE_SOURCE_ALL_FILES})
 list(FILTER EPE_SRC_FILES EXCLUDE REGEX "cl_raypick.cpp$")
 
 # ParticlesEditor project
-add_executable(ParticlesEditor WIN32 ${EPE_SRC_FILES})
+studio_editor(ParticlesEditor ${EPE_SRC_FILES})
 target_include_directories(ParticlesEditor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(ParticlesEditor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../xrCore/")
 target_precompile_headers(ParticlesEditor PRIVATE "stdafx.h")

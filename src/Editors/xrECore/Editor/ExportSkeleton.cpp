@@ -1506,6 +1506,7 @@ bool CExportSkeleton::ExportMotionDefs(IWriter& F)
 			F.w_u16((u16)m_Source->BoneCount());
 			for (int i = 0; i < m_Source->BoneCount(); i++)
 			{
+				F.w_stringZ(m_Source->BoneNameByID(i).c_str());
 				F.w_u32(i);
 			}
 		}

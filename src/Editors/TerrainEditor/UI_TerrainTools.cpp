@@ -333,31 +333,12 @@ bool CTerrainTool::Export()
 	return true;
 }
 
-bool CTerrainTool::OpenInLevelEditor()
+bool CTerrainTool::ExportToLevelLibrary()
 {
-	if (!SaveProject() || !Export())
-		return false;
-
-	string_path exe;
-	GetModuleFileNameA(nullptr, exe, sizeof(exe));
-	if (char* slash = strrchr(exe, '\\'))
-		slash[1] = 0;
-
-	xr_string folder = exe;
-	xr_string cmd = "\"" + folder + "LevelEditor.exe\" -nosound -scene " + Data.Name + ".level -add_object " + ObjectRef();
-
-	STARTUPINFOA si = {};
-	si.cb = sizeof(si);
-	PROCESS_INFORMATION pi = {};
-	if (!CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &si, &pi))
-	{
-		ELog.DlgMsg(mtError, "Can't start Level Editor: %s", cmd.c_str());
-		return false;
-	}
-
-	CloseHandle(pi.hThread);
-	CloseHandle(pi.hProcess);
-	return true;
+    if (!SaveProject() || !Export())
+        return false;
+    ELog.DlgMsg(mtInformation, "Saved to the object library: %s. In Level Editor, use Objects > Reload.", ObjectRef().c_str());
+    return true;
 }
 
 //------------------------------------------------------------------------------

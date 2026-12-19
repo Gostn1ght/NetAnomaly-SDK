@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "xrUITheme.h"
+#include "NetAnomalyVisualTheme.h"
 #include "imgui_user.h"
 #include "../xrEUI/ModernUI.h"
 
@@ -33,7 +34,7 @@ void CUIThemeManager::Draw()
 		ImVec4* colors = ImGui::GetStyle().Colors;
 		ImVec2 button_size = ImVec2(100.0f, 20.0f);
 
-		if (ImGui::Button("Dark Blue"))
+		if (ImGui::Button("Studio Dark"))
 		{
 			InitDefault(0);
 		}
@@ -286,7 +287,17 @@ void CUIThemeManager::InitDefault(int InThemeID)
 	//colors[ImGuiCol_SeparatorActive]		= GetEditorColor(EEditorColors::Accent);
 
 
-	//style.ChildBorderSize = 0.0f;
+	// Keep selected docks and the viewport border legible on dark surfaces.
+    colors[ImGuiCol_TabSelectedOverline] = GetEditorColor(EEditorColors::Accent);
+    colors[ImGuiCol_DockingPreview] = GetEditorColor(EEditorColors::Accent);
+    colors[ImGuiCol_DockingPreview].w = 0.35f;
+    colors[ImGuiCol_SeparatorActive] = GetEditorColor(EEditorColors::Accent);
+    colors[ImGuiCol_SeparatorHovered] = GetEditorColor(EEditorColors::Accent);
+    style.TabBarOverlineSize = 2.0f;
+    style.WindowRounding = 0.0f;
+    style.PopupRounding = 2.0f;
+
+    //style.ChildBorderSize = 0.0f;
 	//style.PopupBorderSize = 0.0f;
 	style.TabBorderSize = 0.0f;
 	//style.WindowBorderSize					= 1.0f;
@@ -312,6 +323,11 @@ void CUIThemeManager::InitDefault(int InThemeID)
 	style.WindowMenuButtonPosition			= ImGuiDir_Right;
 
 	style.CellPadding						= { GetEditorSize(ButtonTextPaddingY), GetEditorSize(TableTextPaddingY) };
+
+if (ThemeID == 0)
+	{
+		NetAnomaly::Studio::ApplyVisualTheme(style, ScreenDPI);
+	}
 
 	log_color_default = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
 	log_color_error = ImVec4(1.00f, 0.00f, 0.00f, 1.00f);

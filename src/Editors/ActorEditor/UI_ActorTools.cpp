@@ -346,7 +346,7 @@ bool CActorTools::Load(const char* obj_name)
 
 		UpdateProperties();
 
-		xr_string Name = "IX-Ray Actor Editor [";
+		xr_string Name = "NetAnomaly Actor Editor [";
 		Name += obj_name;
 		Name += "]";
 
@@ -420,7 +420,7 @@ void CActorTools::Clear()
 	m_Flags.set(flUpdateGeometry | flUpdateMotionDefs | flUpdateMotionKeys | flReadOnlyMode, false);
 	m_EditMode = emObject;
 
-	SDL_SetWindowTitle(g_AppInfo.Window, "IX-Ray Actor Editor");
+	SDL_SetWindowTitle(g_AppInfo.Window, "NetAnomaly Actor Editor");
 	UI->RedrawScene();
 }
 
@@ -784,7 +784,30 @@ bool CActorTools::Import(const char* initial, const char* obj_name)
 bool CActorTools::ExportOGF(const char* name)
 {
 	VERIFY(m_bReady);
-	if (m_pEditObject && m_pEditObject->ExportOGF(name, 4)) return true;
+	if (m_pEditObject)
+	{
+		// The skeleton exporter prioritizes external OMF references over edited keys.
+		struct MotionSource
+		{
+			CEditableObject& Object;
+			xr_vector<shared_str> References;
+			explicit MotionSource(CEditableObject& Source) : Object(Source)
+			{
+				if (Object.SMotionCount())
+				{
+					References.swap(Object.m_SMotionRefs);
+				}
+			}
+			~MotionSource()
+			{
+				if (!References.empty())
+				{
+					References.swap(Object.m_SMotionRefs);
+				}
+			}
+		} Source(*m_pEditObject);
+		return m_pEditObject->ExportOGF(name, 4);
+	}
 	return false;
 }
 

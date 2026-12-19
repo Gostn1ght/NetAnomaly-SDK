@@ -111,6 +111,13 @@ ESceneSpawnTool::ESceneSpawnTool():ESceneCustomOTool(OBJCLASS_SPAWNPOINT)
     	const char* val;
     	if (sect.line_exist	("$spawn",&val))
         {
+            // Abstract config sections may inherit a spawn label but have no factory class.
+            const char* ClassName = nullptr;
+            if (!sect.line_exist("class", &ClassName) || !ClassName || !*ClassName)
+            {
+                Msg("! Spawn palette: skipping section [%s] without a class", sect.Name.c_str());
+                continue;
+            }
             shared_str& sect_name = sect.Name;
         	CLASS_ID cls_id	= pSettings->r_clsid(sect_name,"class");
         	shared_str v	= pSettings->r_string_wb(sect_name,"$spawn");

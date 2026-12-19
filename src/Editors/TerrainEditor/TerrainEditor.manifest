@@ -3,10 +3,10 @@
 <assemblyIdentity 
     version="1.0.0.0" 
     processorArchitecture="*" 
-    name="IXRay.TerrainEditor"
+    name="NetAnomaly.TerrainEditor"
     type="win32" 
 /> 
-<description>Part of IX-Ray Engine SDK</description> 
+<description>Part of NetAnomaly Engine SDK</description>
 <dependency> 
     <dependentAssembly> 
         <assemblyIdentity 

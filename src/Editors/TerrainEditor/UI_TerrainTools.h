@@ -140,7 +140,7 @@ public:
 	bool LoadProject(const char* name);
 	void ListProjects(xr_vector<xr_string>& names) const;
 	bool Export();
-	bool OpenInLevelEditor();
+	bool ExportToLevelLibrary();
 
 	void Undo();
 	void Redo();

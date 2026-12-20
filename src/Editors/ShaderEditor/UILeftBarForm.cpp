@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/VisualWorkspace.h"
 
 UILeftBarForm::UILeftBarForm()
 {
@@ -10,7 +11,7 @@ UILeftBarForm::~UILeftBarForm()
 
 void UILeftBarForm::Draw()
 {
-	if (ImGui::Begin("LeftBar", 0))
+	if (ImGui::Begin(NetAnomaly::VisualWorkspace::LibraryTitle(), 0))
 	{
 		if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_TabListPopupButton | ImGuiTabBarFlags_FittingPolicyScroll))
 		{
@@ -24,14 +25,14 @@ void UILeftBarForm::Draw()
 						STools->OnChangeEditor(tool.second);
 					}
 
-					if (ImGui::Button("Create"))
+					if (ImGui::Button(NetAnomaly::Label("Create", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c")))
 					{
 						tool.second->OnCreateItem("new_item");
 						tool.second->Modified();
 					}
 					ImGui::SameLine();
 
-					if (ImGui::Button("Clone"))
+					if (ImGui::Button(NetAnomaly::Label("Clone", "\xd0\x9a\xd0\xbe\xd0\xbf\xd0\xb8\xd1\x8f")))
 					{
 						if (tool.second->m_CurrentItem != nullptr)
 						{
@@ -43,7 +44,7 @@ void UILeftBarForm::Draw()
 					}
 					ImGui::SameLine();
 
-					if (ImGui::Button("Remove"))
+					if (ImGui::Button(NetAnomaly::Label("Remove", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c")))
 					{
 						tool.second->RemoveCurrent();
 					}
@@ -80,7 +81,7 @@ void UILeftBarForm::Draw()
 	}
 	ImGui::End();
 
-	if (ImGui::Begin("Item Properties"))
+	if (ImGui::Begin(NetAnomaly::VisualWorkspace::InspectorTitle()))
 	{
 		STools->m_ItemProps->Draw();
 	}

@@ -112,18 +112,44 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 	}
 	// Map the three rotation envelopes onto the same frame scale.
 	const float Width = std::max(32.f, ImGui::GetContentRegionAvail().x);
-	const float Height = ImGui::GetFrameHeight();
+	const float Row = ImGui::GetTextLineHeight() + 5.f;
+	const float Height = Row * 4.f;
 	const auto Origin = ImGui::GetCursorScreenPos();
+	const float Left = Origin.x + std::min(Width * 0.23f, Row * 6.f);
+	const float Span = std::max(1.f, Width - (Left - Origin.x) - 10.f);
+	const float Frames = (End - Start) * Clip.FPS();
+	if (!(Frames > 0.f) || !std::isfinite(Frames))
+	{
+		return;
+	}
 	ImGui::InvisibleButton("##rotationKeys", ImVec2(Width, Height));
 	auto* Draw = ImGui::GetWindowDrawList();
-	Draw->AddRectFilled(Origin, ImVec2(Origin.x + Width, Origin.y + Height), ImGui::GetColorU32(ImGuiCol_FrameBg));
+	Draw->AddRectFilled(Origin, ImVec2(Origin.x + Width, Origin.y + Height), IM_COL32(31, 31, 32, 255));
 	const auto Pixel = [&](float Time)
 	{
-		return Origin.x + 6.f + (Width - 12.f) * (Time - Start) / (End - Start);
+		return Left + Span * (Time - Start) / (End - Start);
 	};
+	const ImU32 Channels[] = { IM_COL32(237, 126, 109, 255), IM_COL32(145, 200, 136, 255), IM_COL32(117, 174, 230, 255) };
+	const char* Labels[] = { "H", "P", "B" };
+	Draw->AddText(ImVec2(Origin.x + 8.f, Origin.y + 2.f), IM_COL32(185, 185, 186, 255), "H / P / B");
+	for (int Axis = 0; Axis < 3; ++Axis)
+	{
+		const float Y = Origin.y + Row * (Axis + 1);
+		Draw->AddRectFilled(ImVec2(Origin.x, Y), ImVec2(Origin.x + Width, Y + Row - 1.f), IM_COL32(45, 45, 46, 255));
+		Draw->AddText(ImVec2(Origin.x + 8.f, Y + 2.f), Channels[Axis], Labels[Axis]);
+	}
+	const float Step = std::max(1.f, std::ceil(Frames * Row * 2.5f / Span));
+	for (int Tick = 0; Tick <= int(Frames / Step); ++Tick)
+	{
+		const float X = Left + Span * (Tick * Step / Frames);
+		Draw->AddLine(ImVec2(X, Origin.y + Row), ImVec2(X, Origin.y + Height), IM_COL32(70, 70, 72, 255));
+		char Number[24];
+		xr_sprintf(Number, "%.0f", Tick * Step);
+		Draw->AddText(ImVec2(X - ImGui::CalcTextSize(Number).x * 0.5f, Origin.y + 2.f), IM_COL32(192, 192, 194, 255), Number);
+	}
 	const float Mouse = ImGui::GetIO().MousePos.x;
 	float Snap = 6.f;
-	float Target = Start + std::round((Mouse - Origin.x - 6.f) / (Width - 12.f) * (End - Start) * Clip.FPS()) / Clip.FPS();
+	float Target = Start + std::round((Mouse - Left) / Span * Frames) / Clip.FPS();
 	for (int Axis = 0; Axis < 3; ++Axis)
 	{
 		for (const auto* Key : Track.envs[ctRotationH + Axis]->keys)
@@ -133,13 +159,13 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 				continue;
 			}
 			const float X = Pixel(Key->time);
-			const float Y = Origin.y + Height * 0.5f;
+			const float Y = Origin.y + Row * (Axis + 1.5f);
 			if (std::abs(Mouse - X) < Snap)
 			{
 				Snap = std::abs(Mouse - X);
 				Target = Key->time;
 			}
-			Draw->AddQuadFilled(ImVec2(X, Y - 5), ImVec2(X + 5, Y), ImVec2(X, Y + 5), ImVec2(X - 5, Y), IM_COL32(241, 186, 98, 255));
+			Draw->AddQuadFilled(ImVec2(X, Y - 5), ImVec2(X + 5, Y), ImVec2(X, Y + 5), ImVec2(X - 5, Y), Channels[Axis]);
 		}
 	}
 	Target = std::clamp(Target, Start, End);
@@ -153,7 +179,7 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 		ImGui::SetTooltip("%s  %d", Track.name.c_str(), int(std::round((Target - Start) * Clip.FPS())));
 	}
 	const float Cursor = Pixel(Position);
-	Draw->AddLine(ImVec2(Cursor, Origin.y), ImVec2(Cursor, Origin.y + Height), ImGui::GetColorU32(ImGuiCol_Text), 2.f);
+	Draw->AddLine(ImVec2(Cursor, Origin.y), ImVec2(Cursor, Origin.y + Height), IM_COL32(255, 193, 96, 255), 2.f);
 	static CSMotion* Previous = nullptr;
 	static int LastBone = -1;
 	static float LastTime = -1.f;
@@ -385,7 +411,7 @@ void UIKeyForm::Draw()
 			{
 				ImGui::SameLine();
 				ImGui::SetNextItemWidth(200);
-				if (ImGui::BeginCombo("##activeClip", m_currentEditMotion ? m_currentEditMotion->Name() : "..."))
+				if (ImGui::BeginCombo("##activeClip", m_currentEditMotion ? m_currentEditMotion->Name() : NetAnomaly::Label("Select clip", "\xd0\x92\xd1\x8b\xd0\xb1\xd1\x80\xd0\xb0\xd1\x82\xd1\x8c\x20\xd0\xba\xd0\xbb\xd0\xb8\xd0\xbf")))
 				{
 					for (auto* Motion : Asset->SMotions())
 					{

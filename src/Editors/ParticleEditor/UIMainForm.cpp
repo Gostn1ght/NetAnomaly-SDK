@@ -44,7 +44,7 @@ UIMainForm::~UIMainForm()
 
 void UIMainForm::Draw()
 {
-    NetAnomaly::VisualWorkspace::Prepare("RightBar");
+    NetAnomaly::VisualWorkspace::Prepare();
     m_MainMenu->Draw();
     m_TopBar->Draw();
     m_RightBar->Draw();

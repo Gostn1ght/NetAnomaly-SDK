@@ -39,7 +39,7 @@ UIMainForm::~UIMainForm()
 
 void UIMainForm::Draw()
 {
-    NetAnomaly::VisualWorkspace::Prepare("Item Properties");
+    NetAnomaly::VisualWorkspace::Prepare();
     m_MainMenu->Draw();
     m_TopBar->Draw();
     m_LeftBar->Draw();

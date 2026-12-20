@@ -486,9 +486,9 @@ void UIKeyForm::Draw()
         ImVec2 size(1.f, ImGui::GetTextLineHeight());
         if (ImGui::BeginTable("ActorMotionLanes", 3, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg))
         {
-            ImGui::TableSetupColumn("Track", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 6.f);
-            ImGui::TableSetupColumn("Range", ImGuiTableColumnFlags_WidthStretch);
-            ImGui::TableSetupColumn("Edit", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 7.5f);
+            ImGui::TableSetupColumn(NetAnomaly::Label("Track", "\xd0\x94\xd0\xbe\xd1\x80\xd0\xbe\xd0\xb6\xd0\xba\xd0\xb0"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 6.f);
+            ImGui::TableSetupColumn(NetAnomaly::Label("Range", "\xd0\x94\xd0\xb8\xd0\xb0\xd0\xbf\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xbd"), ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableSetupColumn(NetAnomaly::Label("Edit", "\xd0\x9f\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0"), ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 7.5f);
 
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
@@ -544,11 +544,11 @@ void UIKeyForm::Draw()
                 ImGui::Dummy(ImVec2(width, height));
                 ImGui::TableNextColumn();
                 ImGui::BeginDisabled(!m_currentEditMotion || size_t(id) >= m_currentEditMotion->marks.size());
-                if (ImGui::SmallButton("In")) SetMark(id, 1);
+                if (ImGui::SmallButton(NetAnomaly::Label("In", "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4"))) SetMark(id, 1);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Out")) SetMark(id, 2);
+                if (ImGui::SmallButton(NetAnomaly::Label("Out", "\xd0\x92\xd1\x8b\xd1\x85\xd0\xbe\xd0\xb4"))) SetMark(id, 2);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Del")) SetMark(id, 3);
+                if (ImGui::SmallButton(NetAnomaly::Label("Del", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb."))) SetMark(id, 3);
                 ImGui::EndDisabled();
                 ImGui::PopID();
             }
@@ -558,7 +558,7 @@ void UIKeyForm::Draw()
         if (ImGui::CollapsingHeader(NetAnomaly::Label("Playback options", "\xd0\x92\xd0\xbe\xd1\x81\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb8\xd0\xb7\xd0\xb2\xd0\xb5\xd0\xb4\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5")))
         {
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.f);
-            ImGui::SliderFloat("Preview LOD", &ATools->m_RenderObject.m_fLOD, 0.f, 1.f);
+            ImGui::SliderFloat(NetAnomaly::Label("Preview LOD", "\xd0\x94\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb7\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f"), &ATools->m_RenderObject.m_fLOD, 0.f, 1.f);
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.f);
             if (ImGui::SliderFloat(NetAnomaly::Label("Time scale", "\xd0\xa1\xd0\xba\xd0\xbe\xd1\x80\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), &m_TimeFactor, 0.05f, 1.f))
                 EDevice->time_factor(m_TimeFactor);
@@ -571,7 +571,7 @@ void UIKeyForm::Draw()
 
 		if (m_currentEditMotion){
 		
-			bool NotifiesOpened = ImGui::TreeNode("Notifies");
+			bool NotifiesOpened = ImGui::TreeNode(NetAnomaly::Label("Notifies", "\xd0\xa1\xd0\xbe\xd0\xb1\xd1\x8b\xd1\x82\xd0\xb8\xd1\x8f"));
 			ImGui::SameLine(146);
 			DrawNotify();
 			ImGui::PlotHistogram("##animnotify", m_TempForPlotHistogram.data(), m_TempForPlotHistogram.size(), 0, NULL, 0.0f, 1.0f, size);
@@ -585,7 +585,7 @@ void UIKeyForm::Draw()
 
 			if (NotifiesOpened) {
 
-				if (ImGui::Button("Add")) {
+				if (ImGui::Button(NetAnomaly::Label("Add", "\xd0\x94\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c"))) {
 					ImGui::OpenPopup("add_notify_bone");
 				}
 
@@ -614,12 +614,12 @@ void UIKeyForm::Draw()
 					DrawNotify(Track);
 					ImGui::PlotHistogram("##animnotifytrack", m_TempForPlotHistogram.data(), m_TempForPlotHistogram.size(), 0, NULL, 0.0f, 1.0f, size);
 					if (NotifyBoneOpened) {
-						if (ImGui::Button("Add")) {
+						if (ImGui::Button(NetAnomaly::Label("Add", "\xd0\x94\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c"))) {
 							Track.second.push_back({});
 							m_currentNotify = nullptr;
 						}
 						ImGui::SameLine(146);
-						if (ImGui::Button("Remove Bone")) {
+						if (ImGui::Button(NetAnomaly::Label("Remove Bone", "\xd0\xa3\xd0\xb1\xd1\x80\xd0\xb0\xd1\x82\xd1\x8c \xd0\xba\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"))) {
 							ToRemove = Track.first;
 							m_currentNotify = nullptr;
 						}
@@ -627,7 +627,7 @@ void UIKeyForm::Draw()
 							ImGui::PushID(id++);
 							ImGui::Text(std::to_string(i).c_str());
 							ImGui::SameLine(116);
-							if (ImGui::Button("Del")) {
+							if (ImGui::Button(NetAnomaly::Label("Del", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb."))) {
 								ToRemove = Track.first;
 								ToRemove2 = i;
 								m_currentNotify = nullptr;
@@ -695,7 +695,7 @@ void UIKeyForm::Draw()
 								m_currentNotify = nullptr;
 							}
 							ImGui::SameLine();
-							if (ImGui::Button("Current keyframe")) {
+							if (ImGui::Button(NetAnomaly::Label("Current keyframe", "\xd0\xa2\xd0\xb5\xd0\xba\xd1\x83\xd1\x89\xd0\xb8\xd0\xb9 \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87"))) {
 								const float clipTime = detail::RoundToTwoDecimals(std::clamp(m_Position - a, 0.f, b - a));
                                 const float tolerance = (b - a) * NotifyWidth / std::max(ItemSize.x, 1.f);
                                 auto& data = Track.second[i].Notifies;

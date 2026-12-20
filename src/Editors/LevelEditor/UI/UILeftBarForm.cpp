@@ -1,30 +1,36 @@
 ﻿#include "stdafx.h"
+#include "../../Studio/Language.h"
 #include "IconsFontAwesome6.h"
 #include "../Editor/Utils/ContentView.h"
 #include <imgui_internal.h>
 #include "../xrECore/Editor/UILogForm.h"
 #include <algorithm>
+#include <array>
 #pragma execution_character_set("utf-8")
 
 namespace
 {
-    constexpr char SceneWindow[] = "Сцена###lzSceneTools";
+    const char* SceneWindow() { return NetAnomaly::Label("Scene###lzSceneTools", "\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0###lzSceneTools"); }
     using Pane = UILeftBarForm::Pane;
     struct PaneLabel { Pane Value; const char* Title; const char* Tab; };
-    constexpr PaneLabel Panes[] = {
-        { Pane::Classes, "Классы", "Классы###classes" },
-        { Pane::Actions, "Действия", "Действия###actions" },
-        { Pane::Items, "Список ассетов класса", "Список###items" },
-        { Pane::Snap, "Привязка", "Привязка###snap" },
-        { Pane::Properties, "Свойства объекта", "Свойства###prop" },
-        { Pane::World, "Свойства мира", "Мир###world" },
-        { Pane::Placed, "Объекты на карте", "На карте###placed" },
-        { Pane::Log, "Журнал", "Журнал###log" },
-    };
+    auto ScenePanes()
+    {
+        return std::array<PaneLabel, 8>{{
+        { Pane::Classes, NetAnomaly::Label("Classes", "\xd0\x9a\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd1\x8b"), NetAnomaly::Label("Classes###classes", "\xd0\x9a\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd1\x8b###classes") },
+        { Pane::Actions, NetAnomaly::Label("Actions", "\xd0\x94\xd0\xb5\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb8\xd1\x8f"), NetAnomaly::Label("Actions###actions", "\xd0\x94\xd0\xb5\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb8\xd1\x8f###actions") },
+        { Pane::Items, NetAnomaly::Label("Class assets", "\xd0\xa1\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba \xd0\xb0\xd1\x81\xd1\x81\xd0\xb5\xd1\x82\xd0\xbe\xd0\xb2 \xd0\xba\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd0\xb0"), NetAnomaly::Label("List###items", "\xd0\xa1\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba###items") },
+        { Pane::Snap, NetAnomaly::Label("Snap", "\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd1\x8f\xd0\xb7\xd0\xba\xd0\xb0"), NetAnomaly::Label("Snap###snap", "\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd1\x8f\xd0\xb7\xd0\xba\xd0\xb0###snap") },
+        { Pane::Properties, NetAnomaly::Label("Object properties", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0 \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd0\xb0"), NetAnomaly::Label("Details###prop", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0###prop") },
+        { Pane::World, NetAnomaly::Label("World properties", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0 \xd0\xbc\xd0\xb8\xd1\x80\xd0\xb0"), NetAnomaly::Label("World###world", "\xd0\x9c\xd0\xb8\xd1\x80###world") },
+        { Pane::Placed, NetAnomaly::Label("Placed objects", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b \xd0\xbd\xd0\xb0 \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd0\xb5"), NetAnomaly::Label("Placed###placed", "\xd0\x9d\xd0\xb0 \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd0\xb5###placed") },
+        { Pane::Log, NetAnomaly::Label("Log", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"), NetAnomaly::Label("Log###log", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb###log") },
+    }};
+    }
+
 
     Pane FirstEnabled(int mask)
     {
-        for (const PaneLabel& entry : Panes)
+        for (const PaneLabel& entry : ScenePanes())
             if (mask & UILeftBarForm::PaneBit(entry.Value))
                 return entry.Value;
         return Pane::None;
@@ -37,7 +43,7 @@ namespace
         // The Project workspace creates the bottom split first. Only split
         // the central view above it, including when migrating an old layout.
         // Leave deliberately moved/docked versions of the new pane alone.
-        if (ImGui::FindWindowSettingsByID(ImHashStr(SceneWindow)))
+        if (ImGui::FindWindowSettingsByID(ImHashStr(SceneWindow())))
         {
             initialized = true;
             return true;
@@ -68,7 +74,7 @@ namespace
         if (!tools)
             return false;
 
-        ImGui::DockBuilderDockWindow(SceneWindow, tools);
+        ImGui::DockBuilderDockWindow(SceneWindow(), tools);
         ImGui::DockBuilderFinish(root);
         ImGui::SetNextWindowDockID(tools, ImGuiCond_Always);
 
@@ -102,10 +108,27 @@ namespace
             UI->RedrawScene();
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("%s", visible ? "Скрыть объекты этого класса" : "Показать объекты этого класса");
+            ImGui::SetTooltip("%s", visible ? NetAnomaly::Label("Hide this class", "\xd0\xa1\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b \xd1\x8d\xd1\x82\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xba\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd0\xb0") : NetAnomaly::Label("Show this class", "\xd0\x9f\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd1\x8c \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b \xd1\x8d\xd1\x82\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xba\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd0\xb0"));
 
         ImGui::SameLine();
         const bool active = LTools->GetTarget() == row.Class;
+        const char* Icon = ICON_FA_CIRCLE;
+        switch (row.Class)
+        {
+        case OBJCLASS_SCENEOBJECT: Icon = ICON_FA_CUBE; break;
+        case OBJCLASS_TERRAIN: Icon = ICON_FA_MOUNTAIN; break;
+        case OBJCLASS_DO: Icon = ICON_FA_SEEDLING; break;
+        case OBJCLASS_LIGHT: Icon = ICON_FA_LIGHTBULB; break;
+        case OBJCLASS_SPAWNPOINT: Icon = ICON_FA_LOCATION_DOT; break;
+        case OBJCLASS_WAY: Icon = ICON_FA_ROUTE; break;
+        case OBJCLASS_GROUP: Icon = ICON_FA_LAYER_GROUP; break;
+        case OBJCLASS_SOUND_SRC:
+        case OBJCLASS_SOUND_ENV: Icon = ICON_FA_VOLUME_HIGH; break;
+        case OBJCLASS_PS: Icon = ICON_FA_FIRE; break;
+        default: break;
+        }
+        ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_SliderGrab), "%s", Icon);
+        ImGui::SameLine();
         if (ImGui::Selectable(row.Label, active))
             ExecCommand(COMMAND_CHANGE_TARGET, active ? OBJCLASS_DUMMY : row.Class);
 
@@ -116,38 +139,38 @@ namespace
     void DrawClasses()
     {
         const ToolRow main[] = {
-            { OBJCLASS_SCENEOBJECT, "Объекты" },
-            { OBJCLASS_TERRAIN, "Террейн" },
-            { OBJCLASS_DO, "Трава и детали" },
-            { OBJCLASS_LIGHT, "Свет" },
-            { OBJCLASS_SPAWNPOINT, "Спавны" },
-            { OBJCLASS_WAY, "Маршруты" },
-            { OBJCLASS_GROUP, "Группы" },
+            { OBJCLASS_SCENEOBJECT, NetAnomaly::Label("Objects", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b") },
+            { OBJCLASS_TERRAIN, NetAnomaly::Label("Terrain", "\xd0\xa2\xd0\xb5\xd1\x80\xd1\x80\xd0\xb5\xd0\xb9\xd0\xbd") },
+            { OBJCLASS_DO, NetAnomaly::Label("Grass and details", "\xd0\xa2\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb0 \xd0\xb8 \xd0\xb4\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbb\xd0\xb8") },
+            { OBJCLASS_LIGHT, NetAnomaly::Label("Lights", "\xd0\xa1\xd0\xb2\xd0\xb5\xd1\x82") },
+            { OBJCLASS_SPAWNPOINT, NetAnomaly::Label("Spawns", "\xd0\xa1\xd0\xbf\xd0\xb0\xd0\xb2\xd0\xbd\xd1\x8b") },
+            { OBJCLASS_WAY, NetAnomaly::Label("Paths", "\xd0\x9c\xd0\xb0\xd1\x80\xd1\x88\xd1\x80\xd1\x83\xd1\x82\xd1\x8b") },
+            { OBJCLASS_GROUP, NetAnomaly::Label("Groups", "\xd0\x93\xd1\x80\xd1\x83\xd0\xbf\xd0\xbf\xd1\x8b") },
         };
         for (const auto& row : main)
             DrawClass(row);
 
-        if (ImGui::CollapsingHeader("Звук и эффекты"))
+        if (ImGui::CollapsingHeader(NetAnomaly::Label("Sound and effects", "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba \xd0\xb8 \xd1\x8d\xd1\x84\xd1\x84\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b")))
         {
             const ToolRow rows[] = {
-                { OBJCLASS_SOUND_SRC, "Источники звука" },
-                { OBJCLASS_SOUND_ENV, "Звуковое окружение" },
-                { OBJCLASS_PS, "Частицы" },
-                { OBJCLASS_GLOW, "Свечение" },
-                { OBJCLASS_FOG_VOL, "Туман" },
-                { OBJCLASS_PUDDLES, "Лужи" },
+                { OBJCLASS_SOUND_SRC, NetAnomaly::Label("Sound sources", "\xd0\x98\xd1\x81\xd1\x82\xd0\xbe\xd1\x87\xd0\xbd\xd0\xb8\xd0\xba\xd0\xb8 \xd0\xb7\xd0\xb2\xd1\x83\xd0\xba\xd0\xb0") },
+                { OBJCLASS_SOUND_ENV, NetAnomaly::Label("Sound environment", "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb5 \xd0\xbe\xd0\xba\xd1\x80\xd1\x83\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5") },
+                { OBJCLASS_PS, NetAnomaly::Label("Particles", "\xd0\xa7\xd0\xb0\xd1\x81\xd1\x82\xd0\xb8\xd1\x86\xd1\x8b") },
+                { OBJCLASS_GLOW, NetAnomaly::Label("Glows", "\xd0\xa1\xd0\xb2\xd0\xb5\xd1\x87\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5") },
+                { OBJCLASS_FOG_VOL, NetAnomaly::Label("Fog", "\xd0\xa2\xd1\x83\xd0\xbc\xd0\xb0\xd0\xbd") },
+                { OBJCLASS_PUDDLES, NetAnomaly::Label("Puddles", "\xd0\x9b\xd1\x83\xd0\xb6\xd0\xb8") },
             };
             for (const auto& row : rows)
                 DrawClass(row);
         }
-        if (ImGui::CollapsingHeader("Сборка и навигация"))
+        if (ImGui::CollapsingHeader(NetAnomaly::Label("Build and navigation", "\xd0\xa1\xd0\xb1\xd0\xbe\xd1\x80\xd0\xba\xd0\xb0 \xd0\xb8 \xd0\xbd\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xb3\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f")))
         {
             const ToolRow rows[] = {
-                { OBJCLASS_SHAPE, "Формы" },
-                { OBJCLASS_AIMAP, "Навигация ИИ" },
-                { OBJCLASS_SECTOR, "Секторы" },
-                { OBJCLASS_PORTAL, "Порталы" },
-                { OBJCLASS_WM, "Декали" },
+                { OBJCLASS_SHAPE, NetAnomaly::Label("Shapes", "\xd0\xa4\xd0\xbe\xd1\x80\xd0\xbc\xd1\x8b") },
+                { OBJCLASS_AIMAP, NetAnomaly::Label("AI navigation", "\xd0\x9d\xd0\xb0\xd0\xb2\xd0\xb8\xd0\xb3\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f \xd0\x98\xd0\x98") },
+                { OBJCLASS_SECTOR, NetAnomaly::Label("Sectors", "\xd0\xa1\xd0\xb5\xd0\xba\xd1\x82\xd0\xbe\xd1\x80\xd1\x8b") },
+                { OBJCLASS_PORTAL, NetAnomaly::Label("Portals", "\xd0\x9f\xd0\xbe\xd1\x80\xd1\x82\xd0\xb0\xd0\xbb\xd1\x8b") },
+                { OBJCLASS_WM, NetAnomaly::Label("Decals", "\xd0\x94\xd0\xb5\xd0\xba\xd0\xb0\xd0\xbb\xd0\xb8") },
             };
             for (const auto& row : rows)
                 DrawClass(row);
@@ -156,24 +179,24 @@ namespace
 
     void DrawSnap(bool& useList, bool& snapEdit, int& selection)
     {
-        if (ImGui::Checkbox("Привязываться к списку", &useList))
+        if (ImGui::Checkbox(NetAnomaly::Label("Snap to list", "\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd1\x8f\xd0\xb7\xd1\x8b\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c\xd1\x81\xd1\x8f \xd0\xba \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd1\x83"), &useList))
             static_cast<CLevelPreferences*>(EPrefs)->OpenSnapList = useList;
-        ImGui::Checkbox("Менять список кликом (+/−)", &snapEdit);
+        ImGui::Checkbox(NetAnomaly::Label("Click to add or remove", "\xd0\x9c\xd0\xb5\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba \xd0\xba\xd0\xbb\xd0\xb8\xd0\xba\xd0\xbe\xd0\xbc (+/\xe2\x88\x92)"), &snapEdit);
 
-        if (ImGui::BeginCombo("##snapCommands", "Действия со списком"))
+        if (ImGui::BeginCombo("##snapCommands", NetAnomaly::Label("List actions", "\xd0\x94\xd0\xb5\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb8\xd1\x8f \xd1\x81\xd0\xbe \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd0\xbe\xd0\xbc")))
         {
-            if (ImGui::Selectable("Создать из выделенного"))
+            if (ImGui::Selectable(NetAnomaly::Label("Create from selection", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c \xd0\xb8\xd0\xb7 \xd0\xb2\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe")))
                 ExecCommand(COMMAND_SET_SNAP_OBJECTS);
-            if (ImGui::Selectable("Выделить объекты из списка"))
+            if (ImGui::Selectable(NetAnomaly::Label("Select listed objects", "\xd0\x92\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b \xd0\xb8\xd0\xb7 \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd0\xb0")))
                 ExecCommand(COMMAND_SELECT_SNAP_OBJECTS);
             ImGui::Separator();
-            if (ImGui::Selectable("Добавить выделенное"))
+            if (ImGui::Selectable(NetAnomaly::Label("Add selected", "\xd0\x94\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb2\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xbd\xd0\xbe\xd0\xb5")))
                 ExecCommand(COMMAND_ADD_SEL_SNAP_OBJECTS);
-            if (ImGui::Selectable("Убрать выделенное"))
+            if (ImGui::Selectable(NetAnomaly::Label("Remove selected", "\xd0\xa3\xd0\xb1\xd1\x80\xd0\xb0\xd1\x82\xd1\x8c \xd0\xb2\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xbd\xd0\xbe\xd0\xb5")))
                 ExecCommand(COMMAND_DEL_SEL_SNAP_OBJECTS);
             ImGui::EndCombo();
         }
-        if (ImGui::Button("Очистить список"))
+        if (ImGui::Button(NetAnomaly::Label("Clear list", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba")))
         {
             if (ELog.DlgMsg(mtConfirmation, mbYes | mbNo, "Are you sure to clear snap objects?") == mrYes)
                 ExecCommand(COMMAND_CLEAR_SNAP_OBJECTS);
@@ -183,7 +206,7 @@ namespace
         ObjectList* list = Scene->GetSnapList(true);
         if (!list || list->empty())
         {
-            ImGui::TextWrapped("Список пуст. Выдели объекты и добавь их через «Действия со списком».");
+            ImGui::TextWrapped(NetAnomaly::Label("Select objects and add them using List actions.", "\xd0\xa1\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba \xd0\xbf\xd1\x83\xd1\x81\xd1\x82. \xd0\x92\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8 \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b \xd0\xb8 \xd0\xb4\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd1\x8c \xd0\xb8\xd1\x85 \xd1\x87\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7 \xc2\xab\xd0\x94\xd0\xb5\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb8\xd1\x8f \xd1\x81\xd0\xbe \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd0\xbe\xd0\xbc\xc2\xbb."));
             selection = 0;
             return;
         }
@@ -267,17 +290,17 @@ void UILeftBarForm::Draw()
     auto* prefs = static_cast<CLevelPreferences*>(EPrefs);
     Pane dismiss = Pane::None;
     ImGui::SetNextWindowSize(ImVec2(GUIManager->ScaleByDpi(265.f), GUIManager->ScaleByDpi(400.f)), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin(SceneWindow, nullptr, ImGuiWindowFlags_NoCollapse))
+    if (ImGui::Begin(SceneWindow(), nullptr, ImGuiWindowFlags_NoCollapse))
     {
         if (ImGui::Button("+  Панель###addScenePane"))
             ImGui::OpenPopup("##addScenePanePicker");
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", "Добавить панель в «Сцену»");
+            ImGui::SetTooltip("%s", NetAnomaly::Label("Add scene panel", "\xd0\x94\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c \xd0\xb2 \xc2\xab\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd1\x83\xc2\xbb"));
 
         if (ImGui::BeginPopup("##addScenePanePicker"))
         {
             bool available = false;
-            for (const PaneLabel& entry : Panes)
+            for (const PaneLabel& entry : ScenePanes())
             {
                 if (HasPane(entry.Value))
                     continue;
@@ -286,15 +309,15 @@ void UILeftBarForm::Draw()
                     SetPane(entry.Value, true);
             }
             if (!available)
-                ImGui::TextDisabled("Все панели уже добавлены");
+                ImGui::TextDisabled(NetAnomaly::Label("All panels added", "\xd0\x92\xd1\x81\xd0\xb5 \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd0\xb8 \xd1\x83\xd0\xb6\xd0\xb5 \xd0\xb4\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd1\x8b"));
             ImGui::EndPopup();
         }
 
         if (prefs->SceneSidebarMask == 0)
-            ImGui::TextWrapped("Здесь пока пусто. Нажми «+», чтобы добавить нужную панель.");
+            ImGui::TextWrapped(NetAnomaly::Label("Click + to add a panel.", "\xd0\x97\xd0\xb4\xd0\xb5\xd1\x81\xd1\x8c \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0 \xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xbe. \xd0\x9d\xd0\xb0\xd0\xb6\xd0\xbc\xd0\xb8 \xc2\xab+\xc2\xbb, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd0\xb4\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbd\xd1\x83\xd0\xb6\xd0\xbd\xd1\x83\xd1\x8e \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c."));
         else if (ImGui::BeginTabBar("##sceneToolsTabs", ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_TabListPopupButton))
         {
-            for (const PaneLabel& entry : Panes)
+            for (const PaneLabel& entry : ScenePanes())
             {
                 if (!HasPane(entry.Value))
                     continue;
@@ -310,7 +333,7 @@ void UILeftBarForm::Draw()
                 if (ImGui::SmallButton("-##removeScenePane"))
                     dismiss = entry.Value;
                 if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%s", "Скрыть панель. Вернуть можно через «+».");
+                    ImGui::SetTooltip("%s", NetAnomaly::Label("Hide panel. Click + to restore it.", "\xd0\xa1\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c. \xd0\x92\xd0\xb5\xd1\x80\xd0\xbd\xd1\x83\xd1\x82\xd1\x8c \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xbe \xd1\x87\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7 \xc2\xab+\xc2\xbb."));
                 ImGui::SameLine();
                 ImGui::TextUnformatted(entry.Title);
                 ImGui::Separator();
@@ -343,7 +366,7 @@ void UILeftBarForm::Draw()
                         else if (auto* particles = smart_cast<UIParticlesTool*>(tool))
                             particles->DrawObjectsList();
                         else
-                            ImGui::TextWrapped("У этого класса нет списка ассетов. Выбери «Объекты», «Спавны» или «Частицы».");
+                            ImGui::TextWrapped(NetAnomaly::Label("Choose Objects, Spawns or Particles to see assets.", "\xd0\xa3 \xd1\x8d\xd1\x82\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xba\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd0\xb0 \xd0\xbd\xd0\xb5\xd1\x82 \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd0\xb0 \xd0\xb0\xd1\x81\xd1\x81\xd0\xb5\xd1\x82\xd0\xbe\xd0\xb2. \xd0\x92\xd1\x8b\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb8 \xc2\xab\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b\xc2\xbb, \xc2\xab\xd0\xa1\xd0\xbf\xd0\xb0\xd0\xb2\xd0\xbd\xd1\x8b\xc2\xbb \xd0\xb8\xd0\xbb\xd0\xb8 \xc2\xab\xd0\xa7\xd0\xb0\xd1\x81\xd1\x82\xd0\xb8\xd1\x86\xd1\x8b\xc2\xbb."));
                         break;
                     }
                     case Pane::Snap:
@@ -357,7 +380,7 @@ void UILeftBarForm::Draw()
                             if (MainForm->GetPropertiesForm()->PropUpdateIsCompleted && LTools->GetProperties())
                                 LTools->GetProperties()->Draw();
                             else
-                                ImGui::TextDisabled("Обновляю свойства…");
+                                ImGui::TextDisabled(NetAnomaly::Label("Updating properties\xe2\x80\xa6", "\xd0\x9e\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xbb\xd1\x8f\xd1\x8e \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0\xe2\x80\xa6"));
                         }
                         ImGui::EndChild();
                         break;
@@ -370,7 +393,7 @@ void UILeftBarForm::Draw()
                         if (Scene && Scene->valid() && !Scene->locked())
                             UIObjectList::DrawEmbedded();
                         else
-                            ImGui::TextDisabled("Открой локацию, чтобы увидеть объекты.");
+                            ImGui::TextDisabled(NetAnomaly::Label("Open a level to see its objects.", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd0\xbe\xd0\xb9 \xd0\xbb\xd0\xbe\xd0\xba\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8e, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd1\x83\xd0\xb2\xd0\xb8\xd0\xb4\xd0\xb5\xd1\x82\xd1\x8c \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b."));
                         break;
                     case Pane::Log:
                         UILogForm::DrawEmbedded();
@@ -392,13 +415,13 @@ void UILeftBarForm::Draw()
 
 void UILeftBarForm::DrawObjectTool(ImVec2& windowPadding, float panelPadding, ImVec2& itemSpacing)
 {
-    if (GContentView && ImGui::Button("Спавны в панели «Логика»", ImVec2(-1, 0)))
+    if (GContentView && ImGui::Button(NetAnomaly::Label("Spawns in Logic", "\xd0\xa1\xd0\xbf\xd0\xb0\xd0\xb2\xd0\xbd\xd1\x8b \xd0\xb2 \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd0\xb8 \xc2\xab\xd0\x9b\xd0\xbe\xd0\xb3\xd0\xb8\xd0\xba\xd0\xb0\xc2\xbb"), ImVec2(-1, 0)))
         GContentView->OpenLogicWorkspace();
 
     auto* tool = LTools->GetToolForm();
     if (!tool)
     {
-        ImGui::TextWrapped("Выбери класс, чтобы открыть его инструменты.");
+        ImGui::TextWrapped(NetAnomaly::Label("Select a class to show tools.", "\xd0\x92\xd1\x8b\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb8 \xd0\xba\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd0\xbe\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c \xd0\xb5\xd0\xb3\xd0\xbe \xd0\xb8\xd0\xbd\xd1\x81\xd1\x82\xd1\x80\xd1\x83\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82\xd1\x8b."));
         return;
     }
 

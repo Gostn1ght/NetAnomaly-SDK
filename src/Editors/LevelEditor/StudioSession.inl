@@ -1,3 +1,4 @@
+#include "../Studio/Language.h"
 #pragma once
 #include "../Studio/Session.h"
 #include <imgui_internal.h>
@@ -128,8 +129,7 @@ class StudioSession
 			xrLogger::FlushLog();
 			Next.Create(1);
 		}
-		const char* Titles[] = {"Level", "Models & Animation", "Terrain", "Materials", "Particles"};
-		xr_string Title = xr_string("NetAnomaly Studio  |  ") + Titles[Index];
+		xr_string Title = xr_string("NetAnomaly Studio  |  ") + NetAnomaly::WorkspaceTitle(Index);
 		SDL_SetWindowTitle(g_AppInfo.Window, Title.c_str());
 		UI->RedrawScene();
 		Msg("* Studio workspace %d window=%p device=%p tools=%p", Index, g_AppInfo.Window, EDevice, Tools);

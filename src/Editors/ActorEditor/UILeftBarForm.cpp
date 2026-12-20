@@ -61,7 +61,7 @@ void UILeftBarForm::Draw()
         {
 
             ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-            if (XRay::ImGui::BeginExpand("Render"))
+            if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Render", "\xd0\x9e\xd1\x82\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5")))
             {
 
                 bool editor = (m_RenderMode == Render_Editor);
@@ -73,11 +73,11 @@ void UILeftBarForm::Draw()
                     ImGui::TableSetupColumn("##Values", ImGuiTableColumnFlags_WidthStretch);
 
                     XRay::ImGui::TableNextRow();
-                    XRay::ImGui::TableNextColumn();     XRay::ImGui::TextFramed("Render Style:");
+                    XRay::ImGui::TableNextColumn();     XRay::ImGui::TextFramed(NetAnomaly::Label("Render Style:", "\xd0\xa0\xd0\xb5\xd0\xb6\xd0\xb8\xd0\xbc"));
                     XRay::ImGui::TableNextColumn();
 
                     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-                    if (XRay::ImGui::ToolbarButton("editor", "Editor", &editor, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
+                    if (XRay::ImGui::ToolbarButton("editor", NetAnomaly::Label("Editor", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80"), &editor, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
                     {
                         ATools->PhysicsStopSimulate();
                         m_RenderMode = Render_Editor;
@@ -85,7 +85,7 @@ void UILeftBarForm::Draw()
                         UI->RedrawScene();
                     }
                     ImGui::SameLine();
-                    if (XRay::ImGui::ToolbarButton("engine", "Engine", &engine, { 0, 0 }, ImDrawFlags_RoundCornersRight))
+                    if (XRay::ImGui::ToolbarButton("engine", NetAnomaly::Label("Engine", "\xd0\x94\xd0\xb2\xd0\xb8\xd0\xb6\xd0\xbe\xd0\xba"), &engine, { 0, 0 }, ImDrawFlags_RoundCornersRight))
                     {
                         ATools->PhysicsStopSimulate();
 
@@ -103,28 +103,28 @@ void UILeftBarForm::Draw()
                     ImGui::PopStyleVar();
 
                     XRay::ImGui::TableNextRow();
-                    XRay::ImGui::TableNextColumn();     XRay::ImGui::TextFramed("Smooth:");
+                    XRay::ImGui::TableNextColumn();     XRay::ImGui::TextFramed(NetAnomaly::Label("Smooth:", "\xd0\xa1\xd0\xb3\xd0\xbb\xd0\xb0\xd0\xb6\xd0\xb8\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb5"));
                     XRay::ImGui::TableNextColumn();
 
                     bool edge = EPrefs->SmoothGroup == ESmoothGroup::Edges;
                     bool normal = EPrefs->SmoothGroup == ESmoothGroup::Normals;
                     bool other = EPrefs->SmoothGroup == ESmoothGroup::Other;
 
-                    if (XRay::ImGui::ToolbarButton("edge", "Edges", &edge, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
+                    if (XRay::ImGui::ToolbarButton("edge", NetAnomaly::Label("Edges", "\xd0\xa0\xd1\x91\xd0\xb1\xd1\x80\xd0\xb0"), &edge, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
                     {
                         SetSmooth(ESmoothGroup::Edges);
                     }
 
                     ImGui::SameLine(0, 0);
 
-                    if (XRay::ImGui::ToolbarButton("normal", "Normals", &normal, { 0, 0 }, ImDrawFlags_RoundCornersNone))
+                    if (XRay::ImGui::ToolbarButton("normal", NetAnomaly::Label("Normals", "\xd0\x9d\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd0\xbb\xd0\xb8"), &normal, { 0, 0 }, ImDrawFlags_RoundCornersNone))
                     {
                         SetSmooth(ESmoothGroup::Normals);
                     }
 
                     ImGui::SameLine(0, 0);
 
-                    if (XRay::ImGui::ToolbarButton("other", "Legacy", &other, { 0, 0 }, ImDrawFlags_RoundCornersRight))
+                    if (XRay::ImGui::ToolbarButton("other", NetAnomaly::Label("Legacy", "\xd0\xa1\xd1\x82\xd0\xb0\xd1\x80\xd0\xbe\xd0\xb5"), &other, { 0, 0 }, ImDrawFlags_RoundCornersRight))
                     {
                         SetSmooth(ESmoothGroup::Other);
                     }
@@ -136,7 +136,7 @@ void UILeftBarForm::Draw()
             }
 
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-        if (XRay::ImGui::BeginExpand("Animation"))
+        if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Animation", "\xd0\x90\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f")))
         {
             bool b8 = (m_AnimMode == e8bit);
             bool b16 = (m_AnimMode == e16bit);
@@ -148,7 +148,7 @@ void UILeftBarForm::Draw()
                 ImGui::TableSetupColumn("##Values", ImGuiTableColumnFlags_WidthStretch);
 
                 XRay::ImGui::TableNextRow();
-                XRay::ImGui::TableNextColumn();     XRay::ImGui::TextFramed("Anim Format:");
+                XRay::ImGui::TableNextColumn();     XRay::ImGui::TextFramed(NetAnomaly::Label("Anim Format:", "\xd0\xa4\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x82"));
                 XRay::ImGui::TableNextColumn();
 
                 ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
@@ -173,7 +173,7 @@ void UILeftBarForm::Draw()
         }
 
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-        if (XRay::ImGui::BeginExpand("Tools"))
+        if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Tools", "\xd0\x98\xd0\xbd\xd1\x81\xd1\x82\xd1\x80\xd1\x83\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82\xd1\x8b")))
         {
             if (XRay::ImGui::Button(NetAnomaly::Label("Bone View", "\xd0\xa1\xd0\xba\xd0\xb5\xd0\xbb\xd0\xb5\xd1\x82"), { -0.01, 0 }))
             {
@@ -189,14 +189,14 @@ void UILeftBarForm::Draw()
         }
 
         ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-        if (XRay::ImGui::BeginExpand("Pick"))
+        if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Pick", "\xd0\x92\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5")))
         {
             ImGui::AlignTextToFramePadding();             // âûðàâíèâàåì òåêñò ïî ñåðåäèíå ñòðîêè ïî Y
-            XRay::ImGui::TextFramed("Mode:");
+            XRay::ImGui::TextFramed(NetAnomaly::Label("Mode:", "\xd0\xa0\xd0\xb5\xd0\xb6\xd0\xb8\xd0\xbc"));
             ImGui::SameLine(0, 1.f);
 
             ImGui::SetNextItemWidth(-0.01);                  // ðàñòÿãèâàåì combo íà âñ¸ îñòàâøååñÿ ìåñòî
-            static const char* PickModeList[] = { "None", "Surface", "Bone" };
+            const char* PickModeList[] = { NetAnomaly::Label("None", "\xd0\x9d\xd0\xb5\xd1\x82"), NetAnomaly::Label("Surface", "\xd0\x9f\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd1\x85\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), NetAnomaly::Label("Bone", "\xd0\x9a\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c") };
             ImGui::Combo("##Mode", &m_PickMode, PickModeList, IM_ARRAYSIZE(PickModeList));
 
             XRay::ImGui::EndExpand();
@@ -212,7 +212,7 @@ void UILeftBarForm::Draw()
     {
         ImGui::BeginGroup();
         if (!ATools->CurrentObject())
-            ImGui::TextDisabled("Open or import a model to begin.");
+            ImGui::TextDisabled(NetAnomaly::Label("Open or import a model to begin.", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd0\xbe\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xb8\xd0\xbb\xd0\xb8 \xd0\xb8\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82\xd0\xb8\xd1\x80\xd1\x83\xd0\xb9\xd1\x82\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c."));
         ATools->m_ObjectItems->Draw();
         ImGui::EndGroup();
 
@@ -223,7 +223,7 @@ void UILeftBarForm::Draw()
             {
                 ImGui::Separator();
 
-                if (ImGui::Button("Make dynamic", { -1, 0 }))
+                if (ImGui::Button(NetAnomaly::Label("Make dynamic", "\xd0\xa1\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb0\xd1\x82\xd1\x8c \xd0\xb4\xd0\xb8\xd0\xbd\xd0\xb0\xd0\xbc\xd0\xb8\xd1\x87\xd0\xb5\xd1\x81\xd0\xba\xd0\xbe\xd0\xb9"), { -1, 0 }))
                 {
                     ATools->CurrentObject()->CreateBone("idle");
 
@@ -246,7 +246,7 @@ void UILeftBarForm::Draw()
     {
         ImGui::BeginGroup();
         if (!ATools->CurrentObject())
-            ImGui::TextDisabled("No asset selected");
+            ImGui::TextDisabled(NetAnomaly::Label("No asset selected", "\xd0\x9d\xd0\xb8\xd1\x87\xd0\xb5\xd0\xb3\xd0\xbe \xd0\xbd\xd0\xb5 \xd0\xb2\xd1\x8b\xd0\xb1\xd1\x80\xd0\xb0\xd0\xbd\xd0\xbe"));
         ATools->m_Props->Draw();
         ImGui::EndGroup();
     }

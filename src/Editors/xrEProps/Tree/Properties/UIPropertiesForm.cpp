@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../../../Studio/Language.h"
 #include "UIPropertiesForm.h"
 #include "../xrEUI/IconsFontAwesome7.h"
 
@@ -128,7 +129,7 @@ void UIPropertiesForm::Draw()
 		string32 FindStr = {};
 		xr_strcpy(FindStr, m_SearchText.c_str());
 
-		if (ImGui::InputTextWithHint("##search", "Search...", FindStr, sizeof(FindStr)))
+		if (ImGui::InputTextWithHint("##search", NetAnomaly::Label("Search...", "\xd0\x9f\xd0\xbe\xd0\xb8\xd1\x81\xd0\xba..."), FindStr, sizeof(FindStr)))
 		{
 			m_SearchText = FindStr;
 			SearchRoot.Items.clear();
@@ -185,8 +186,8 @@ void UIPropertiesForm::Draw()
 	const float NameWidth = ImGui::GetContentRegionAvail().x * 0.4f;
 	if (ImGui::BeginTable("props", 2, Flags))
 	{
-		ImGui::TableSetupColumn(" Name", ImGuiTableColumnFlags_WidthFixed, NameWidth);
-		ImGui::TableSetupColumn(" Prop", ImGuiTableColumnFlags_WidthStretch);
+		ImGui::TableSetupColumn(NetAnomaly::Label(" Name", " \xd0\x98\xd0\xbc\xd1\x8f"), ImGuiTableColumnFlags_WidthFixed, NameWidth);
+		ImGui::TableSetupColumn(NetAnomaly::Label(" Prop", " \xd0\x97\xd0\xbd\xd0\xb0\xd1\x87\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5"), ImGuiTableColumnFlags_WidthStretch);
 		ImGui::TableHeadersRow();
 
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonPaddingH), 0));

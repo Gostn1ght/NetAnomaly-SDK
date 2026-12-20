@@ -18,6 +18,26 @@ void UILeftBarForm::Draw()
 			for (auto& tool : STools->m_Tools)
 			{
 				const char* name = tool.second->ToolsName();
+				if (xr_strcmp(name, "Engine Shader") == 0)
+				{
+					name = NetAnomaly::Label("Engine Shader###Engine Shader", "\xd0\x94\xd0\xb2\xd0\xb8\xd0\xb6\xd0\xbe\xd0\xba###Engine Shader");
+				}
+				if (xr_strcmp(name, "Compiler Shader") == 0)
+				{
+					name = NetAnomaly::Label("Compiler Shader###Compiler Shader", "\xd0\x9a\xd0\xbe\xd0\xbc\xd0\xbf\xd0\xb8\xd0\xbb\xd1\x8f\xd1\x82\xd0\xbe\xd1\x80###Compiler Shader");
+				}
+				if (xr_strcmp(name, "Game Materials") == 0)
+				{
+					name = NetAnomaly::Label("Game Materials###Game Materials", "\xd0\x9c\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb\xd1\x8b###Game Materials");
+				}
+				if (xr_strcmp(name, "Game Material Pairs") == 0)
+				{
+					name = NetAnomaly::Label("Game Material Pairs###Game Material Pairs", "\xd0\x9f\xd0\xb0\xd1\x80\xd1\x8b###Game Material Pairs");
+				}
+				if (xr_strcmp(name, "Sound Environment") == 0)
+				{
+					name = NetAnomaly::Label("Sound Environment###Sound Environment", "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba###Sound Environment");
+				}
 				if (ImGui::BeginTabItem(name))
 				{
 					if (STools->m_Current != tool.second)
@@ -52,7 +72,7 @@ void UILeftBarForm::Draw()
 					if (!STools->m_PreviewProps->Empty())
 					{
 						ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-						if (XRay::ImGui::BeginExpand("Preview"))
+						if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Preview", "\xd0\x9f\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80")))
 						{
 							if (ImGui::BeginChild("##ShPreview", { 0, 68 }))
 							{
@@ -64,7 +84,7 @@ void UILeftBarForm::Draw()
 					}
 
 					ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-					if (XRay::ImGui::BeginExpand("Items"))
+					if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Items", "\xd0\xad\xd0\xbb\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82\xd1\x8b")))
 					{
 						ImGui::BeginGroup();
 						STools->m_Items->Draw();

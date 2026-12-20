@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "../../Studio/Language.h"
 #include "Viewports/ViewportMesh.h"
 #include "../Studio/Language.h"
 #include "UITopBarForm.h"
@@ -111,7 +112,7 @@ void UITopBarForm::Draw()
 				IMGUI_HINT_BUTTON("I_CNS", Icons["new_scene"],"Clear/New Scene", ImDrawFlags_RoundCornersLeft, ClickNew);
 				IMGUI_HINT_BUTTON("I_OL", Icons["open_level"], "Open level", ImDrawFlags_RoundCornersNone, ClickOpen);
 				IMGUI_HINT_BUTTON("I_SL", Icons["save_level"],"Save level", ImDrawFlags_RoundCornersRight, ClickSave);
-                if (ImGui::Button("Dent", ImVec2(ButtonSize * 1.8f, ButtonSize)))
+                if (ImGui::Button(NetAnomaly::Label("Dent", "\xd0\x92\xd0\xbc\xd1\x8f\xd1\x82\xd0\xb8\xd0\xbd\xd0\xb0"), ImVec2(ButtonSize * 1.8f, ButtonSize)))
                     StaticDent::open = !StaticDent::open;
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dent / pull a copy of the selected static object");
 			}
@@ -152,9 +153,9 @@ void UITopBarForm::Draw()
 				ImGui::SameLine();
 				if (ImGui::BeginPopup("test"))
 				{
-					ImGui::Checkbox("Verify space restrictors", &m_VerifySpaceRestrictors);
-					ImGui::Checkbox("Apply camera pos to actor", &UseCameraPosForActor);
-					ImGui::Checkbox("Build artefact spawn positions", &((CLevelPreferences*)EPrefs)->PIEArtSpawnPos);
+					ImGui::Checkbox(NetAnomaly::Label("Verify space restrictors", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x87\xd0\xb8\xd1\x82\xd0\xb5\xd0\xbb\xd0\xb8"), &m_VerifySpaceRestrictors);
+					ImGui::Checkbox(NetAnomaly::Label("Apply camera pos to actor", "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb5\xd1\x80\xd1\x81\xd0\xbe\xd0\xbd\xd0\xb0\xd0\xb6\xd0\xb0 \xd0\xba \xd0\xba\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x80\xd0\xb5"), &UseCameraPosForActor);
+					ImGui::Checkbox(NetAnomaly::Label("Build artefact spawn positions", "\xd0\xa0\xd0\xb0\xd1\x81\xd1\x81\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd1\x8c \xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb0 \xd0\xbf\xd0\xbe\xd1\x8f\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xd0\xb0\xd1\x80\xd1\x82\xd0\xb5\xd1\x84\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd0\xb2"), &((CLevelPreferences*)EPrefs)->PIEArtSpawnPos);
 					ImGui::EndPopup();
 				}
 			}

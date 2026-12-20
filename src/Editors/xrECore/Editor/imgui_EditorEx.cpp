@@ -15,36 +15,78 @@ static void DrawWorkspaces()
 	{
 		return;
 	}
-	const char* Names[] = {
-		Label("Level", "\xd0\xa3\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd0\xbd\xd1\x8c"),
-		Label("Models & Animation", "\xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8\x20\xd0\xb8\x20\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f"),
-		Label("Terrain", "\xd0\xa0\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb5\xd1\x84"),
-		Label("Materials", "\xd0\x9c\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb\xd1\x8b"),
-		Label("Particles", "\xd0\xa7\xd0\xb0\xd1\x81\xd1\x82\xd0\xb8\xd1\x86\xd1\x8b")
-	};
-
+	const char* Icons[] = {ICON_FA_LAYER_GROUP, ICON_FA_PERSON_RUNNING, ICON_FA_MOUNTAIN, ICON_FA_PALETTE, ICON_FA_FIRE};
+	const float Height = ImGui::GetTextLineHeight() + 5.f;
+	const float Gap = Height * 0.35f;
+	ImVec2 Position = ImGui::GetCursorPos();
+	const float Right = Position.x + ImGui::GetContentRegionAvail().x - Height * 6.f;
+	const float SwitchWidth = Height * 1.85f;
+	float Width = 0.f;
+	for (int Index = 0; Index < 5; ++Index)
 	{
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 2.f);
-		ImVec2 Position = ImGui::GetCursorPos();
-		for (int Index = 0; Index < 5; ++Index)
+		Width += ImGui::CalcTextSize(WorkspaceTitle(Index)).x + Height + Gap * 3 + 2;
+	}
+	const bool Compact = Position.x + Width + SwitchWidth * 2 + Gap > Right;
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 1.f);
+	for (int Index = 0; Index < 7; ++Index)
+	{
+		const bool Language = Index >= 5;
+		const bool Current = Language ? English() == (Index == 6) : Active == Index;
+		const char* Name = Language ? (Index == 5 ? "RU" : "EN") : WorkspaceTitle(Index);
+		const float Size = Language ? SwitchWidth : (Compact ? Height + Gap * 2 : ImGui::CalcTextSize(Name).x + Height + Gap * 3);
+		if (Index == 5)
 		{
-			const bool Current = Active == Index;
-			ImGui::SetCursorPos(Position);
-			Position.x += ImGui::CalcTextSize(Names[Index]).x + 29.f;
-			ImGui::PushID(Index);
-			ImGui::PushStyleColor(ImGuiCol_Button, Current ? IM_COL32(232, 179, 96, 255) : IM_COL32(0, 0, 0, 0));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(111, 91, 62, 255));
-			ImGui::PushStyleColor(ImGuiCol_Text, Current ? IM_COL32(25, 24, 21, 255) : IM_COL32(226, 226, 226, 255));
-			if (ImGui::Button(Names[Index], ImVec2(ImGui::CalcTextSize(Names[Index]).x + 26.f, ImGui::GetTextLineHeight() + 5.f)) && !Current && !UI->IsPlayInEditor())
+			Position.x = ImMax(Position.x, Right - SwitchWidth * 2 - Gap - 2);
+		}
+		ImGui::SetCursorPos(Position);
+		ImGui::PushID(Index);
+		const ImVec2 Origin = ImGui::GetCursorScreenPos();
+		const bool Click = ImGui::InvisibleButton("##workspace", {Size, Height});
+		const bool Hover = ImGui::IsItemHovered();
+		auto* Draw = ImGui::GetWindowDrawList();
+		const ImU32 Gold = IM_COL32(247, 194, 108, 255);
+		const ImU32 Ink = IM_COL32(34, 31, 27, 255);
+		Draw->AddRectFilled(Origin, {Origin.x + Size, Origin.y + Height}, Current ? Gold : Hover ? IM_COL32(85, 80, 72, 255) : IM_COL32(51, 51, 51, 255), 1.f);
+		const float Y = Origin.y + 2.f;
+		if (!Language)
+		{
+			Draw->AddText({Origin.x + Gap, Y}, Current ? Ink : Gold, Icons[Index]);
+		}
+		if (Language || !Compact)
+		{
+			const float Offset = Language ? (Size - ImGui::CalcTextSize(Name).x) * .5f : Height + Gap;
+			Draw->AddText({Origin.x + Offset, Y}, Current ? Ink : IM_COL32(237, 237, 237, 255), Name);
+		}
+		else if (Hover)
+		{
+			ImGui::SetTooltip("%s", Name);
+		}
+		if (Click && !Current)
+		{
+			if (Language)
+			{
+				_putenv_s("NETANOMALY_LANGUAGE", Index == 6 ? "EN" : "RU");
+				wchar_t Path[MAX_PATH] = {};
+				const DWORD Length = GetModuleFileNameW(nullptr, Path, MAX_PATH);
+				if (Length && Length < MAX_PATH)
+				{
+					if (auto* Slash = wcsrchr(Path, L'\\'))
+					{
+						wcscpy_s(Slash + 1, MAX_PATH - (Slash + 1 - Path), L"Studio.ini");
+						WritePrivateProfileStringW(L"Studio", L"English", English() ? L"1" : L"0", Path);
+					}
+				}
+				SDL_SetWindowTitle(g_AppInfo.Window, (xr_string("NetAnomaly Studio  |  ") + WorkspaceTitle(Active)).c_str());
+			}
+			else if (!UI->IsPlayInEditor())
 			{
 				Requested = Index;
 			}
-			ImGui::PopStyleColor(3);
-			ImGui::PopID();
 		}
-		ImGui::PopStyleVar();
-
+		ImGui::PopID();
+		Position.x += Size + 2;
 	}
+	ImGui::PopStyleVar();
 
 }
 }
@@ -188,7 +230,17 @@ ECORE_API bool IXBeginMainMenuBar()
 	{
 		ImVec2 t_pose = { (LogoButtonSize.x - LogoSize) / 2, (LogoButtonSize.y - LogoSize) / 2};
 		ImGui::SetCursorPos(t_pose);
-		ImGui::Image(UI->m_HeaderLogo->get_SRView()->GetRawSRV(), { LogoSize, LogoSize });
+		const auto Start = ImGui::GetCursorScreenPos();
+		auto* Draw = ImGui::GetWindowDrawList();
+		for (int Layer = 0; Layer < 3; ++Layer)
+		{
+			const float Y = Start.y + LogoSize * (.32f + Layer * .18f);
+			const ImVec2 Points[] = {{Start.x + LogoSize * .1f, Y}, {Start.x + LogoSize * .5f, Y + LogoSize * .17f}, {Start.x + LogoSize * .9f, Y}};
+			Draw->AddPolyline(Points, 3, IM_COL32(247, 194, 108, 255), 0, 2.f);
+		}
+		Draw->AddLine({Start.x + LogoSize * .1f, Start.y + LogoSize * .32f}, {Start.x + LogoSize * .5f, Start.y + LogoSize * .15f}, IM_COL32(247, 194, 108, 255), 2.f);
+		Draw->AddLine({Start.x + LogoSize * .9f, Start.y + LogoSize * .32f}, {Start.x + LogoSize * .5f, Start.y + LogoSize * .15f}, IM_COL32(247, 194, 108, 255), 2.f);
+		ImGui::Dummy({LogoSize, LogoSize});
 		ImGui::SameLine();
 	}
 

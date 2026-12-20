@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 #include "UI_PACEditorForm.h"
 #include <imgui_internal.h>
 #include "implot.h"
@@ -307,7 +308,7 @@ void UIPACEditorForm::DrawCurves()
 	if (SelectedKeyframeIndex < dkeys_x.size())
 	{
 		bool NeedUpdate = false;
-		bool NeedDelete = ImGui::Button("Delete Key");
+		bool NeedDelete = ImGui::Button(NetAnomaly::Label("Delete Key", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87"));
 		ImGui::Text("Time");
 		ImGui::SameLine();
 		NeedUpdate |= ImGui::InputDouble("Time Input", &dkeys_x[SelectedKeyframeIndex].Value, 0, 0, "%.0f");
@@ -375,13 +376,13 @@ void UIPACEditorForm::DrawCurves()
 	}
 
 	bool NeedClose = false;
-	if (ImGui::Button("OK"))
+	if (ImGui::Button(NetAnomaly::Label("OK", "\xd0\x9e\xd0\x9a")))
 	{
 		EditedPAC->UpdateCurveFromKeys(R_keys_y, G_keys_y, B_keys_y, A_keys_y, keys_x);
 		NeedClose = true;
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Cancel"))
+	if (ImGui::Button(NetAnomaly::Label("Cancel", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0")))
 	{
 		NeedClose = true;
 	}

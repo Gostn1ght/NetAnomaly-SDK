@@ -15,7 +15,7 @@ namespace SdkWorldBrowser
 
 namespace SdkBottomWorkspace
 {
-	constexpr char Window[] = "Проект###lzBottomWorkspace";
+	const char* Window() { return NetAnomaly::Label("Project###lzBottomWorkspace", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb5\xd0\xba\xd1\x82###lzBottomWorkspace"); }
 
 	struct GameLogicReference
 	{
@@ -64,11 +64,11 @@ namespace SdkBottomWorkspace
 
 	void DrawGameLogicReference(const char* Kind)
 	{
-		ImGui::TextWrapped("Записи из конфигов Lost Zone. Можно скопировать секцию; эти игровые классы нельзя разместить из справки.");
+		ImGui::TextWrapped(NetAnomaly::Label("Lost Zone configuration entries. Copy sections here. Placement is unavailable.", "\xd0\x97\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd0\xb8 \xd0\xb8\xd0\xb7 \xd0\xba\xd0\xbe\xd0\xbd\xd1\x84\xd0\xb8\xd0\xb3\xd0\xbe\xd0\xb2 Lost Zone. \xd0\x9c\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xbe \xd1\x81\xd0\xba\xd0\xbe\xd0\xbf\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c \xd1\x81\xd0\xb5\xd0\xba\xd1\x86\xd0\xb8\xd1\x8e; \xd1\x8d\xd1\x82\xd0\xb8 \xd0\xb8\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb5 \xd0\xba\xd0\xbb\xd0\xb0\xd1\x81\xd1\x81\xd1\x8b \xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb7\xd1\x8f \xd1\x80\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb8\xd0\xb7 \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb8."));
 		const auto& Rows = GetGameLogicReference();
 		if (Rows.empty())
 		{
-			ImGui::TextDisabled("Файл справки не установлен в этом профиле SDK.");
+			ImGui::TextDisabled(NetAnomaly::Label("Reference file missing from this profile.", "\xd0\xa4\xd0\xb0\xd0\xb9\xd0\xbb \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb8 \xd0\xbd\xd0\xb5 \xd1\x83\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd \xd0\xb2 \xd1\x8d\xd1\x82\xd0\xbe\xd0\xbc \xd0\xbf\xd1\x80\xd0\xbe\xd1\x84\xd0\xb8\xd0\xbb\xd0\xb5 SDK."));
 			return;
 		}
 		ImGui::PushID(Kind);
@@ -80,7 +80,7 @@ namespace SdkBottomWorkspace
 			LastKind = Kind;
 		}
 		ImGui::SetNextItemWidth(-1);
-		if (ImGui::InputTextWithHint("##logicReferenceFilter", "Поиск названия, секции или файла", Filter.InputBuf, sizeof(Filter.InputBuf)))
+		if (ImGui::InputTextWithHint("##logicReferenceFilter", NetAnomaly::Label("Search name, section or file", "\xd0\x9f\xd0\xbe\xd0\xb8\xd1\x81\xd0\xba \xd0\xbd\xd0\xb0\xd0\xb7\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f, \xd1\x81\xd0\xb5\xd0\xba\xd1\x86\xd0\xb8\xd0\xb8 \xd0\xb8\xd0\xbb\xd0\xb8 \xd1\x84\xd0\xb0\xd0\xb9\xd0\xbb\xd0\xb0"), Filter.InputBuf, sizeof(Filter.InputBuf)))
 			Filter.Build();
 		std::vector<const GameLogicReference*> Visible;
 		size_t Total = 0;
@@ -92,13 +92,13 @@ namespace SdkBottomWorkspace
 			if (!Filter.IsActive() || Filter.PassFilter((Row.Label + " " + Row.Section + " " + Row.File).c_str()))
 				Visible.push_back(&Row);
 		}
-		ImGui::TextDisabled("Показано %zu из %zu. Нажмите на запись, чтобы скопировать секцию.", Visible.size(), Total);
+		ImGui::TextDisabled(NetAnomaly::Label("Showing %zu of %zu. Click to copy a section.", "\xd0\x9f\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd0\xbd\xd0\xbe %zu \xd0\xb8\xd0\xb7 %zu. \xd0\x9d\xd0\xb0\xd0\xb6\xd0\xbc\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xbd\xd0\xb0 \xd0\xb7\xd0\xb0\xd0\xbf\xd0\xb8\xd1\x81\xd1\x8c, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd1\x81\xd0\xba\xd0\xbe\xd0\xbf\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c \xd1\x81\xd0\xb5\xd0\xba\xd1\x86\xd0\xb8\xd1\x8e."), Visible.size(), Total);
 		if (!Visible.empty() && ImGui::BeginTable("##gameLogicReference", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV |
 			ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY, ImVec2(0, 0)))
 		{
-			ImGui::TableSetupColumn("Название");
-			ImGui::TableSetupColumn("Секция");
-			ImGui::TableSetupColumn("Файл конфига");
+			ImGui::TableSetupColumn(NetAnomaly::Label("Name", "\xd0\x9d\xd0\xb0\xd0\xb7\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb5"));
+			ImGui::TableSetupColumn(NetAnomaly::Label("Section", "\xd0\xa1\xd0\xb5\xd0\xba\xd1\x86\xd0\xb8\xd1\x8f"));
+			ImGui::TableSetupColumn(NetAnomaly::Label("Config file", "\xd0\xa4\xd0\xb0\xd0\xb9\xd0\xbb \xd0\xba\xd0\xbe\xd0\xbd\xd1\x84\xd0\xb8\xd0\xb3\xd0\xb0"));
 			ImGui::TableSetupScrollFreeze(0, 1);
 			ImGui::TableHeadersRow();
 
@@ -144,7 +144,7 @@ namespace SdkBottomWorkspace
 		Initialized = true;
 		// Respect a layout already saved for the new window. The old Content
 		// Browser often has a floating entry, so it is deliberately not reused.
-		if (ImGui::FindWindowSettingsByID(ImHashStr(Window)))
+		if (ImGui::FindWindowSettingsByID(ImHashStr(Window())))
 			return;
 
 		const bool DockViewport = !ImGui::FindWindowSettingsByID(ImHashStr("Render##0"));
@@ -153,7 +153,7 @@ namespace SdkBottomWorkspace
 		ImGui::DockBuilderSplitNode(Center->ID, ImGuiDir_Down, Ratio, &Bottom, &Main);
 		if (Bottom)
 		{
-			ImGui::DockBuilderDockWindow(Window, Bottom);
+			ImGui::DockBuilderDockWindow(Window(), Bottom);
 			// Fresh profile: give the primary viewport the empty center.
 			// Existing viewport placements (docked or floating) stay with the user.
 			if (DockViewport && Main)
@@ -199,7 +199,7 @@ void CContentView::DrawWorkspaceTabs()
 	SdkBottomWorkspace::DockOnFirstUse(WorkspaceDockInitialized);
 	ImGui::SetNextWindowSize(ImVec2(GUIManager->ScaleByDpi(960.f), GUIManager->ScaleByDpi(310.f)), ImGuiCond_FirstUseEver);
 
-	if (ImGui::Begin(SdkBottomWorkspace::Window))
+	if (ImGui::Begin(SdkBottomWorkspace::Window()))
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.f, 4.f));
 		if (ImGui::BeginTabBar("##lzWorkspaceTabs"))
@@ -208,28 +208,28 @@ void CContentView::DrawWorkspaceTabs()
 			{
 				return PendingWorkspaceTab == Tab ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
 			};
-			if (ImGui::BeginTabItem("Ассеты###assets", nullptr, Select(0)))
+			if (ImGui::BeginTabItem(NetAnomaly::Label("Assets###assets", "\xd0\x90\xd1\x81\xd1\x81\xd0\xb5\xd1\x82\xd1\x8b###assets"), nullptr, Select(0)))
 			{
 				if (PendingWorkspaceTab == 0)
 					PendingWorkspaceTab = -1;
 				DrawAssetsWorkspace();
 				ImGui::EndTabItem();
 			}
-			if (ImGui::BeginTabItem("Логика###logic", nullptr, Select(1)))
+			if (ImGui::BeginTabItem(NetAnomaly::Label("Logic###logic", "\xd0\x9b\xd0\xbe\xd0\xb3\xd0\xb8\xd0\xba\xd0\xb0###logic"), nullptr, Select(1)))
 			{
 				if (PendingWorkspaceTab == 1)
 					PendingWorkspaceTab = -1;
 				DrawLogicWorkspace();
 				ImGui::EndTabItem();
 			}
-			if (ImGui::BeginTabItem("Предпросмотр###preview", nullptr, Select(2)))
+			if (ImGui::BeginTabItem(NetAnomaly::Label("Preview###preview", "\xd0\x9f\xd1\x80\xd0\xb5\xd0\xb4\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80###preview"), nullptr, Select(2)))
 			{
 				if (PendingWorkspaceTab == 2)
 					PendingWorkspaceTab = -1;
 				if (GamePreviewPanel)
 					GamePreviewPanel();
 				else
-					ImGui::TextWrapped("Этот профиль пока не подключил отдельный игровой режим просмотра. Обычная сцена остаётся доступна сверху.");
+					ImGui::TextWrapped(NetAnomaly::Label("Game preview unavailable for this profile. Use the scene above.", "\xd0\xad\xd1\x82\xd0\xbe\xd1\x82 \xd0\xbf\xd1\x80\xd0\xbe\xd1\x84\xd0\xb8\xd0\xbb\xd1\x8c \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0 \xd0\xbd\xd0\xb5 \xd0\xbf\xd0\xbe\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb8\xd0\xbb \xd0\xbe\xd1\x82\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xbd\xd1\x8b\xd0\xb9 \xd0\xb8\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb9 \xd1\x80\xd0\xb5\xd0\xb6\xd0\xb8\xd0\xbc \xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80\xd0\xb0. \xd0\x9e\xd0\xb1\xd1\x8b\xd1\x87\xd0\xbd\xd0\xb0\xd1\x8f \xd1\x81\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0 \xd0\xbe\xd1\x81\xd1\x82\xd0\xb0\xd1\x91\xd1\x82\xd1\x81\xd1\x8f \xd0\xb4\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf\xd0\xbd\xd0\xb0 \xd1\x81\xd0\xb2\xd0\xb5\xd1\x80\xd1\x85\xd1\x83."));
 				ImGui::EndTabItem();
 			}
 			ImGui::EndTabBar();
@@ -254,11 +254,11 @@ void CContentView::DrawLogicWorkspace()
 			if (ImGui::Selectable(Label, LogicPage == Page))
 				LogicPage = Page;
 		};
-		Row("Спавны", ELogicPage::Spawns);
-		Row("Переходы", ELogicPage::Routes);
-		Row("Торговцы", ELogicPage::Traders);
-		Row("НПС", ELogicPage::Npcs);
-		Row("Маршруты и смарты", ELogicPage::NpcRoutes);
+		Row(NetAnomaly::Label("Spawns", "\xd0\xa1\xd0\xbf\xd0\xb0\xd0\xb2\xd0\xbd\xd1\x8b"), ELogicPage::Spawns);
+		Row(NetAnomaly::Label("Transitions", "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd1\x85\xd0\xbe\xd0\xb4\xd1\x8b"), ELogicPage::Routes);
+		Row(NetAnomaly::Label("Traders", "\xd0\xa2\xd0\xbe\xd1\x80\xd0\xb3\xd0\xbe\xd0\xb2\xd1\x86\xd1\x8b"), ELogicPage::Traders);
+		Row(NetAnomaly::Label("NPCs", "\xd0\x9d\xd0\x9f\xd0\xa1"), ELogicPage::Npcs);
+		Row(NetAnomaly::Label("Routes and smart terrains", "\xd0\x9c\xd0\xb0\xd1\x80\xd1\x88\xd1\x80\xd1\x83\xd1\x82\xd1\x8b \xd0\xb8 \xd1\x81\xd0\xbc\xd0\xb0\xd1\x80\xd1\x82\xd1\x8b"), ELogicPage::NpcRoutes);
 	}
 	ImGui::EndChild();
 	ImGui::TableSetColumnIndex(1);
@@ -270,19 +270,19 @@ void CContentView::DrawLogicWorkspace()
 		{
 			if (ImGui::BeginTabBar("##readOnlyVsNative"))
 			{
-				if (ImGui::BeginTabItem("Из игры · только справка"))
+				if (ImGui::BeginTabItem(NetAnomaly::Label("Game reference", "\xd0\x98\xd0\xb7 \xd0\xb8\xd0\xb3\xd1\x80\xd1\x8b \xc2\xb7 \xd1\x82\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					SdkBottomWorkspace::DrawGameLogicReference(Kind);
 					ImGui::EndTabItem();
 				}
-				if (ShowMutants && ImGui::BeginTabItem("Мутанты · только справка"))
+				if (ShowMutants && ImGui::BeginTabItem(NetAnomaly::Label("Mutant reference", "\xd0\x9c\xd1\x83\xd1\x82\xd0\xb0\xd0\xbd\xd1\x82\xd1\x8b \xc2\xb7 \xd1\x82\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					SdkBottomWorkspace::DrawGameLogicReference("mutant");
 					ImGui::EndTabItem();
 				}
-				if (ImGui::BeginTabItem("Размещение из SDK"))
+				if (ImGui::BeginTabItem(NetAnomaly::Label("SDK placement", "\xd0\xa0\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x89\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 \xd0\xb8\xd0\xb7 SDK")))
 				{
-					ImGui::TextWrapped("Здесь только нативные спавны, поддерживаемые редактором. Скриптовые варианты Lost Zone перечислены в справке.");
+					ImGui::TextWrapped(NetAnomaly::Label("Only native spawns are shown. See the reference for scripted Lost Zone spawns.", "\xd0\x97\xd0\xb4\xd0\xb5\xd1\x81\xd1\x8c \xd1\x82\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd0\xbd\xd0\xb0\xd1\x82\xd0\xb8\xd0\xb2\xd0\xbd\xd1\x8b\xd0\xb5 \xd1\x81\xd0\xbf\xd0\xb0\xd0\xb2\xd0\xbd\xd1\x8b, \xd0\xbf\xd0\xbe\xd0\xb4\xd0\xb4\xd0\xb5\xd1\x80\xd0\xb6\xd0\xb8\xd0\xb2\xd0\xb0\xd0\xb5\xd0\xbc\xd1\x8b\xd0\xb5 \xd1\x80\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80\xd0\xbe\xd0\xbc. \xd0\xa1\xd0\xba\xd1\x80\xd0\xb8\xd0\xbf\xd1\x82\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb5 \xd0\xb2\xd0\xb0\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbd\xd1\x82\xd1\x8b Lost Zone \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd1\x87\xd0\xb8\xd1\x81\xd0\xbb\xd0\xb5\xd0\xbd\xd1\x8b \xd0\xb2 \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb5."));
 					WorkspaceSpawnPalette.DrawEmbedded(NativeView);
 					ImGui::EndTabItem();
 				}
@@ -311,12 +311,12 @@ void CContentView::DrawLogicWorkspace()
 #ifdef NETANOMALY_NPC_LOGIC_PANE
 			if (ImGui::BeginTabBar("##routeOrSmartReference"))
 			{
-				if (ImGui::BeginTabItem("Маршруты и параметры"))
+				if (ImGui::BeginTabItem(NetAnomaly::Label("Routes and options", "\xd0\x9c\xd0\xb0\xd1\x80\xd1\x88\xd1\x80\xd1\x83\xd1\x82\xd1\x8b \xd0\xb8 \xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b")))
 				{
 					SdkNpcLogic::Draw();
 					ImGui::EndTabItem();
 				}
-				if (ImGui::BeginTabItem("Смарты · только справка"))
+				if (ImGui::BeginTabItem(NetAnomaly::Label("Smart terrain reference", "\xd0\xa1\xd0\xbc\xd0\xb0\xd1\x80\xd1\x82\xd1\x8b \xc2\xb7 \xd1\x82\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd1\x81\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					SdkBottomWorkspace::DrawGameLogicReference("smart");
 					ImGui::EndTabItem();
@@ -324,9 +324,9 @@ void CContentView::DrawLogicWorkspace()
 				ImGui::EndTabBar();
 			}
 #else
-			ImGui::TextWrapped("Доступны штатные точки пути. Игровая привязка НПС и смарт-террейна не подключена в этой сборке.");
+			ImGui::TextWrapped(NetAnomaly::Label("Waypoints are available. NPC and smart terrain binding is unavailable.", "\xd0\x94\xd0\xbe\xd1\x81\xd1\x82\xd1\x83\xd0\xbf\xd0\xbd\xd1\x8b \xd1\x88\xd1\x82\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8b\xd0\xb5 \xd1\x82\xd0\xbe\xd1\x87\xd0\xba\xd0\xb8 \xd0\xbf\xd1\x83\xd1\x82\xd0\xb8. \xd0\x98\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f \xd0\xbf\xd1\x80\xd0\xb8\xd0\xb2\xd1\x8f\xd0\xb7\xd0\xba\xd0\xb0 \xd0\x9d\xd0\x9f\xd0\xa1 \xd0\xb8 \xd1\x81\xd0\xbc\xd0\xb0\xd1\x80\xd1\x82-\xd1\x82\xd0\xb5\xd1\x80\xd1\x80\xd0\xb5\xd0\xb9\xd0\xbd\xd0\xb0 \xd0\xbd\xd0\xb5 \xd0\xbf\xd0\xbe\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb5\xd0\xbd\xd0\xb0 \xd0\xb2 \xd1\x8d\xd1\x82\xd0\xbe\xd0\xb9 \xd1\x81\xd0\xb1\xd0\xbe\xd1\x80\xd0\xba\xd0\xb5."));
 			ImGui::BeginDisabled(!Scene || !Scene->valid() || Scene->locked() || Scene->IsPlayInEditor());
-			if (ImGui::Button("Инструмент путей"))
+			if (ImGui::Button(NetAnomaly::Label("Path tool", "\xd0\x98\xd0\xbd\xd1\x81\xd1\x82\xd1\x80\xd1\x83\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82 \xd0\xbf\xd1\x83\xd1\x82\xd0\xb5\xd0\xb9")))
 				ExecCommand(COMMAND_CHANGE_TARGET, OBJCLASS_WAY);
 			ImGui::EndDisabled();
 #endif
@@ -368,24 +368,24 @@ void CContentView::DrawAssetShortcuts()
 		if (ImGui::Selectable(Label, false))
 			GoToAssetFolder(Alias, Tail);
 	};
-	ImGui::TextDisabled("Библиотека");
-	Shortcut("Модели сцены", "$objects$", "");
-	Shortcut("Импортированные", "$objects$", "imports\\");
+	ImGui::TextDisabled(NetAnomaly::Label("Library", "\xd0\x91\xd0\xb8\xd0\xb1\xd0\xbb\xd0\xb8\xd0\xbe\xd1\x82\xd0\xb5\xd0\xba\xd0\xb0"));
+	Shortcut(NetAnomaly::Label("Scene models", "\xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8 \xd1\x81\xd1\x86\xd0\xb5\xd0\xbd\xd1\x8b"), "$objects$", "");
+	Shortcut(NetAnomaly::Label("Imported", "\xd0\x98\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xbd\xd1\x8b\xd0\xb5"), "$objects$", "imports\\");
 	if (FS.path_exist("$objects$"))
 	{
 		string_path Vehicles = {};
 		FS.update_path(Vehicles, "$objects$", "vehicles\\");
 		std::error_code Error;
 		if (std::filesystem::is_directory(Vehicles, Error))
-			Shortcut("Транспорт", "$objects$", "vehicles\\");
+			Shortcut(NetAnomaly::Label("Vehicles", "\xd0\xa2\xd1\x80\xd0\xb0\xd0\xbd\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82"), "$objects$", "vehicles\\");
 	}
-	Shortcut("Группы", "$groups$", "");
-	Shortcut("Террейн", "$server_data_root$", "terrain\\");
+	Shortcut(NetAnomaly::Label("Groups", "\xd0\x93\xd1\x80\xd1\x83\xd0\xbf\xd0\xbf\xd1\x8b"), "$groups$", "");
+	Shortcut(NetAnomaly::Label("Terrain", "\xd0\xa2\xd0\xb5\xd1\x80\xd1\x80\xd0\xb5\xd0\xb9\xd0\xbd"), "$server_data_root$", "terrain\\");
 	ImGui::Separator();
-	ImGui::TextDisabled("Исходные ресурсы игры");
-	if (ImGui::Selectable("Текстуры DDS", MountedAssetKind == EMountedAssetKind::Textures))
+	ImGui::TextDisabled(NetAnomaly::Label("Game assets", "\xd0\x98\xd1\x81\xd1\x85\xd0\xbe\xd0\xb4\xd0\xbd\xd1\x8b\xd0\xb5 \xd1\x80\xd0\xb5\xd1\x81\xd1\x83\xd1\x80\xd1\x81\xd1\x8b \xd0\xb8\xd0\xb3\xd1\x80\xd1\x8b"));
+	if (ImGui::Selectable(NetAnomaly::Label("DDS textures", "\xd0\xa2\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b DDS"), MountedAssetKind == EMountedAssetKind::Textures))
 		SelectMountedAssets(EMountedAssetKind::Textures);
-	if (ImGui::Selectable("Модели OGF", MountedAssetKind == EMountedAssetKind::Meshes))
+	if (ImGui::Selectable(NetAnomaly::Label("OGF models", "\xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8 OGF"), MountedAssetKind == EMountedAssetKind::Meshes))
 		SelectMountedAssets(EMountedAssetKind::Meshes);
 	ImGui::Separator();
 }
@@ -453,11 +453,11 @@ void CContentView::RefreshMountedAssetFilter()
 void CContentView::DrawMountedAssetList()
 {
 	const bool Textures = MountedAssetKind == EMountedAssetKind::Textures;
-	ImGui::TextUnformatted(Textures ? "Игровые текстуры DDS" : "Игровые модели OGF");
+	ImGui::TextUnformatted(Textures ? NetAnomaly::Label("Game textures (DDS)", "\xd0\x98\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb5 \xd1\x82\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b DDS") : NetAnomaly::Label("Game models (OGF)", "\xd0\x98\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8 OGF"));
 	ImGui::SameLine();
 	ImGui::TextDisabled("%zu", MountedAssets.size());
 	ImGui::SameLine();
-	if (ImGui::SmallButton("Обновить##mounted"))
+	if (ImGui::SmallButton(NetAnomaly::Label("Refresh##mounted", "\xd0\x9e\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c##mounted")))
 	{
 		SelectedMountedPath.clear();
 		SelectedMountedTexture.destroy();
@@ -466,10 +466,10 @@ void CContentView::DrawMountedAssetList()
 
 	ImGui::SetNextItemWidth(GUIManager->ScaleByDpi(150.f));
 	bool FilterChanged = false;
-	const xr_string FolderLabel = MountedAssetFolder.empty() ? "Все папки" : Platform::ANSI_TO_UTF8(MountedAssetFolder.c_str());
+	const xr_string FolderLabel = MountedAssetFolder.empty() ? NetAnomaly::Label("All folders", "\xd0\x92\xd1\x81\xd0\xb5 \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb8") : Platform::ANSI_TO_UTF8(MountedAssetFolder.c_str());
 	if (ImGui::BeginCombo("##mountedFolder", FolderLabel.c_str()))
 	{
-		if (ImGui::Selectable("Все папки", MountedAssetFolder.empty()))
+		if (ImGui::Selectable(NetAnomaly::Label("All folders", "\xd0\x92\xd1\x81\xd0\xb5 \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb8"), MountedAssetFolder.empty()))
 		{
 			MountedAssetFolder.clear();
 			FilterChanged = true;
@@ -486,7 +486,7 @@ void CContentView::DrawMountedAssetList()
 	}
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(-1);
-	if (ImGui::InputTextWithHint("##mountedFilter", "Поиск по пути", MountedAssetFilter.InputBuf, sizeof(MountedAssetFilter.InputBuf)))
+	if (ImGui::InputTextWithHint("##mountedFilter", NetAnomaly::Label("Search paths", "\xd0\x9f\xd0\xbe\xd0\xb8\xd1\x81\xd0\xba \xd0\xbf\xd0\xbe \xd0\xbf\xd1\x83\xd1\x82\xd0\xb8"), MountedAssetFilter.InputBuf, sizeof(MountedAssetFilter.InputBuf)))
 	{
 		MountedAssetFilter.Build();
 		FilterChanged = true;
@@ -498,7 +498,7 @@ void CContentView::DrawMountedAssetList()
 	if (ImGui::BeginChild("##lzMountedList", ImVec2(Side == 0.f ? 0.f : -Side, 0), ImGuiChildFlags_Borders))
 	{
 		if (VisibleMountedAssets.empty())
-			ImGui::TextDisabled("Ничего не найдено");
+			ImGui::TextDisabled(NetAnomaly::Label("No results", "\xd0\x9d\xd0\xb8\xd1\x87\xd0\xb5\xd0\xb3\xd0\xbe \xd0\xbd\xd0\xb5 \xd0\xbd\xd0\xb0\xd0\xb9\xd0\xb4\xd0\xb5\xd0\xbd\xd0\xbe"));
 		ImGuiListClipper Clipper;
 		Clipper.Begin(static_cast<int>(VisibleMountedAssets.size()));
 		while (Clipper.Step())

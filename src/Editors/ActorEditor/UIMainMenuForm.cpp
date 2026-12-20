@@ -206,7 +206,7 @@ void UIMainMenuForm::Draw()
 				if (ImGui::BeginMenu(NetAnomaly::Label("Fill Mode", "\xd0\x97\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					bool selected[3] = { EDevice->dwFillMode == D3DFILL_POINT,EDevice->dwFillMode == D3DFILL_WIREFRAME,EDevice->dwFillMode == D3DFILL_SOLID };
-					if (ImGui::MenuItem("Point", "", &selected[0]))
+					if (ImGui::MenuItem(NetAnomaly::Label("Point", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb8"), "", &selected[0]))
 					{
 						EDevice->dwFillMode = D3DFILL_POINT;
 						UI->RedrawScene();
@@ -234,7 +234,7 @@ void UIMainMenuForm::Draw()
 				ImGui::Separator();
 				{
 					bool selected = !Caps.bForceGPU_SW;
-					if (ImGui::MenuItem("RenderHW", "", &selected))
+					if (ImGui::MenuItem(NetAnomaly::Label("RenderHW", "\xd0\x90\xd0\xbf\xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8b\xd0\xb9 \xd1\x80\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb5\xd1\x80"), "", &selected))
 					{
 						Caps.bForceGPU_SW = !selected;
 						UI->Resize();
@@ -245,7 +245,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsDrawSafeRect);
-				if (ImGui::MenuItem("Draw Safe Rect", "", &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("Draw Safe Rect", "\xd0\x91\xd0\xb5\xd0\xb7\xd0\xbe\xd0\xbf\xd0\xb0\xd1\x81\xd0\xbd\xd0\xb0\xd1\x8f \xd0\xbe\xd0\xb1\xd0\xbb\xd0\xb0\xd1\x81\xd1\x82\xd1\x8c"), "", &selected))
 				{
 					psDeviceFlags.set(rsDrawSafeRect, selected);
 					UI->RedrawScene();
@@ -253,7 +253,7 @@ void UIMainMenuForm::Draw()
 			}
 			{
 				bool selected = psDeviceFlags.test(rsDrawGrid);
-				if (ImGui::MenuItemI("Draw Grid", ICON_FA_TABLE_CELLS, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Draw Grid", "\xd0\xa1\xd0\xb5\xd1\x82\xd0\xba\xd0\xb0"), ICON_FA_TABLE_CELLS, "", &selected))
 				{
 					psDeviceFlags.set(rsDrawGrid, selected);
 					UI->RedrawScene();
@@ -264,7 +264,7 @@ void UIMainMenuForm::Draw()
 				{
 					bool disabled = psDeviceFlags.test(rsDisableAxisCube);
 
-					if (ImGui::MenuItem("None", "", &disabled))
+					if (ImGui::MenuItem(NetAnomaly::Label("None", "\xd0\x9d\xd0\xb5\xd1\x82"), "", &disabled))
 					{
 						psDeviceFlags.set(rsDisableAxisCube, disabled);
 					}
@@ -276,11 +276,11 @@ void UIMainMenuForm::Draw()
 
 					(!psDeviceFlags.test(rsDrawAxis) ? selected_c : selected_a) = true;
 
-					if (ImGui::MenuItem("Axis", "", &selected_a))
+					if (ImGui::MenuItem(NetAnomaly::Label("Axis", "\xd0\x9e\xd1\x81\xd0\xb8"), "", &selected_a))
 					{
 						psDeviceFlags.set(rsDrawAxis, true);
 					}
-					if (ImGui::MenuItem("Cube", "", &selected_c))
+					if (ImGui::MenuItem(NetAnomaly::Label("Cube", "\xd0\x9a\xd1\x83\xd0\xb1"), "", &selected_c))
 					{
 						psDeviceFlags.set(rsDrawAxis, false);
 					}
@@ -292,7 +292,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsFog);
-				if (ImGui::MenuItemI("Fog", ICON_FA_CLOUD, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Fog", "\xd0\xa2\xd1\x83\xd0\xbc\xd0\xb0\xd0\xbd"), ICON_FA_CLOUD, "", &selected))
 				{
 					psDeviceFlags.set(rsFog, selected);
 					UI->RedrawScene();
@@ -300,14 +300,14 @@ void UIMainMenuForm::Draw()
 			}
 			{
 				bool selected = psDeviceFlags.test(rsMuteSounds);
-				if (ImGui::MenuItemI("Mute Sounds", ICON_FA_VOLUME_XMARK, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Mute Sounds", "\xd0\x9e\xd1\x82\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb2\xd1\x83\xd0\xba"), ICON_FA_VOLUME_XMARK, "", &selected))
 				{
 					psDeviceFlags.set(rsMuteSounds, selected);
 				}
 			}
 			{
 				bool selected = psDeviceFlags.test(rsRenderRealTime);
-				if (ImGui::MenuItemI("Real Time", ICON_FA_HOURGLASS_HALF, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Real Time", "\xd0\x92 \xd1\x80\xd0\xb5\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xbe\xd0\xbc \xd0\xb2\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb8"), ICON_FA_HOURGLASS_HALF, "", &selected))
 				{
 					psDeviceFlags.set(rsRenderRealTime, selected);
 				}
@@ -339,7 +339,7 @@ void UIMainMenuForm::Draw()
 
 			CUIThemeManager& ThemeInstance = CUIThemeManager::Get();
 			bool selected2 = !ThemeInstance.IsClosed();
-			if (ImGui::MenuItemI("Theme", ICON_FA_PAINT_ROLLER, "", &selected2))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Theme", "\xd0\xa2\xd0\xb5\xd0\xbc\xd0\xb0"), ICON_FA_PAINT_ROLLER, "", &selected2))
 			{
 				if (selected2)
 				{

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../../Studio/Language.h"
 #include "Viewports/ViewportMesh.h"
 #include "../Studio/Language.h"
 #include "../xrECore/Editor/UILogForm.h"
@@ -270,9 +271,9 @@ bool UIMainForm::Frame()
 
 void UIMainForm::DrawContextMenu()
 {
-	if (ImGui::BeginMenu("Create"))
+	if (ImGui::BeginMenu(NetAnomaly::Label("Create", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c")))
 	{
-		if (ImGui::BeginMenu("Shape"))
+		if (ImGui::BeginMenu(NetAnomaly::Label("Shape", "\xd0\xa4\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0")))
 		{
 			DrawMenuItem("Box", COMMAND_CREATE_SHAPE_BOX);
 			DrawMenuItem("Sphere", COMMAND_CREATE_SHAPE_SPHERE);
@@ -337,7 +338,7 @@ void UIMainForm::DrawContextMenu()
 
 	DrawMenuItemI("Properties", ICON_FA_GEAR, COMMAND_SHOW_PROPERTIES);
 
-	if (ImGui::MenuItem("Make Heightmap"))
+	if (ImGui::MenuItem(NetAnomaly::Label("Make Heightmap", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x83 \xd0\xb2\xd1\x8b\xd1\x81\xd0\xbe\xd1\x82")))
 	{
 		ESceneObjectTool* mt = (ESceneObjectTool*)Scene->GetTool(OBJCLASS_SCENEOBJECT);
 		if (CSceneObject* Obj = (CSceneObject*)mt->LastSelected())
@@ -613,11 +614,11 @@ void UIMainForm::DrawMenuSettings()
 			DrawFlagMenuItem("Draw Grid", rsDrawGrid, ICON_FA_TABLE_CELLS);
 
 			// Coordinate Axes подменю
-			if (ImGui::BeginMenu("Coordinate Axes"))
+			if (ImGui::BeginMenu(NetAnomaly::Label("Coordinate Axes", "\xd0\x9e\xd1\x81\xd0\xb8 \xd0\xba\xd0\xbe\xd0\xbe\xd1\x80\xd0\xb4\xd0\xb8\xd0\xbd\xd0\xb0\xd1\x82")))
 			{
 				bool disabled = psDeviceFlags.test(rsDisableAxisCube);
 
-				if (ImGui::MenuItem("None", "", &disabled))
+				if (ImGui::MenuItem(NetAnomaly::Label("None", "\xd0\x9d\xd0\xb5\xd1\x82"), "", &disabled))
 					psDeviceFlags.set(rsDisableAxisCube, disabled);
 
 				ImGui::BeginDisabled(disabled);
@@ -626,9 +627,9 @@ void UIMainForm::DrawMenuSettings()
 				bool selectedAxis = isAxis;
 				bool selectedCube = !isAxis;
 
-				if (ImGui::MenuItem("Axis", "", &selectedAxis))
+				if (ImGui::MenuItem(NetAnomaly::Label("Axis", "\xd0\x9e\xd1\x81\xd0\xb8"), "", &selectedAxis))
 					psDeviceFlags.set(rsDrawAxis, true);
-				if (ImGui::MenuItem("Cube", "", &selectedCube))
+				if (ImGui::MenuItem(NetAnomaly::Label("Cube", "\xd0\x9a\xd1\x83\xd0\xb1"), "", &selectedCube))
 					psDeviceFlags.set(rsDrawAxis, false);
 
 				ImGui::EndDisabled();
@@ -644,7 +645,7 @@ void UIMainForm::DrawMenuSettings()
 				DrawMenuItem("Properties", COMMAND_WEATHER_PROPERTIES);
 
 				bool selected = !psDeviceFlags.test(rsEnvironment);
-				if (ImGui::MenuItem("None", "", &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("None", "\xd0\x9d\xd0\xb5\xd1\x82"), "", &selected))
 				{
 					psDeviceFlags.set(rsEnvironment, false);
 					UI->RedrawScene();
@@ -674,10 +675,10 @@ void UIMainForm::DrawMenuSettings()
 			ImGui::Separator();
 
 			// Render подменю
-			if (ImGui::BeginMenu("Render"))
+			if (ImGui::BeginMenu(NetAnomaly::Label("Render", "\xd0\x9e\xd1\x82\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5")))
 			{
 				// Quality подменю
-				if (ImGui::BeginMenu("Quality"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Quality", "\xd0\x9a\xd0\xb0\xd1\x87\xd0\xb5\xd1\x81\xd1\x82\xd0\xb2\xd0\xbe")))
 				{
 					const char* qualities[] = { "25%", "50%", "100%", "200%" };
 					const float values[] = { 0.25f, 0.5f, 1.0f, 2.0f };
@@ -699,7 +700,7 @@ void UIMainForm::DrawMenuSettings()
 				}
 
 				// Fill Mode подменю
-				if (ImGui::BeginMenu("Fill Mode"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Fill Mode", "\xd0\x97\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					const char* modes[] = { "Point", "Wireframe", "Solid" };
 					D3DFILLMODE d3dModes[] = { D3DFILL_POINT, D3DFILL_WIREFRAME, D3DFILL_SOLID };

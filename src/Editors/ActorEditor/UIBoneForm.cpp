@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 
 UIBoneForm* UIBoneForm::Form = nullptr;
 UIBoneForm::UIBoneForm() {}
@@ -33,7 +34,7 @@ void UIBoneForm::Draw()
             ImGui::SetNextItemWidth(-50);
             ImGui::InputText("##name", m_Name[0], sizeof(m_Name[0]));
             ImGui::SameLine();
-            if (ImGui::Button("Clear", ImVec2(-1, 0)))
+            if (ImGui::Button(NetAnomaly::Label("Clear", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), ImVec2(-1, 0)))
                 Clear(0);
             {
                 ImGui::BeginChild("List", ImVec2(0, 0), true, ImGuiWindowFlags_None);
@@ -56,7 +57,7 @@ void UIBoneForm::Draw()
             ImGui::SetNextItemWidth(-50);
             ImGui::InputText("##name", m_Name[1], sizeof(m_Name[1]));
             ImGui::SameLine();
-            if (ImGui::Button("Clear", ImVec2(-1, 0)))
+            if (ImGui::Button(NetAnomaly::Label("Clear", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), ImVec2(-1, 0)))
                 Clear(1);
             {
                 ImGui::BeginChild("List", ImVec2(0, 0), true, ImGuiWindowFlags_None);
@@ -79,7 +80,7 @@ void UIBoneForm::Draw()
             ImGui::SetNextItemWidth(-50);
             ImGui::InputText("##name", m_Name[2], sizeof(m_Name[2]));
             ImGui::SameLine();
-            if (ImGui::Button("Clear", ImVec2(-1, 0)))
+            if (ImGui::Button(NetAnomaly::Label("Clear", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), ImVec2(-1, 0)))
                 Clear(2);
             {
                 ImGui::BeginChild("List", ImVec2(0, 0), true, ImGuiWindowFlags_None);
@@ -102,7 +103,7 @@ void UIBoneForm::Draw()
             ImGui::SetNextItemWidth(-50);
             ImGui::InputText("##name", m_Name[3], sizeof(m_Name[3]));
             ImGui::SameLine();
-            if (ImGui::Button("Clear", ImVec2(-1, 0)))
+            if (ImGui::Button(NetAnomaly::Label("Clear", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), ImVec2(-1, 0)))
                 Clear(3);
             {
                 ImGui::BeginChild("List", ImVec2(0, 0), true, ImGuiWindowFlags_None);
@@ -117,28 +118,28 @@ void UIBoneForm::Draw()
             DragDropTarget(3);
         }
 
-        if (ImGui::Button("Ok", ImVec2(70, 0)))
+        if (ImGui::Button(NetAnomaly::Label("Ok", "\xd0\x9e\xd0\x9a"), ImVec2(70, 0)))
         {
             Save();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(70, 0)))
+        if (ImGui::Button(NetAnomaly::Label("Cancel", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0"), ImVec2(70, 0)))
         {
             bOpen = false;
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine(0, 20);
-        if (ImGui::Button("Reset To Default"))
+        if (ImGui::Button(NetAnomaly::Label("Reset To Default", "\xd0\xa1\xd0\xb1\xd1\x80\xd0\xbe\xd1\x81\xd0\xb8\xd1\x82\xd1\x8c")))
         {
             ToDefault();
         }
         ImGui::SameLine(0, 20);
-        if (ImGui::Button("Load From"))
+        if (ImGui::Button(NetAnomaly::Label("Load From", "\xd0\x97\xd0\xb0\xd0\xb3\xd1\x80\xd1\x83\xd0\xb7\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb8\xd0\xb7 \xd1\x84\xd0\xb0\xd0\xb9\xd0\xbb\xd0\xb0")))
         {
             LoadFrom();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Save To"))
+        if (ImGui::Button(NetAnomaly::Label("Save To", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb2 \xd1\x84\xd0\xb0\xd0\xb9\xd0\xbb")))
         {
             SaveTo();
         }

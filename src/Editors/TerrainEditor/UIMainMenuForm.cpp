@@ -20,7 +20,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			if (ImGui::MenuItemI(NetAnomaly::Label("Export", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82"), ICON_FA_FILE_EXPORT, ""))
 				TTools->Export();
-			if (ImGui::MenuItemI("Save to Level Library", ICON_FA_MOUNTAIN, ""))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Save to Level Library", "\xd0\x92 \xd0\xb1\xd0\xb8\xd0\xb1\xd0\xbb\xd0\xb8\xd0\xbe\xd1\x82\xd0\xb5\xd0\xba\xd1\x83 \xd1\x83\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd1\x8f"), ICON_FA_MOUNTAIN, ""))
 				TTools->ExportToLevelLibrary();
 			ImGui::EndMenu();
 		}
@@ -44,13 +44,13 @@ void UIMainMenuForm::Draw()
 			}
 
 			bool grid = psDeviceFlags.test(rsDrawGrid);
-			if (ImGui::MenuItemI("Draw Grid", ICON_FA_TABLE_CELLS, "", &grid))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Draw Grid", "\xd0\xa1\xd0\xb5\xd1\x82\xd0\xba\xd0\xb0"), ICON_FA_TABLE_CELLS, "", &grid))
 			{
 				psDeviceFlags.set(rsDrawGrid, grid);
 				UI->RedrawScene();
 			}
 
-			if (ImGui::MenuItem("Zoom to Terrain"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Zoom to Terrain", "\xd0\xa0\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb5\xd1\x84 \xd0\xb2 \xd0\xba\xd0\xb0\xd0\xb4\xd1\x80")))
 				TTools->ZoomObject(false);
 
 			bool log = AllowLogCommands();

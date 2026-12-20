@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Language.h"
 #include "TerrainWeights.h"
 #include "TerrainLayerUI.h"
 
@@ -7,7 +8,7 @@ namespace
 	constexpr int Resolutions[] = { 129, 257, 513, 1025, 2049 };
 	constexpr const char* ResolutionNames[] = { "129", "257", "513", "1025", "2049" };
 	constexpr int ExportSteps[] = { 1, 2, 4 };
-	constexpr const char* ExportStepNames[] = { "1 (full)", "2", "4" };
+	constexpr const char* ExportStepNames[] = { "1", "2", "4" };
 	constexpr int TexSizes[] = { 1024, 2048, 4096 };
 	constexpr const char* TexSizeNames[] = { "1024", "2048", "4096" };
 
@@ -32,14 +33,13 @@ namespace
 
 void UILeftBarForm::Draw()
 {
-	if (ImGui::Begin("Terrain", nullptr))
+	if (ImGui::Begin(NetAnomaly::TerrainTitle(), nullptr))
 	{
 		DrawProject();
-		if (ImGui::Checkbox("3D material preview", &TTools->MaterialPreview))
+		if (ImGui::Checkbox(NetAnomaly::Label("3D material preview", "\xd0\x9c\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb\xd1\x8b \xd0\xb2 3D"), &TTools->MaterialPreview))
 			TTools->InvalidateRender();
 		if (TTools->MaterialPreview && !TTools->MaterialDrawn() && !TTools->GrassOverlay)
-			ImGui::TextDisabled("Flat view / awaiting visible terrain");
-		DrawBrush();
+			ImGui::TextDisabled(NetAnomaly::Label("Flat view / awaiting visible terrain", "\xd0\x9f\xd0\xbb\xd0\xbe\xd1\x81\xd0\xba\xd0\xb8\xd0\xb9 \xd0\xb2\xd0\xb8\xd0\xb4 \xd0\xb4\xd0\xbe \xd0\xbf\xd0\xbe\xd1\x8f\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xd1\x80\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb5\xd1\x84\xd0\xb0"));
 		DrawLayers();
 		DrawExport();
 
@@ -47,9 +47,14 @@ void UILeftBarForm::Draw()
 		if (TTools->CursorValid())
 		{
 			const Fvector& c = TTools->Cursor();
-			ImGui::Text("Cursor: %.1f, %.1f  height %.2f m", c.x, c.z, c.y);
+			ImGui::Text(NetAnomaly::Label("Cursor: %.1f, %.1f  height %.2f m", "\xd0\x9a\xd1\x83\xd1\x80\xd1\x81\xd0\xbe\xd1\x80 %.1f, %.1f  \xd0\xb2\xd1\x8b\xd1\x81\xd0\xbe\xd1\x82\xd0\xb0 %.2f \xd0\xbc"), c.x, c.z, c.y);
 		}
-		ImGui::TextDisabled("LMB - brush, Shift+mouse - camera");
+		ImGui::TextDisabled(NetAnomaly::Label("LMB - brush, Shift+mouse - camera", "\xd0\x9b\xd0\x9a\xd0\x9c \xe2\x80\x94 \xd0\xba\xd0\xb8\xd1\x81\xd1\x82\xd1\x8c, Shift + \xd0\xbc\xd1\x8b\xd1\x88\xd1\x8c \xe2\x80\x94 \xd0\xba\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x80\xd0\xb0"));
+	}
+	ImGui::End();
+	if (ImGui::Begin(NetAnomaly::BrushTitle(), nullptr))
+	{
+		DrawBrush();
 	}
 	ImGui::End();
 }
@@ -57,51 +62,51 @@ void UILeftBarForm::Draw()
 void UILeftBarForm::DrawProject()
 {
 	ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-	if (!ImGui::CollapsingHeader("Project"))
+	if (!ImGui::CollapsingHeader(NetAnomaly::Label("Project", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb5\xd0\xba\xd1\x82")))
 		return;
 
 	CTerrainData& data = TTools->Data;
 	xr_strcpy(m_NameBuffer, data.Name.c_str());
-	if (ImGui::InputText("Name", m_NameBuffer, sizeof(m_NameBuffer), ImGuiInputTextFlags_CharsNoBlank))
+	if (ImGui::InputText(NetAnomaly::Label("Name", "\xd0\x98\xd0\xbc\xd1\x8f"), m_NameBuffer, sizeof(m_NameBuffer), ImGuiInputTextFlags_CharsNoBlank))
 	{
 		data.Name = m_NameBuffer;
 		TTools->Modified();
 	}
 
-	if (GetFileAttributesA(TTools->ProjectPath("brush_lab").c_str()) != INVALID_FILE_ATTRIBUTES && ImGui::Button("Open brush lab"))
+	if (GetFileAttributesA(TTools->ProjectPath("brush_lab").c_str()) != INVALID_FILE_ATTRIBUTES && ImGui::Button(NetAnomaly::Label("Open brush lab", "\xd0\xa2\xd0\xb5\xd1\x81\xd1\x82 \xd0\xba\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8")))
 		TTools->OpenMaterialExample();
-	ImGui::TextDisabled("Name: A-Z, 0-9, dash or underscore");
-	ImGui::Text("Grid %u x %u, %.0f m, cell %.2f m", data.Resolution, data.Resolution, data.Size, data.IsValid() ? data.CellSize() : 0.f);
+	ImGui::TextDisabled(NetAnomaly::Label("Name: A-Z, 0-9, dash or underscore", "\xd0\x98\xd0\xbc\xd1\x8f \xd0\xb8\xd0\xb7 A\xe2\x80\x93Z, 0\xe2\x80\x939, \xd0\xb4\xd0\xb5\xd1\x84\xd0\xb8\xd1\x81\xd0\xb0 \xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xb4\xd1\x87\xd1\x91\xd1\x80\xd0\xba\xd0\xb8\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f"));
+	ImGui::Text(NetAnomaly::Label("Grid %u x %u, %.0f m, cell %.2f m", "\xd0\xa1\xd0\xb5\xd1\x82\xd0\xba\xd0\xb0 %u x %u, %.0f \xd0\xbc, \xd1\x88\xd0\xb0\xd0\xb3 %.2f \xd0\xbc"), data.Resolution, data.Resolution, data.Size, data.IsValid() ? data.CellSize() : 0.f);
 
-	if (ImGui::TreeNode("New terrain"))
+	if (ImGui::TreeNode(NetAnomaly::Label("New terrain", "\xd0\x9d\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb9 \xd1\x80\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb5\xd1\x84")))
 	{
 		int res = IndexOf(Resolutions, TTools->NewResolution);
-		if (ImGui::Combo("Resolution", &res, ResolutionNames, IM_ARRAYSIZE(ResolutionNames)))
+		if (ImGui::Combo(NetAnomaly::Label("Resolution", "\xd0\xa0\xd0\xb0\xd0\xb7\xd1\x80\xd0\xb5\xd1\x88\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5"), &res, ResolutionNames, IM_ARRAYSIZE(ResolutionNames)))
 			TTools->NewResolution = Resolutions[res];
-		ImGui::InputFloat("Size, m", &TTools->NewSize, 16.f, 128.f, "%.0f");
-		ImGui::InputFloat("Base height, m", &TTools->NewHeight, 1.f, 10.f, "%.1f");
+		ImGui::InputFloat(NetAnomaly::Label("Size, m", "\xd0\xa0\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x80, \xd0\xbc"), &TTools->NewSize, 16.f, 128.f, "%.0f");
+		ImGui::InputFloat(NetAnomaly::Label("Base height, m", "\xd0\x92\xd1\x8b\xd1\x81\xd0\xbe\xd1\x82\xd0\xb0, \xd0\xbc"), &TTools->NewHeight, 1.f, 10.f, "%.1f");
 		TTools->NewSize = std::clamp(TTools->NewSize, 16.f, 8192.f);
 
-		if (ImGui::Button("Create"))
+		if (ImGui::Button(NetAnomaly::Label("Create", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c")))
 			ExecCommand(COMMAND_CLEAR);
 		ImGui::TreePop();
 	}
 
-	if (ImGui::Button("Save"))
+	if (ImGui::Button(NetAnomaly::Label("Save", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c")))
 	{
 		ExecCommand(COMMAND_SAVE);
 		m_ProjectsListed = false;
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Undo"))
+	if (ImGui::Button(NetAnomaly::Label("Undo", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0")))
 		TTools->Undo();
 	ImGui::SameLine();
-	if (ImGui::Button("Redo"))
+	if (ImGui::Button(NetAnomaly::Label("Redo", "\xd0\x9f\xd0\xbe\xd0\xb2\xd1\x82\xd0\xbe\xd1\x80")))
 		TTools->Redo();
 
-	if (ImGui::TreeNode("Open"))
+	if (ImGui::TreeNode(NetAnomaly::Label("Open", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c")))
 	{
-		if (!m_ProjectsListed || ImGui::Button("Refresh"))
+		if (!m_ProjectsListed || ImGui::Button(NetAnomaly::Label("Refresh", "\xd0\x9e\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c")))
 		{
 			TTools->ListProjects(m_Projects);
 			m_ProjectsListed = true;
@@ -119,32 +124,32 @@ void UILeftBarForm::DrawProject()
 void UILeftBarForm::DrawBrush()
 {
 	ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-	if (!ImGui::CollapsingHeader("Brush"))
+	if (!ImGui::CollapsingHeader(NetAnomaly::Label("Brush", "\xd0\x9a\xd0\xb8\xd1\x81\xd1\x82\xd1\x8c")))
 		return;
 
 	int brush = int(TTools->Brush);
-	ImGui::RadioButton("Raise", &brush, int(ETerrainBrush::Raise)); ImGui::SameLine();
-	ImGui::RadioButton("Lower", &brush, int(ETerrainBrush::Lower)); ImGui::SameLine();
-	ImGui::RadioButton("Smooth", &brush, int(ETerrainBrush::Smooth));
-	ImGui::RadioButton("Flatten", &brush, int(ETerrainBrush::Flatten)); ImGui::SameLine();
-	ImGui::RadioButton("Noise", &brush, int(ETerrainBrush::Noise)); ImGui::SameLine();
-	if (ImGui::RadioButton("Paint", &brush, int(ETerrainBrush::Paint))) TTools->SetGrassOverlay(false);
-	if (ImGui::RadioButton("Grass density", &brush, int(ETerrainBrush::Grass)))
+	ImGui::RadioButton(NetAnomaly::Label("Raise", "\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Raise)); ImGui::SameLine();
+	ImGui::RadioButton(NetAnomaly::Label("Lower", "\xd0\x9e\xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Lower)); ImGui::SameLine();
+	ImGui::RadioButton(NetAnomaly::Label("Smooth", "\xd0\xa1\xd0\xb3\xd0\xbb\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Smooth));
+	ImGui::RadioButton(NetAnomaly::Label("Flatten", "\xd0\x92\xd1\x8b\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Flatten)); ImGui::SameLine();
+	ImGui::RadioButton(NetAnomaly::Label("Noise", "\xd0\xa8\xd1\x83\xd0\xbc"), &brush, int(ETerrainBrush::Noise)); ImGui::SameLine();
+	if (ImGui::RadioButton(NetAnomaly::Label("Paint", "\xd0\x9a\xd1\x80\xd0\xb0\xd1\x81\xd0\xba\xd0\xb0"), &brush, int(ETerrainBrush::Paint))) TTools->SetGrassOverlay(false);
+	if (ImGui::RadioButton(NetAnomaly::Label("Grass density", "\xd0\x93\xd1\x83\xd1\x81\xd1\x82\xd0\xbe\xd1\x82\xd0\xb0 \xd1\x82\xd1\x80\xd0\xb0\xd0\xb2\xd1\x8b"), &brush, int(ETerrainBrush::Grass)))
 		TTools->SetGrassOverlay(true);
 	TTools->Brush = ETerrainBrush(brush);
 	bool overlay = TTools->GrassOverlay;
 	ImGui::SameLine();
-	if (ImGui::Checkbox("Heat map", &overlay))
+	if (ImGui::Checkbox(NetAnomaly::Label("Heat map", "\xd0\x9a\xd0\xb0\xd1\x80\xd1\x82\xd0\xb0 \xd0\xbf\xd0\xbb\xd0\xbe\xd1\x82\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd0\xb8"), &overlay))
 		TTools->SetGrassOverlay(overlay);
 	if (TTools->Brush == ETerrainBrush::Grass)
 	{
-		ImGui::SliderInt("Target", &TTools->GrassPercent, 0, 100, "%d%%");
-		if (ImGui::Button("Erase")) TTools->GrassPercent = 0;
+		ImGui::SliderInt(NetAnomaly::Label("Target", "\xd0\x9f\xd0\xbb\xd0\xbe\xd1\x82\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), &TTools->GrassPercent, 0, 100, "%d%%");
+		if (ImGui::Button(NetAnomaly::Label("Erase", "\xd0\xa1\xd1\x82\xd0\xb5\xd1\x80\xd0\xb5\xd1\x82\xd1\x8c"))) TTools->GrassPercent = 0;
 		ImGui::SameLine();
-		if (ImGui::Button("Sparse")) TTools->GrassPercent = 20;
+		if (ImGui::Button(NetAnomaly::Label("Sparse", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xba\xd0\xbe"))) TTools->GrassPercent = 20;
 		ImGui::SameLine();
-		if (ImGui::Button("Dense")) TTools->GrassPercent = 100;
-		ImGui::TextWrapped("Green = dense. Save this project, then apply it to grass slots in Level Editor > Detail Objects.");
+		if (ImGui::Button(NetAnomaly::Label("Dense", "\xd0\x93\xd1\x83\xd1\x81\xd1\x82\xd0\xbe"))) TTools->GrassPercent = 100;
+		ImGui::TextWrapped(NetAnomaly::Label("Green = dense. Save this project, then apply it to grass slots in Level Editor > Detail Objects.", "\xd0\x97\xd0\xb5\xd0\xbb\xd1\x91\xd0\xbd\xd1\x8b\xd0\xb9 \xd1\x86\xd0\xb2\xd0\xb5\xd1\x82 \xd0\xbe\xd0\xb7\xd0\xbd\xd0\xb0\xd1\x87\xd0\xb0\xd0\xb5\xd1\x82 \xd0\xb3\xd1\x83\xd1\x81\xd1\x82\xd1\x83\xd1\x8e \xd1\x82\xd1\x80\xd0\xb0\xd0\xb2\xd1\x83. \xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb5\xd0\xba\xd1\x82 \xd0\xb8 \xd0\xbf\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xb5\xd0\xb3\xd0\xbe \xd0\xb2 \xd1\x80\xd0\xb0\xd0\xb7\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5 \xc2\xab\xd0\xa2\xd1\x80\xd0\xb0\xd0\xb2\xd0\xb0 \xd0\xb8 \xd0\xb4\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbb\xd0\xb8\xc2\xbb \xd1\x83\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd1\x8f."));
 		if (TTools->CursorValid())
 		{
 			float gx, gz;
@@ -153,7 +158,7 @@ void UILeftBarForm::DrawBrush()
 			if (data.WorldToGrid(p.x, p.z, gx, gz))
 			{
 				const u32 i = u32(gz + 0.5f) * data.Resolution + u32(gx + 0.5f);
-				ImGui::Text("Under brush: %.0f%%", data.Grass[i] * (100.f / 255.f));
+				ImGui::Text(NetAnomaly::Label("Under brush: %.0f%%", "\xd0\x9f\xd0\xbe\xd0\xb4 \xd0\xba\xd0\xb8\xd1\x81\xd1\x82\xd1\x8c\xd1\x8e %.0f%%"), data.Grass[i] * (100.f / 255.f));
 			}
 		}
 	}
@@ -161,24 +166,24 @@ void UILeftBarForm::DrawBrush()
 	const float minRadius = TTools->Data.IsValid() ? std::max(.01f, TTools->Data.CellSize()) : .5f;
 	const float maxRadius = std::max(200.f, minRadius*2.f);
 	TTools->BrushRadius = std::clamp(TTools->BrushRadius,minRadius,maxRadius);
-	ImGui::SliderFloat("Radius, m", &TTools->BrushRadius, minRadius, maxRadius, "%.2f",
+	ImGui::SliderFloat(NetAnomaly::Label("Radius, m", "\xd0\xa0\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x83\xd1\x81, \xd0\xbc"), &TTools->BrushRadius, minRadius, maxRadius, "%.2f",
 		ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
 	if (TTools->Brush == ETerrainBrush::Paint)
 	{
 		auto& data = TTools->Data;
-		ImGui::Checkbox("Blend edges only", &TTools->SmoothMaterials);
+		ImGui::Checkbox(NetAnomaly::Label("Blend edges only", "\xd0\xa2\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd0\xb3\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x86\xd1\x8b"), &TTools->SmoothMaterials);
 		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("Smooth the four material channels. Height and grass stay intact.");
-		if (ImGui::Button("Soft soil")) { TTools->PaintSoftness = .88f; TTools->PaintOpacity = .62f; TTools->SmoothMaterials = false; }
+			ImGui::SetTooltip(NetAnomaly::Label("Smooth the four material channels. Height and grass stay intact.", "\xd0\xa1\xd0\xb3\xd0\xbb\xd0\xb0\xd0\xb6\xd0\xb8\xd0\xb2\xd0\xb0\xd0\xb5\xd1\x82 \xd1\x87\xd0\xb5\xd1\x82\xd1\x8b\xd1\x80\xd0\xb5 \xd0\xba\xd0\xb0\xd0\xbd\xd0\xb0\xd0\xbb\xd0\xb0 \xd0\xbc\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb\xd0\xb0, \xd1\x81\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd1\x8f\xd1\x8f \xd0\xb2\xd1\x8b\xd1\x81\xd0\xbe\xd1\x82\xd1\x83 \xd0\xb8 \xd1\x82\xd1\x80\xd0\xb0\xd0\xb2\xd1\x83."));
+		if (ImGui::Button(NetAnomaly::Label("Soft soil", "\xd0\x93\xd1\x80\xd1\x83\xd0\xbd\xd1\x82"))) { TTools->PaintSoftness = .88f; TTools->PaintOpacity = .62f; TTools->SmoothMaterials = false; }
 		ImGui::SameLine();
-		if (ImGui::Button("Road")) { TTools->PaintSoftness = .25f; TTools->PaintOpacity = 1.f; TTools->SmoothMaterials = false; }
+		if (ImGui::Button(NetAnomaly::Label("Road", "\xd0\x94\xd0\xbe\xd1\x80\xd0\xbe\xd0\xb3\xd0\xb0"))) { TTools->PaintSoftness = .25f; TTools->PaintOpacity = 1.f; TTools->SmoothMaterials = false; }
 		ImGui::SameLine();
-		if (ImGui::Button("Feather")) { TTools->PaintSoftness = .72f; TTools->PaintOpacity = .8f; TTools->SmoothMaterials = true; }
+		if (ImGui::Button(NetAnomaly::Label("Feather", "\xd0\xa0\xd0\xb0\xd1\x81\xd1\x82\xd1\x83\xd1\x88\xd1\x91\xd0\xb2\xd0\xba\xd0\xb0"))) { TTools->PaintSoftness = .72f; TTools->PaintOpacity = .8f; TTools->SmoothMaterials = true; }
 		int opacity = int(TTools->PaintOpacity * 100.f + .5f);
 		int softness = int(TTools->PaintSoftness * 100.f + .5f);
-		if (ImGui::SliderInt("Opacity", &opacity, 1, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
+		if (ImGui::SliderInt(NetAnomaly::Label("Opacity", "\xd0\x9d\xd0\xb5\xd0\xbf\xd1\x80\xd0\xbe\xd0\xb7\xd1\x80."), &opacity, 1, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
 			TTools->PaintOpacity = opacity / 100.f;
-		if (ImGui::SliderInt("Softness", &softness, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
+		if (ImGui::SliderInt(NetAnomaly::Label("Softness", "\xd0\x9c\xd1\x8f\xd0\xb3\xd0\xba\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), &softness, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp))
 			TTools->PaintSoftness = softness / 100.f;
 		if (!ImGui::GetIO().WantTextInput && !ImGui::IsAnyItemActive())
 		{
@@ -224,12 +229,12 @@ void UILeftBarForm::DrawBrush()
 			else
 				xr_sprintf(label,"%c  %d","RGBA"[l],l+1);
 			draw->AddText({p.x,p.y + pixels + 3.f}, active ? border : ImGui::GetColorU32(ImGuiCol_Text),label);
-			if (hovered) ImGui::SetTooltip("%s\n%s\nRepeat: %.2f m",layer.Name.c_str(),
-				layer.Texture.empty() ? "Solid colour" : layer.Texture.c_str(), layer.TileMeters);
+			if (hovered) ImGui::SetTooltip(NetAnomaly::Label("%s\n%s\nRepeat: %.2f m", "%s\n%s\n\xd0\x9f\xd0\xbe\xd0\xb2\xd1\x82\xd0\xbe\xd1\x80 %.2f \xd0\xbc"),layer.Name.c_str(),
+				layer.Texture.empty() ? NetAnomaly::Label("Solid colour", "\xd0\xa1\xd0\xbf\xd0\xbb\xd0\xbe\xd1\x88\xd0\xbd\xd0\xbe\xd0\xb9 \xd1\x86\xd0\xb2\xd0\xb5\xd1\x82") : layer.Texture.c_str(), layer.TileMeters);
 			ImGui::PopID();
 		}
 		const auto& current = data.Layers[TTools->PaintLayer];
-		ImGui::TextWrapped("Active: %s", TTools->SmoothMaterials ? "Smooth transitions" : current.Name.c_str());
+		ImGui::TextWrapped(NetAnomaly::Label("Active: %s", "\xd0\x92\xd1\x8b\xd0\xb1\xd1\x80\xd0\xb0\xd0\xbd\xd0\xbe %s"), TTools->SmoothMaterials ? NetAnomaly::Label("Smooth transitions", "\xd0\x9f\xd0\xbb\xd0\xb0\xd0\xb2\xd0\xbd\xd1\x8b\xd0\xb5 \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb5\xd1\x85\xd0\xbe\xd0\xb4\xd1\x8b") : current.Name.c_str());
 		const ImVec2 pos = ImGui::GetCursorScreenPos();
 		const auto maxWidth = ImGui::GetContentRegionAvail().x;
 		ImGui::Dummy({maxWidth, 34.f});
@@ -241,14 +246,14 @@ void UILeftBarForm::DrawBrush()
 			const float width = maxWidth/80.f;
 			list->AddRectFilled({pos.x+step*width,pos.y+29.f-alpha*27.f},{pos.x+(step+1)*width+.15f,pos.y+29.f},IM_COL32(93,187,172,212));
 		}
-		ImGui::TextWrapped("[ ] size. One stroke, one opacity. Release and paint again to build up.");
+		ImGui::TextWrapped(NetAnomaly::Label("[ ] size. One stroke, one opacity. Release and paint again to build up.", "[ ] \xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd1\x8e\xd1\x82 \xd1\x80\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x80. \xd0\x94\xd0\xbb\xd1\x8f \xd1\x83\xd1\x81\xd0\xb8\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xd1\x8d\xd1\x84\xd1\x84\xd0\xb5\xd0\xba\xd1\x82\xd0\xb0 \xd0\xbe\xd1\x82\xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xba\xd0\xbd\xd0\xbe\xd0\xbf\xd0\xba\xd1\x83 \xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xb2\xd1\x82\xd0\xbe\xd1\x80\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xbc\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xba."));
 		if (data.IsValid() && TTools->BrushRadius * TTools->PaintSoftness < data.CellSize() * 1.5f)
-			ImGui::TextWrapped("For a softer edge increase radius or grid resolution.");
+			ImGui::TextWrapped(NetAnomaly::Label("For a softer edge increase radius or grid resolution.", "\xd0\x94\xd0\xbb\xd1\x8f \xd0\xbc\xd1\x8f\xd0\xb3\xd0\xba\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xba\xd1\x80\xd0\xb0\xd1\x8f \xd1\x83\xd0\xb2\xd0\xb5\xd0\xbb\xd0\xb8\xd1\x87\xd1\x8c\xd1\x82\xd0\xb5 \xd1\x80\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x83\xd1\x81 \xd0\xb8\xd0\xbb\xd0\xb8 \xd1\x80\xd0\xb0\xd0\xb7\xd1\x80\xd0\xb5\xd1\x88\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 \xd1\x81\xd0\xb5\xd1\x82\xd0\xba\xd0\xb8."));
 	}
 	else
 	{
-		ImGui::SliderFloat("Strength", &TTools->BrushStrength, 0.05f, 50.f, "%.2f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
-		ImGui::SliderFloat("Falloff", &TTools->BrushFalloff, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat(NetAnomaly::Label("Strength", "\xd0\xa1\xd0\xb8\xd0\xbb\xd0\xb0"), &TTools->BrushStrength, 0.05f, 50.f, "%.2f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderFloat(NetAnomaly::Label("Falloff", "\xd0\x97\xd0\xb0\xd1\x82\xd1\x83\xd1\x85\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb5"), &TTools->BrushFalloff, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 	}
 
 
@@ -256,7 +261,7 @@ void UILeftBarForm::DrawBrush()
 
 void UILeftBarForm::DrawLayers()
 {
-	if (!ImGui::CollapsingHeader("Layers"))
+	if (!ImGui::CollapsingHeader(NetAnomaly::Label("Layers", "\xd0\xa1\xd0\xbb\xd0\xbe\xd0\xb8")))
 		return;
 
 	CTerrainData& data = TTools->Data;
@@ -274,11 +279,11 @@ void UILeftBarForm::DrawLayers()
 		}
 		ImGui::SameLine();
 		if (InputString("##name", layer.Name)) TTools->Modified();
-		if (ImGui::BeginCombo("DDS", layer.Texture.empty() ? "Solid colour" : layer.Texture.c_str()))
+		if (ImGui::BeginCombo("DDS", layer.Texture.empty() ? NetAnomaly::Label("Solid colour", "\xd0\xa1\xd0\xbf\xd0\xbb\xd0\xbe\xd1\x88\xd0\xbd\xd0\xbe\xd0\xb9 \xd1\x86\xd0\xb2\xd0\xb5\xd1\x82") : layer.Texture.c_str()))
 		{
 			static xr_vector<xr_string> textures;
 			static char filter[96]{};
-			if (textures.empty() || ImGui::Button("Refresh DDS list"))
+			if (textures.empty() || ImGui::Button(NetAnomaly::Label("Refresh DDS list", "\xd0\x9e\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba DDS")))
 			{
 				textures.clear();
 				FS_FileSet files;
@@ -291,7 +296,7 @@ void UILeftBarForm::DrawLayers()
 						textures.push_back(name);
 				}
 			}
-			ImGui::InputTextWithHint("##find", "Find texture...", filter, sizeof(filter));
+			ImGui::InputTextWithHint("##find", NetAnomaly::Label("Find texture...", "\xd0\x9f\xd0\xbe\xd0\xb8\xd1\x81\xd0\xba \xd1\x82\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b..."), filter, sizeof(filter));
 			auto apply = [&](const char* name)
 			{
 				if (!layer.SetTexture(name))
@@ -302,20 +307,20 @@ void UILeftBarForm::DrawLayers()
 				TTools->Modified();
 				TTools->InvalidateRender();
 			};
-			if (ImGui::Selectable("Solid colour", layer.Texture.empty())) apply("");
+			if (ImGui::Selectable(NetAnomaly::Label("Solid colour", "\xd0\xa1\xd0\xbf\xd0\xbb\xd0\xbe\xd1\x88\xd0\xbd\xd0\xbe\xd0\xb9 \xd1\x86\xd0\xb2\xd0\xb5\xd1\x82"), layer.Texture.empty())) apply("");
 			int shown = 0;
 			for (const auto& name : textures)
 			{
 				if (filter[0] && !strstr(name.c_str(), filter)) continue;
-				if (++shown > 120) { ImGui::TextDisabled("Narrow the search..."); break; }
+				if (++shown > 120) { ImGui::TextDisabled(NetAnomaly::Label("Narrow the search...", "\xd0\xa3\xd1\x82\xd0\xbe\xd1\x87\xd0\xbd\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81...")); break; }
 				if (ImGui::Selectable(name.c_str(), name == layer.Texture)) apply(name.c_str());
 			}
 			ImGui::EndCombo();
 		}
 		if (!layer.Texture.empty())
 		{
-			if (layer.Pixels.empty()) ImGui::TextColored(ImVec4(1.f, 0.5f, 0.25f, 1.f), "Missing DDS; colour fallback");
-			if (ImGui::SliderFloat("Tile, m", &layer.TileMeters, 0.25f, 512.f, "%.2f",
+			if (layer.Pixels.empty()) ImGui::TextColored(ImVec4(1.f, 0.5f, 0.25f, 1.f), NetAnomaly::Label("Missing DDS; colour fallback", "\xd0\x9d\xd0\xb5\xd1\x82 DDS, \xd0\xb8\xd1\x81\xd0\xbf\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xb7\xd1\x83\xd0\xb5\xd1\x82\xd1\x81\xd1\x8f \xd1\x86\xd0\xb2\xd0\xb5\xd1\x82"));
+			if (ImGui::SliderFloat(NetAnomaly::Label("Tile, m", "\xd0\x9f\xd0\xbe\xd0\xb2\xd1\x82\xd0\xbe\xd1\x80, \xd0\xbc"), &layer.TileMeters, 0.25f, 512.f, "%.2f",
 				ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp))
 			{
 				TTools->Modified();
@@ -330,39 +335,39 @@ void UILeftBarForm::DrawLayers()
 		ImGui::Separator();
 		ImGui::PopID();
 	}
-	ImGui::TextDisabled("Mask channels: R, G, B, A = layers 1-4");
+	ImGui::TextDisabled(NetAnomaly::Label("Mask channels: R, G, B, A = layers 1-4", "\xd0\x9a\xd0\xb0\xd0\xbd\xd0\xb0\xd0\xbb\xd1\x8b R, G, B, A \xe2\x80\x94 \xd1\x81\xd0\xbb\xd0\xbe\xd0\xb8 1\xe2\x80\x934"));
 }
 
 void UILeftBarForm::DrawExport()
 {
 	ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-	if (!ImGui::CollapsingHeader("Export"))
+	if (!ImGui::CollapsingHeader(NetAnomaly::Label("Export", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82")))
 		return;
 
 	CTerrainData& data = TTools->Data;
-	if (InputString("Shader", data.Shader)) TTools->Modified();
-	if (InputString("Game material", data.GameMtl)) TTools->Modified();
-	if (InputString("Thm template", data.ThmTemplate)) TTools->Modified();
-	if (ImGui::Button("Use neutral RGBA THM"))
+	if (InputString(NetAnomaly::Label("Shader", "\xd0\xa8\xd0\xb5\xd0\xb9\xd0\xb4\xd0\xb5\xd1\x80"), data.Shader)) TTools->Modified();
+	if (InputString(NetAnomaly::Label("Game material", "\xd0\x9c\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb"), data.GameMtl)) TTools->Modified();
+	if (InputString(NetAnomaly::Label("Thm template", "\xd0\xa8\xd0\xb0\xd0\xb1\xd0\xbb\xd0\xbe\xd0\xbd THM"), data.ThmTemplate)) TTools->Modified();
+	if (ImGui::Button(NetAnomaly::Label("Use neutral RGBA THM", "\xd0\x9d\xd0\xb5\xd0\xb9\xd1\x82\xd1\x80\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd1\x8b\xd0\xb9 THM \xd0\xb4\xd0\xbb\xd1\x8f RGBA")))
 	{
 		data.ThmTemplate = "builtin\\rgba";
 		TTools->Modified();
 	}
-	if (ImGui::IsItemHovered()) ImGui::SetTooltip("Use when no game template is available. Saves a colour/weight pair, not a game shader.");
+	if (ImGui::IsItemHovered()) ImGui::SetTooltip(NetAnomaly::Label("Use when no game template is available. Saves a colour/weight pair, not a game shader.", "\xd0\x91\xd0\xb5\xd0\xb7 \xd0\xb8\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x88\xd0\xb0\xd0\xb1\xd0\xbb\xd0\xbe\xd0\xbd\xd0\xb0 \xd1\x81\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd1\x8f\xd1\x8e\xd1\x82\xd1\x81\xd1\x8f \xd1\x86\xd0\xb2\xd0\xb5\xd1\x82 \xd0\xb8 \xd0\xb2\xd0\xb5\xd1\x81\xd0\xb0 \xd0\xb1\xd0\xb5\xd0\xb7 \xd0\xb8\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb3\xd0\xbe \xd1\x88\xd0\xb5\xd0\xb9\xd0\xb4\xd0\xb5\xd1\x80\xd0\xb0."));
 
 	int step = IndexOf(ExportSteps, TTools->ExportStep);
-	if (ImGui::Combo("Mesh step", &step, ExportStepNames, IM_ARRAYSIZE(ExportStepNames)))
+	if (ImGui::Combo(NetAnomaly::Label("Mesh step", "\xd0\xa8\xd0\xb0\xd0\xb3 \xd1\x81\xd0\xb5\xd1\x82\xd0\xba\xd0\xb8"), &step, ExportStepNames, IM_ARRAYSIZE(ExportStepNames)))
 		TTools->ExportStep = ExportSteps[step];
 
 	int tex = IndexOf(TexSizes, TTools->ExportTexSize);
-	if (ImGui::Combo("Texture size", &tex, TexSizeNames, IM_ARRAYSIZE(TexSizeNames)))
+	if (ImGui::Combo(NetAnomaly::Label("Texture size", "\xd0\xa2\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd0\xb0"), &tex, TexSizeNames, IM_ARRAYSIZE(TexSizeNames)))
 		TTools->ExportTexSize = TexSizes[tex];
 
-	ImGui::TextDisabled("Object: %s", TTools->ObjectRef().c_str());
+	ImGui::TextDisabled(NetAnomaly::Label("Object: %s", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82 %s"), TTools->ObjectRef().c_str());
 
-	if (ImGui::Button("Export"))
+	if (ImGui::Button(NetAnomaly::Label("Export", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82")))
 		TTools->Export();
 	ImGui::SameLine();
-	if (ImGui::Button("Save to Level Library"))
+	if (ImGui::Button(NetAnomaly::Label("Save to Level Library", "\xd0\x92 \xd0\xb1\xd0\xb8\xd0\xb1\xd0\xbb\xd0\xb8\xd0\xbe\xd1\x82\xd0\xb5\xd0\xba\xd1\x83 \xd1\x83\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd1\x8f")))
 		TTools->ExportToLevelLibrary();
 }

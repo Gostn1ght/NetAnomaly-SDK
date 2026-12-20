@@ -8,8 +8,8 @@ std::array<ImColor, 26>* CurrentTheme = nullptr;
 
 std::array<ImColor, 26> DarkBlueTheme =
 {
-	ImColor(58, 58, 58, 255),     // Base Color
-	ImColor(237, 179, 90, 255),   // Accent Color
+	ImColor(68, 68, 68, 255),     // Base Color
+	ImColor(247, 194, 108, 255),   // Accent Color
 	ImColor(0.f, 0.f, 0.f, 0.1f), // ToolbarButtonTint
 	ImColor(0.f, 0.f, 0.f, 0.40f), // BackgroundTint
 	ImColor(0.f, 0.f, 0.f, 0.22f), // TableTint
@@ -19,9 +19,9 @@ std::array<ImColor, 26> DarkBlueTheme =
 	ImColor(1.f, 1.f, 1.f, 0.055f), // ButtonTint
 	ImColor(1.f, 1.f, 1.f, 0.15f), // ButtonBorderTint
 	ImColor(1.f, 1.f, 1.f, 0.72f), // ContentIconTint
-	ImColor(0.f, 0.f, 0.f, 0.38f), // PanelBackgroundTint
+	ImColor(0.f, 0.f, 0.f, 0.08f), // PanelBackgroundTint
 	ImColor(1.f, 1.f, 1.f, 0.095f), // HoverTint
-	ImColor(0.13f, 0.37f, 0.78f, 0.38f) // ActiveTint
+	ImColor(0.97f, 0.75f, 0.41f, 0.48f) // ActiveTint
 };
 
 std::array<ImColor, DarkBlueTheme.size()> VSTheme =

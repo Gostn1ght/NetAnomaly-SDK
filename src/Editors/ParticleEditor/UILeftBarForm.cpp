@@ -82,7 +82,7 @@ void UILeftBarForm::Draw()
 
 		ImGui::SetNextItemOpen(true, ImGuiCond_Once);
 
-		if (ImGui::TreeNode("Items"))
+		if (ImGui::TreeNode(NetAnomaly::Label("Items", "\xd0\xad\xd0\xbb\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82\xd1\x8b")))
 		{
 			ImGui::BeginGroup();
 			auto CurrentList = PTools->GetCurrentList();
@@ -92,7 +92,7 @@ void UILeftBarForm::Draw()
 			ImGui::TreePop();
 		}
 
-		if (ImGui::TreeNode("Reference List"))
+		if (ImGui::TreeNode(NetAnomaly::Label("Reference List", "\xd0\xa1\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba \xd1\x81\xd1\x81\xd1\x8b\xd0\xbb\xd0\xbe\xd0\xba")))
 		{
 			PTools->DrawReferenceList();
 			ImGui::TreePop();

@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "../../../Studio/Language.h"
 #include "ContentView.h"
 #pragma execution_character_set("utf-8")
 #include "../../UI/SdkBottomWorkspace.inl"
@@ -205,7 +206,7 @@ void CContentView::DrawFolderNode(FolderNode& Node)
 	ImGuiTreeNodeFlags Flags = ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_DrawLinesToNodes;
 	Flags |= Node.Children.empty() ? ImGuiTreeNodeFlags_Leaf : ImGuiTreeNodeFlags_OpenOnArrow;
 	// xroo: icon is a crutch. Should be maked separate with its own color.
-	const xr_string FolderLabel = Node.Name == "vehicles" && !IsSpawnElement ? "Транспорт###vehicles" : Node.Name;
+	const xr_string FolderLabel = Node.Name == "vehicles" && !IsSpawnElement ? NetAnomaly::Label("Vehicles###vehicles", "\xd0\xa2\xd1\x80\xd0\xb0\xd0\xbd\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82###vehicles") : Node.Name;
 	xr_string FolderName = xr_string(ICON_FA_FOLDER) + " " + FolderLabel;
 
 	bool Open = XRay::ImGui::TreeNodeEx(FolderName.c_str(), Flags);
@@ -255,7 +256,7 @@ void CContentView::DrawFolderTree()
 		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.f);
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { ImGui::GetStyle().FramePadding.y , RowPadding });
 		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, { 0.f, 0.5f });
-		if (ImGui::Button("Папки", { -0.01, 0 }))
+		if (ImGui::Button(NetAnomaly::Label("Folders", "\xd0\x9f\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb8"), { -0.01, 0 }))
 		{
 			SortAscending = !SortAscending;
 		}
@@ -483,10 +484,10 @@ void CContentView::DrawHeader()
 		if (ImGui::Button("+ Импорт OBJ##ImportStatic"))
 			StartAssetImport();
 		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-			ImGui::SetTooltip("%s", AssetImportProcess ? "Окно импорта уже открыто" : "Импортировать OBJ и текстуры как статическую модель");
+			ImGui::SetTooltip("%s", AssetImportProcess ? NetAnomaly::Label("Import already open", "\xd0\x9e\xd0\xba\xd0\xbd\xd0\xbe \xd0\xb8\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82\xd0\xb0 \xd1\x83\xd0\xb6\xd0\xb5 \xd0\xbe\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd0\xbe") : NetAnomaly::Label("Import OBJ and textures as a static model", "\xd0\x98\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c OBJ \xd0\xb8 \xd1\x82\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b \xd0\xba\xd0\xb0\xd0\xba \xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8\xd1\x87\xd0\xb5\xd1\x81\xd0\xba\xd1\x83\xd1\x8e \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c"));
 		ImGui::EndDisabled();
 		ImGui::SameLine(0, ToolbarPadding);
-		if (ImGui::Button("Проект###assetRoot"))
+		if (ImGui::Button(NetAnomaly::Label("Project###assetRoot", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb5\xd0\xba\xd1\x82###assetRoot")))
 		{
 			CurrentDir = RootDir;
 			IsSpawnElement = false;
@@ -590,7 +591,7 @@ void CContentView::DrawHeader()
 		ImVec2 IconSize = { IconHeight, IconHeight };
 		ImGui::SetNextItemWidth(FindSizeX - ToolbarPadding - Height - ToolbarPadding - IconSize.x);
 		ImGui::SetNextItemAllowOverlap();
-		if (ImGui::InputTextWithHint("##Search", "Поиск: 3+ символа", FindStr, sizeof(FindStr)))
+		if (ImGui::InputTextWithHint("##Search", NetAnomaly::Label("Search (3+ characters)", "\xd0\x9f\xd0\xbe\xd0\xb8\xd1\x81\xd0\xba: 3+ \xd1\x81\xd0\xb8\xd0\xbc\xd0\xb2\xd0\xbe\xd0\xbb\xd0\xb0"), FindStr, sizeof(FindStr)))
 		{
 			FindFile();
 		}
@@ -608,23 +609,23 @@ void CContentView::DrawHeader()
 
 		if (ImGui::BeginPopupContextItem("MenuCBPpp"))
 		{
-			if (ImGui::Checkbox("Показать THM", &IsThmMode) && !IsSpawnElement)
+			if (ImGui::Checkbox(NetAnomaly::Label("Show THM", "\xd0\x9f\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd1\x8c THM"), &IsThmMode) && !IsSpawnElement)
 			{
 				RescanDirectory();
 			}
-			if (ImGui::Checkbox("Показать временные файлы", &IsTempMode) && !IsSpawnElement)
+			if (ImGui::Checkbox(NetAnomaly::Label("Show temporary files", "\xd0\x9f\xd0\xbe\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\xd1\x82\xd1\x8c \xd0\xb2\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xbd\xd1\x8b\xd0\xb5 \xd1\x84\xd0\xb0\xd0\xb9\xd0\xbb\xd1\x8b"), &IsTempMode) && !IsSpawnElement)
 			{
 				RescanDirectory();
 			}
 			ImGui::Separator();
 
-			if (ImGui::BeginMenu("Вид"))
+			if (ImGui::BeginMenu(NetAnomaly::Label("View", "\xd0\x92\xd0\xb8\xd0\xb4")))
 			{
-				if (ImGui::MenuItem("Плитки"))
+				if (ImGui::MenuItem(NetAnomaly::Label("Tiles", "\xd0\x9f\xd0\xbb\xd0\xb8\xd1\x82\xd0\xba\xd0\xb8")))
 				{
 					ViewMode = EViewMode::Tile;
 				}
-				if (ImGui::MenuItem("Список"))
+				if (ImGui::MenuItem(NetAnomaly::Label("List", "\xd0\xa1\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba")))
 				{
 					ViewMode = EViewMode::List;
 				}
@@ -1799,7 +1800,7 @@ bool CContentView::DrawContext(const xr_path& Path)
 	{
 		if (Path.extension().string() == ".object")
 		{
-			if (ImGui::MenuItem("Открыть в библиотеке моделей"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Open in model library", "\xd0\x9e\xd1\x82\xd0\xba\xd1\x80\xd1\x8b\xd1\x82\xd1\x8c \xd0\xb2 \xd0\xb1\xd0\xb8\xd0\xb1\xd0\xbb\xd0\xb8\xd0\xbe\xd1\x82\xd0\xb5\xd0\xba\xd0\xb5 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xb9")))
 			{
 				CViewportMesh::Open(Path.xstring());
 			}

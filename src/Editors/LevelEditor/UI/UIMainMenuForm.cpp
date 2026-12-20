@@ -136,8 +136,8 @@ namespace LocalWater
 		static Fvector p{ 0.f, 0.f, 0.f };
 		static const char* status = nullptr;
 		ImGui::PushItemWidth(205.f);
-		ImGui::TextDisabled("Water surface only, not a swimming volume");
-		if (!collected || ImGui::Button("Refresh game textures"))
+		ImGui::TextDisabled(NetAnomaly::Label("Water surface only, not a swimming volume", "\xd0\xa2\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd0\xbf\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd1\x85\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c \xd0\xb2\xd0\xbe\xd0\xb4\xd1\x8b \xd0\xb1\xd0\xb5\xd0\xb7 \xd0\xb7\xd0\xbe\xd0\xbd\xd1\x8b \xd0\xbf\xd0\xbb\xd0\xb0\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f"));
+		if (!collected || ImGui::Button(NetAnomaly::Label("Refresh game textures", "\xd0\x9e\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb8\xd0\xb3\xd1\x80\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb5 \xd1\x82\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b")))
 		{
 			list.clear();
 			FS_FileSet files;
@@ -161,7 +161,7 @@ namespace LocalWater
 		ImGui::DragFloat("Width X, m", &width, 0.05f, 0.1f, 512.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 		ImGui::DragFloat("Depth Z, m", &length, 0.05f, 0.1f, 512.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 		ImGui::DragFloat3("Centre XYZ", &p.x, 0.05f);
-		if (ImGui::Button("Use selected object's position"))
+		if (ImGui::Button(NetAnomaly::Label("Use selected object's position", "\xd0\x9f\xd0\xbe\xd0\xb7\xd0\xb8\xd1\x86\xd0\xb8\xd1\x8f \xd0\xb2\xd1\x8b\xd0\xb1\xd1\x80\xd0\xb0\xd0\xbd\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd0\xb0")))
 		{
 			status = "Select one static object first.";
 			for (auto* item : Scene->ListObj(OBJCLASS_SCENEOBJECT))
@@ -173,14 +173,14 @@ namespace LocalWater
 			}
 		}
 		ImGui::BeginDisabled(list.empty());
-		if (ImGui::Button("Place local water"))
+		if (ImGui::Button(NetAnomaly::Label("Place local water", "\xd0\xa0\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb2\xd0\xbe\xd0\xb4\xd1\x83")))
 		{
 			status = Place(texture.c_str(), p, width, length);
 			if (!status) ImGui::CloseCurrentPopup();
 		}
 		ImGui::EndDisabled();
 		if (status) ImGui::TextColored(ImVec4(1.f, 0.7f, 0.4f, 1.f), "%s", status);
-		ImGui::TextDisabled("Move and scale after placing. Ctrl+Z undoes placement.");
+		ImGui::TextDisabled(NetAnomaly::Label("Move and scale after placing. Ctrl+Z undoes placement.", "\xd0\x9f\xd0\xbe\xd1\x81\xd0\xbb\xd0\xb5 \xd1\x80\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x89\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xd0\xbc\xd0\xbe\xd0\xb6\xd0\xbd\xd0\xbe \xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c \xd0\xbf\xd0\xbe\xd0\xbb\xd0\xbe\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 \xd0\xb8 \xd0\xbc\xd0\xb0\xd1\x81\xd1\x88\xd1\x82\xd0\xb0\xd0\xb1. Ctrl+Z \xd0\xbe\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd0\xb5\xd1\x82 \xd1\x80\xd0\xb0\xd0\xb7\xd0\xbc\xd0\xb5\xd1\x89\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5."));
 		ImGui::PopItemWidth();
 	}
 }
@@ -312,7 +312,7 @@ void UIMainMenuForm::Draw()
 				if (!EPrefs->scene_recent_list.empty())
 				{
 					ImGui::Separator();
-					if (ImGui::MenuItem("Clear List", ""))
+					if (ImGui::MenuItem(NetAnomaly::Label("Clear List", "\xd0\x9e\xd1\x87\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba"), ""))
 					{
 						EPrefs->scene_recent_list.clear();
 					}
@@ -332,10 +332,10 @@ void UIMainMenuForm::Draw()
 			{
 				auto* left = MainForm->GetLeftBarForm();
 				bool selected = left->HasPane(UILeftBarForm::Pane::World);
-				if (ImGui::MenuItemI("Свойства мира", ICON_FA_EARTH_EUROPE, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("World properties", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0 \xd0\xbc\xd0\xb8\xd1\x80\xd0\xb0"), ICON_FA_EARTH_EUROPE, "", &selected))
 					left->SetPane(UILeftBarForm::Pane::World, selected);
 
-				if (ImGui::MenuItemI("Export as archive", ICON_FA_FILE_ZIPPER))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Export as archive", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82 \xd0\xb2 \xd0\xb0\xd1\x80\xd1\x85\xd0\xb8\xd0\xb2"), ICON_FA_FILE_ZIPPER))
 				{
 					ExportLevelAsArchive();
 				}
@@ -346,13 +346,13 @@ void UIMainMenuForm::Draw()
 			{
 				DrawMenuItemI("Validate", ICON_FA_CIRCLE_CHECK, COMMAND_VALIDATE_SCENE);
 				ImGui::Separator();
-				ImGui::Checkbox("Validate at make", &Scene->IsValidateAtMake);
-				ImGui::Checkbox("Validate LODs", &Scene->IsValidateLODs);
-				ImGui::Checkbox("Validate Dublicate Names", &Scene->IsValidateDublicateNames);
+				ImGui::Checkbox(NetAnomaly::Label("Validate at make", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbf\xd1\x80\xd0\xb8 \xd1\x81\xd0\xb1\xd0\xbe\xd1\x80\xd0\xba\xd0\xb5"), &Scene->IsValidateAtMake);
+				ImGui::Checkbox(NetAnomaly::Label("Validate LODs", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c \xd1\x83\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd0\xb8 \xd0\xb4\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb7\xd0\xb0\xd1\x86\xd0\xb8\xd0\xb8"), &Scene->IsValidateLODs);
+				ImGui::Checkbox(NetAnomaly::Label("Validate Dublicate Names", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbf\xd0\xbe\xd0\xb2\xd1\x82\xd0\xbe\xd1\x80\xd1\x8b \xd0\xb8\xd0\xbc\xd1\x91\xd0\xbd"), &Scene->IsValidateDublicateNames);
 				ImGui::EndMenu();
 			}
 			ImGui::Separator();
-			if (ImGui::MenuItem("Summary Info", "")) 
+			if (ImGui::MenuItem(NetAnomaly::Label("Summary Info", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb4\xd0\xba\xd0\xb0"), ""))
 			{
 				ExecCommand(COMMAND_CLEAR_SCENE_SUMMARY);
 				ExecCommand(COMMAND_COLLECT_SCENE_SUMMARY);
@@ -368,11 +368,11 @@ void UIMainMenuForm::Draw()
 
 			DrawMenuItem("Clear Debug Draw", COMMAND_CLEAR_DEBUG_DRAW);
 			ImGui::Separator();
-			if (ImGui::MenuItemI("Export entire Scene as Obj", ICON_FA_FILE_EXPORT, ""))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Export entire Scene as Obj", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82 \xd1\x81\xd1\x86\xd0\xb5\xd0\xbd\xd1\x8b \xd0\xb2 OBJ"), ICON_FA_FILE_EXPORT, ""))
 			{
 				Scene->ExportObj(false);
 			}
-			if (ImGui::MenuItemI("Export selection as Obj", ICON_FA_FILE_EXPORT, ""))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Export selection as Obj", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82 \xd0\xb2\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xd0\xb2 OBJ"), ICON_FA_FILE_EXPORT, ""))
 			{
 				Scene->ExportObj(true);
 			}
@@ -383,7 +383,7 @@ void UIMainMenuForm::Draw()
 			if (ImGui::BeginMenuI("Make", ICON_FA_WRENCH))
 			{
 				DrawMenuItem("Make All", COMMAND_BUILD);
-				ImGui::Checkbox("Compile AI Map as Legacy", &Scene->IsAIMapDefaultLegacy);
+				ImGui::Checkbox(NetAnomaly::Label("Compile AI Map as Legacy", "\xd0\xa1\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd1\x82\xd1\x8c \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x83 \xd0\x98\xd0\x98 \xd0\xb2 \xd1\x81\xd1\x82\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbc \xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x82\xd0\xb5"), &Scene->IsAIMapDefaultLegacy);
 				ImGui::Separator();
 				DrawMenuItem("Make Game", COMMAND_MAKE_GAME);
 				DrawMenuItem("Make Puddles", COMMAND_MAKE_PUDDLES);
@@ -402,37 +402,37 @@ void UIMainMenuForm::Draw()
 			}
 			if (ImGui::BeginMenuI("Compile", ICON_FA_TROWEL_BRICKS))
 			{
-				if (ImGui::MenuItem("Geometry & Light", ""))
+				if (ImGui::MenuItem(NetAnomaly::Label("Geometry & Light", "\xd0\x93\xd0\xb5\xd0\xbe\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd0\xb8\xd1\x8f \xd0\xb8 \xd1\x81\xd0\xb2\xd0\xb5\xd1\x82"), ""))
 				{
 					LTools->RunXrLC();
 				}
-				if (ImGui::MenuItem("Detail Object Light", ""))
+				if (ImGui::MenuItem(NetAnomaly::Label("Detail Object Light", "\xd0\x9e\xd1\x81\xd0\xb2\xd0\xb5\xd1\x89\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 \xd0\xb4\xd0\xb5\xd1\x82\xd0\xb0\xd0\xbb\xd0\xb5\xd0\xb9"), ""))
 				{
 					LTools->RunXrDO();
 				}
-				if (ImGui::BeginMenu("AI-Map"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("AI-Map", "\xd0\x9a\xd0\xb0\xd1\x80\xd1\x82\xd0\xb0 \xd0\x98\xd0\x98")))
 				{
-					if (ImGui::MenuItem("High", ""))
+					if (ImGui::MenuItem(NetAnomaly::Label("High", "\xd0\x92\xd1\x8b\xd1\x81\xd0\xbe\xd0\xba\xd0\xbe\xd0\xb5"), ""))
 					{
 						LTools->RunXrAI_AIMap(false);
 					}
-					if (ImGui::MenuItem("Low", ""))
+					if (ImGui::MenuItem(NetAnomaly::Label("Low", "\xd0\x9d\xd0\xb8\xd0\xb7\xd0\xba\xd0\xbe\xd0\xb5"), ""))
 					{
 						LTools->RunXrAI_AIMap(true);
 					}
-					if (ImGui::MenuItem("Verify", ""))
+					if (ImGui::MenuItem(NetAnomaly::Label("Verify", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c"), ""))
 					{
 						LTools->RunXrAI_Verify();
 					}
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("Spawn"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Spawn", "\xd0\xa1\xd0\xbf\xd0\xb0\xd0\xb2\xd0\xbd")))
 				{
-					if (ImGui::MenuItem("Only current level", ""))
+					if (ImGui::MenuItem(NetAnomaly::Label("Only current level", "\xd0\xa2\xd0\xbe\xd0\xbb\xd1\x8c\xd0\xba\xd0\xbe \xd1\x82\xd0\xb5\xd0\xba\xd1\x83\xd1\x89\xd0\xb8\xd0\xb9 \xd1\x83\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd0\xbd\xd1\x8c"), ""))
 					{
 						LTools->RunXrAI_Spawn(true);
 					}
-					if (ImGui::MenuItem("All levels", ""))
+					if (ImGui::MenuItem(NetAnomaly::Label("All levels", "\xd0\x92\xd1\x81\xd0\xb5 \xd1\x83\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd0\xb8"), ""))
 					{
 						LTools->RunXrAI_Spawn(false);
 					}
@@ -455,7 +455,7 @@ void UIMainMenuForm::Draw()
 		}
 
 		if (ImGui::BeginMenu(NetAnomaly::Label("Objects###Objects", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b###Objects"))) {
-			if (ImGui::BeginMenu("Local water plane"))
+			if (ImGui::BeginMenu(NetAnomaly::Label("Local water plane", "\xd0\x9b\xd0\xbe\xd0\xba\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xb0\xd1\x8f \xd0\xbf\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd1\x85\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c \xd0\xb2\xd0\xbe\xd0\xb4\xd1\x8b")))
 			{
 				LocalWater::DrawMenu();
 				ImGui::EndMenu();
@@ -466,7 +466,7 @@ void UIMainMenuForm::Draw()
 			DrawMenuItem("Clip Editor", COMMAND_SHOW_CLIP_EDITOR);
 			DrawMenuItem("Multi Rename", COMMAND_MULTI_RENAME_OBJECTS);
 
-			if (ImGui::MenuItem("Multi Replace")) 
+			if (ImGui::MenuItem(NetAnomaly::Label("Multi Replace", "\xd0\x9c\xd0\xb0\xd1\x81\xd1\x81\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f \xd0\xb7\xd0\xb0\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0")))
 			{ 
 				UIReferenceReplacer* RefUI = new UIReferenceReplacer;
 				RefUI->UpdateReferences();
@@ -489,7 +489,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 
 			DrawMenuItemI("Edit minimap", ICON_FA_MAP, COMMAND_MINIMAP_EDITOR);
-			if (ImGui::MenuItemI("Sync THM", ICON_FA_REPEAT, ""))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Sync THM", "\xd0\xa1\xd0\xb8\xd0\xbd\xd1\x85\xd1\x80\xd0\xbe\xd0\xbd\xd0\xb8\xd0\xb7\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f THM"), ICON_FA_REPEAT, ""))
 			{
 				FS_FileSet      files;
 				FS.file_list(files, _textures_, FS_ListFiles, "*.thm");
@@ -555,7 +555,7 @@ void UIMainMenuForm::Draw()
 				if (ImGui::BeginMenu(NetAnomaly::Label("Fill Mode", "\xd0\x97\xd0\xb0\xd0\xbb\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0")))
 				{
 					bool selected[3] = { EDevice->dwFillMode == D3DFILL_POINT,EDevice->dwFillMode == D3DFILL_WIREFRAME,EDevice->dwFillMode == D3DFILL_SOLID };
-					if (ImGui::MenuItem("Point", "", &selected[0]))
+					if (ImGui::MenuItem(NetAnomaly::Label("Point", "\xd0\xa2\xd0\xbe\xd1\x87\xd0\xba\xd0\xb8"), "", &selected[0]))
 					{
 						EDevice->dwFillMode = D3DFILL_POINT;
 						UI->RedrawScene();
@@ -572,15 +572,15 @@ void UIMainMenuForm::Draw()
 					}
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("Shader Mode"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Shader Mode", "\xd0\x97\xd0\xb0\xd1\x82\xd0\xb5\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5")))
 				{
 					bool selected[2] = { EDevice->dwShadeMode == D3DSHADE_FLAT,EDevice->dwShadeMode == D3DSHADE_GOURAUD };
-					if (ImGui::MenuItem("Flat", "", &selected[0]))
+					if (ImGui::MenuItem(NetAnomaly::Label("Flat", "\xd0\x9f\xd0\xbb\xd0\xbe\xd1\x81\xd0\xba\xd0\xbe\xd0\xb5"), "", &selected[0]))
 					{
 						EDevice->dwShadeMode = D3DSHADE_FLAT;
 						UI->RedrawScene();
 					}
-					if (ImGui::MenuItem("Gouraud", "", &selected[1]))
+					if (ImGui::MenuItem(NetAnomaly::Label("Gouraud", "\xd0\x9f\xd0\xbe \xd0\x93\xd1\x83\xd1\x80\xd0\xbe"), "", &selected[1]))
 					{
 						EDevice->dwShadeMode = D3DSHADE_GOURAUD;
 						UI->RedrawScene();
@@ -598,7 +598,7 @@ void UIMainMenuForm::Draw()
 				ImGui::Separator();
 				{
 					bool selected = !Caps.bForceGPU_SW;
-					if (ImGui::MenuItem("RenderHW", "", &selected))
+					if (ImGui::MenuItem(NetAnomaly::Label("RenderHW", "\xd0\x90\xd0\xbf\xd0\xbf\xd0\xb0\xd1\x80\xd0\xb0\xd1\x82\xd0\xbd\xd1\x8b\xd0\xb9 \xd1\x80\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb5\xd1\x80"), "", &selected))
 					{
 						Caps.bForceGPU_SW = !selected;
 						UI->Resize();
@@ -607,7 +607,7 @@ void UIMainMenuForm::Draw()
 				ImGui::Separator();
 				{
 					bool selected = psDeviceFlags.test(rsFilterLinear);
-					if (ImGui::MenuItem("Filter Linear", "", &selected))
+					if (ImGui::MenuItem(NetAnomaly::Label("Filter Linear", "\xd0\x9b\xd0\xb8\xd0\xbd\xd0\xb5\xd0\xb9\xd0\xbd\xd1\x8b\xd0\xb9 \xd1\x84\xd0\xb8\xd0\xbb\xd1\x8c\xd1\x82\xd1\x80"), "", &selected))
 					{
 						psDeviceFlags.set(rsFilterLinear, selected);
 						UI->RedrawScene();
@@ -615,7 +615,7 @@ void UIMainMenuForm::Draw()
 				}
 				{
 					bool selected = psDeviceFlags.test(rsRenderTextures);
-					if (ImGui::MenuItem("Textures", "", &selected))
+					if (ImGui::MenuItem(NetAnomaly::Label("Textures", "\xd0\xa2\xd0\xb5\xd0\xba\xd1\x81\xd1\x82\xd1\x83\xd1\x80\xd1\x8b"), "", &selected))
 					{
 						psDeviceFlags.set(rsRenderTextures, selected);
 						UI->RedrawScene();
@@ -625,7 +625,7 @@ void UIMainMenuForm::Draw()
 			}
 			{
 				bool selected = psDeviceFlags.test(rsDrawGrid);
-				if (ImGui::MenuItemI("Draw Grid", ICON_FA_TABLE_CELLS, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Draw Grid", "\xd0\xa1\xd0\xb5\xd1\x82\xd0\xba\xd0\xb0"), ICON_FA_TABLE_CELLS, "", &selected))
 				{
 					psDeviceFlags.set(rsDrawGrid, selected);
 					UI->RedrawScene();
@@ -636,7 +636,7 @@ void UIMainMenuForm::Draw()
 				{
 					bool disabled = psDeviceFlags.test(rsDisableAxisCube);
 
-					if (ImGui::MenuItem("None", "", &disabled))
+					if (ImGui::MenuItem(NetAnomaly::Label("None", "\xd0\x9d\xd0\xb5\xd1\x82"), "", &disabled))
 					{
 						psDeviceFlags.set(rsDisableAxisCube, disabled);
 					}
@@ -648,11 +648,11 @@ void UIMainMenuForm::Draw()
 
 					(!psDeviceFlags.test(rsDrawAxis) ? selected_c : selected_a) = true;
 
-					if (ImGui::MenuItem("Axis", "", &selected_a))
+					if (ImGui::MenuItem(NetAnomaly::Label("Axis", "\xd0\x9e\xd1\x81\xd0\xb8"), "", &selected_a))
 					{
 						psDeviceFlags.set(rsDrawAxis, true);
 					}
-					if (ImGui::MenuItem("Cube", "", &selected_c))
+					if (ImGui::MenuItem(NetAnomaly::Label("Cube", "\xd0\x9a\xd1\x83\xd0\xb1"), "", &selected_c))
 					{
 						psDeviceFlags.set(rsDrawAxis, false);
 					}
@@ -664,7 +664,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsFog);
-				if (ImGui::MenuItemI("Fog", ICON_FA_CLOUD, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Fog", "\xd0\xa2\xd1\x83\xd0\xbc\xd0\xb0\xd0\xbd"), ICON_FA_CLOUD, "", &selected))
 				{
 					psDeviceFlags.set(rsFog, selected);
 					UI->RedrawScene();
@@ -675,7 +675,7 @@ void UIMainMenuForm::Draw()
 				if (ImGui::BeginMenuI("Environment", ICON_FA_CLOUD_SUN))
 				{
                     {
-                        if (ImGui::Button("Weather properties"))
+                        if (ImGui::Button(NetAnomaly::Label("Weather properties", "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b \xd0\xbf\xd0\xbe\xd0\xb3\xd0\xbe\xd0\xb4\xd1\x8b")))
                         {
                             ExecCommand(COMMAND_WEATHER_PROPERTIES);
                         }
@@ -683,7 +683,7 @@ void UIMainMenuForm::Draw()
                             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
                     }
 					bool selected = !psDeviceFlags.test(rsEnvironment);
-					if (ImGui::MenuItem("None", "", &selected))
+					if (ImGui::MenuItem(NetAnomaly::Label("None", "\xd0\x9d\xd0\xb5\xd1\x82"), "", &selected))
 					{
 						psDeviceFlags.set(rsEnvironment, false);
 						UI->RedrawScene();
@@ -710,14 +710,14 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsMuteSounds);
-				if (ImGui::MenuItemI("Mute Sounds", ICON_FA_VOLUME_XMARK, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Mute Sounds", "\xd0\x9e\xd1\x82\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb2\xd1\x83\xd0\xba"), ICON_FA_VOLUME_XMARK, "", &selected))
 				{
 					psDeviceFlags.set(rsMuteSounds, selected);
 				}
 			}
 			{
 				bool selected = psDeviceFlags.test(rsRenderRealTime);
-				if (ImGui::MenuItemI("Real Time", ICON_FA_HOURGLASS_HALF, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Real Time", "\xd0\x92 \xd1\x80\xd0\xb5\xd0\xb0\xd0\xbb\xd1\x8c\xd0\xbd\xd0\xbe\xd0\xbc \xd0\xb2\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb8"), ICON_FA_HOURGLASS_HALF, "", &selected))
 				{
 					psDeviceFlags.set(rsRenderRealTime, selected);
 				}
@@ -725,7 +725,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 			{
 				bool selected = psDeviceFlags.test(rsStatistic);
-				if (ImGui::MenuItem("FPS и статистика", "", &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("FPS and statistics", "FPS \xd0\xb8 \xd1\x81\xd1\x82\xd0\xb0\xd1\x82\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8\xd0\xba\xd0\xb0"), "", &selected))
 				{
 					psDeviceFlags.set(rsStatistic, selected);
 					UI->RedrawScene();
@@ -738,7 +738,7 @@ void UIMainMenuForm::Draw()
 		{
 			DrawMenuItemI("Light Anim Editor", ICON_FA_LIGHTBULB, COMMAND_LIGHTANIM_EDITOR);
 
-			if (ImGui::MenuItemI("Macro Editor", ICON_FA_SQUARE_SHARE_NODES, ""))
+			if (ImGui::MenuItemI(NetAnomaly::Label("Macro Editor", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80 \xd0\xbc\xd0\xb0\xd0\xba\xd1\x80\xd0\xbe\xd1\x81\xd0\xbe\xd0\xb2"), ICON_FA_SQUARE_SHARE_NODES, ""))
 			{
 				static CUIMacroView* View = nullptr;
 				if (View == nullptr)
@@ -754,7 +754,7 @@ void UIMainMenuForm::Draw()
 
 			{
 				bool selected = MainForm->GetLeftBarForm()->IsShowSnapList();
-				if (ImGui::MenuItem("Привязка в панели «Сцена»", "", &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("Snapping in Scene panel", "\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd1\x8f\xd0\xb7\xd0\xba\xd0\xb0 \xd0\xb2 \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd0\xb8 \xc2\xab\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0\xc2\xbb"), "", &selected))
 				{
 					MainForm->GetLeftBarForm()->ShowSnapList(selected);
 				}
@@ -762,21 +762,21 @@ void UIMainMenuForm::Draw()
 			{
 				auto* left = MainForm->GetLeftBarForm();
 				bool selected = left->HasPane(UILeftBarForm::Pane::Properties);
-				if (ImGui::MenuItemI("Свойства объекта", ICON_FA_GEAR, "", &selected))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Object properties", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0 \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd0\xb0"), ICON_FA_GEAR, "", &selected))
 					left->SetPane(UILeftBarForm::Pane::Properties, selected);
 				selected = left->HasPane(UILeftBarForm::Pane::Placed);
-				if (ImGui::MenuItem("Объекты на карте", "", &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("Placed objects", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b \xd0\xbd\xd0\xb0 \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd0\xb5"), "", &selected))
 					left->SetPane(UILeftBarForm::Pane::Placed, selected);
 			}
 			{
 				auto* left = MainForm->GetLeftBarForm();
 				bool selected = left->HasPane(UILeftBarForm::Pane::Log);
-				if (ImGui::MenuItem("Журнал", *GetCommandShortcat(COMMAND_LOG_COMMANDS), &selected))
+				if (ImGui::MenuItem(NetAnomaly::Label("Log", "\xd0\x96\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb"), *GetCommandShortcat(COMMAND_LOG_COMMANDS), &selected))
 					left->SetPane(UILeftBarForm::Pane::Log, selected);
 
 				CUIThemeManager& ThemeInstance = CUIThemeManager::Get();
 				bool selected2 = !ThemeInstance.IsClosed();
-				if (ImGui::MenuItemI("Theme", ICON_FA_PAINT_ROLLER, "", &selected2))
+				if (ImGui::MenuItemI(NetAnomaly::Label("Theme", "\xd0\xa2\xd0\xb5\xd0\xbc\xd0\xb0"), ICON_FA_PAINT_ROLLER, "", &selected2))
 				{
 					if (selected2)
 					{
@@ -794,7 +794,7 @@ void UIMainMenuForm::Draw()
 			ImGui::Separator();
 
 			{
-				if (ImGui::MenuItemI("UI Widgets Test", ICON_FA_FLASK, ""))
+				if (ImGui::MenuItemI(NetAnomaly::Label("UI Widgets Test", "\xd0\xa2\xd0\xb5\xd1\x81\xd1\x82 \xd0\xb8\xd0\xbd\xd1\x82\xd0\xb5\xd1\x80\xd1\x84\xd0\xb5\xd0\xb9\xd1\x81\xd0\xb0"), ICON_FA_FLASK, ""))
 				{
 					auto& W = CUIWidgetsTest::Instance();
 
@@ -809,12 +809,12 @@ void UIMainMenuForm::Draw()
 		}
 
 		if (ImGui::BeginMenu(NetAnomaly::Label("Help###Help", "\xd0\xa1\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0###Help"))) {
-			if (ImGui::MenuItem("Wiki", ""))
+			if (ImGui::MenuItem(NetAnomaly::Label("Wiki", "\xd0\xa1\xd0\xbf\xd1\x80\xd0\xb0\xd0\xb2\xd0\xba\xd0\xb0"), ""))
 			{
 
 			}
 			ImGui::Separator();
-			if (ImGui::MenuItem("About...", ""))
+			if (ImGui::MenuItem(NetAnomaly::Label("About...", "\xd0\x9e \xd0\xbf\xd1\x80\xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbc\xd0\xbc\xd0\xb5..."), ""))
 			{
 				CUIHelp::Instance().Show();
 				UI->Push(&CUIHelp::Instance(), false);
@@ -827,7 +827,7 @@ void UIMainMenuForm::Draw()
 			CPluginsManagers& PlugMngr = CPluginsManagers::Instance();
 
 			bool NeedReinit = false;
-			if (ImGui::MenuItem("Reinit"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Reinit", "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb7\xd0\xb0\xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c")))
 			{
 				PlugMngr.Reinit();
 			}

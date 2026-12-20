@@ -173,16 +173,14 @@ void UIPropertiesForm::Draw()
 		ImGui::BeginChild("##Content", { -2.f, 0.f }, ImGuiChildFlags_AutoResizeY);
 	}
 
-	static constexpr ImGuiTableFlags DefFlags = ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable;
-	ImGuiTableFlags Flags = DefFlags | (IsFitMode ? ImGuiTableFlags_SizingFixedFit : ImGuiTableFlags_Resizable);
+	constexpr ImGuiTableFlags Flags = ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
 
 	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0, ImGui::GetStyle().CellPadding.y));
 
-	const float NameWidth = ImGui::GetContentRegionAvail().x * 0.43f;
-	if (ImGui::BeginTable("props", 2, Flags))
+	if (ImGui::BeginTable("##StudioProperties", 2, Flags))
 	{
-		ImGui::TableSetupColumn(NetAnomaly::Label(" Name", " \xd0\x98\xd0\xbc\xd1\x8f"), ImGuiTableColumnFlags_WidthFixed, NameWidth);
-		ImGui::TableSetupColumn(NetAnomaly::Label(" Prop", " \xd0\x97\xd0\xbd\xd0\xb0\xd1\x87\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5"), ImGuiTableColumnFlags_WidthStretch);
+		ImGui::TableSetupColumn(NetAnomaly::Label(" Name", " \xd0\x98\xd0\xbc\xd1\x8f"), ImGuiTableColumnFlags_WidthStretch, 0.43f);
+		ImGui::TableSetupColumn(NetAnomaly::Label(" Prop", " \xd0\x97\xd0\xbd\xd0\xb0\xd1\x87\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5"), ImGuiTableColumnFlags_WidthStretch, 0.57f);
 		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 		ImGui::TableHeadersRow();
 		ImGui::PopStyleColor();

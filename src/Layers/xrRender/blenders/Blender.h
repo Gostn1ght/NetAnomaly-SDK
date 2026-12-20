@@ -47,6 +47,7 @@ public:
 	static			IBlender*	Create			(CLASS_ID cls);
 	static			void		CreatePalette	(xr_vector<IBlender*> & palette);
 	
+	const char* GetBaseTexture() const { return oT_Name; }
 	CBlender_DESC&				getDescription	()	{return description;}
 	virtual 		const char*		getName			()	{return description.cName;}
 	virtual			const char*		getComment		()	= 0;

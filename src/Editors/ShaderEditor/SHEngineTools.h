@@ -41,6 +41,9 @@ class CSHEngineTools: public ISHTools
 
 	u32						m_PreviewObjectType;
 	CEditableObject*		m_PreviewObject;
+	xr_string PreviewTexture;
+	xr_string PreviewShader;
+	void ReleasePreview();
     bool					m_bCustomEditObject;
 
 	bool					m_bFreezeUpdate;

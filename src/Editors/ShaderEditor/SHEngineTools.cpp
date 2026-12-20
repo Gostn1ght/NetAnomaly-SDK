@@ -81,7 +81,7 @@ bool CSHEngineTools::OnCreate()
 
 void CSHEngineTools::OnDestroy()
 {
-	Lib.RemoveEditObject(m_PreviewObject);
+	ReleasePreview();
 	// free palette
 	for (TemplateIt it=m_TemplatePalette.begin(); it!=m_TemplatePalette.end(); it++)
 		xr_delete(*it);
@@ -118,6 +118,18 @@ bool CSHEngineTools::OnPreviewObjectRefChange(PropValue* sender, u32& new_val)
 	return true;
 }
 
+void CSHEngineTools::ReleasePreview()
+{
+	if (m_PreviewObject && m_PreviewObject->FirstSurface() != m_PreviewObject->LastSurface())
+	{
+		CSurface* Surface = *m_PreviewObject->FirstSurface();
+		Surface->SetTexture(PreviewTexture.c_str());
+		Surface->SetShader(PreviewShader.c_str());
+		m_PreviewObject->OnDeviceDestroy();
+	}
+	Lib.RemoveEditObject(m_PreviewObject);
+}
+
 void CSHEngineTools::OnPreviewObjectRefChange(const char* fn)
 {
 	string_path m_current;
@@ -129,8 +141,14 @@ void CSHEngineTools::OnPreviewObjectRefChange(const char* fn)
 
 	if (xr_strcmp(m_current, m_new) != 0)
 	{
-		Lib.RemoveEditObject(m_PreviewObject);
+		ReleasePreview();
 		m_PreviewObject = (fn && fn[0]) ? Lib.CreateEditObject(fn) : 0;
+		if (m_PreviewObject && m_PreviewObject->FirstSurface() != m_PreviewObject->LastSurface())
+		{
+			CSurface* Surface = *m_PreviewObject->FirstSurface();
+			PreviewTexture = Surface->_Texture();
+			PreviewShader = Surface->_ShaderName();
+		}
 		ZoomObject(false);
 		UpdateObjectShader();
 		UI->RedrawScene();
@@ -868,23 +886,12 @@ void CSHEngineTools::UpdateObjectShader()
 {
 	// apply this shader to non custom object
 	CEditableObject* E = m_PreviewObject;
-	if (E&&!m_bCustomEditObject){
-		CSurface* surf = *E->FirstSurface(); R_ASSERT(surf);
-/*
-		u32 cnt = _GetItemCount(surf->_Texture());
-		string512 	tex; 
-		string128 	elem;
-		if (0==cnt){
-			strcpy	(elem,"$shadertest");
-		}else{
-			_GetItem(surf->_Texture(),0,elem);
-		}
-		strcpy		(tex,surf->_Texture());
-		for (int i=cnt; i<8; i++){ strcat(tex,","); strcat(tex,elem);}
-		surf->SetTexture(tex);
-*/
-		if (m_CurrentBlender)	surf->SetShader(m_CurrentBlender->getName());
-		else					surf->SetShader("editor\\wire");
+	if (E && !m_bCustomEditObject && E->FirstSurface() != E->LastSurface())
+	{
+		CSurface* Surface = *E->FirstSurface();
+		const char* Texture = m_CurrentBlender ? m_CurrentBlender->GetBaseTexture() : nullptr;
+		Surface->SetTexture(Texture && *Texture && *Texture != '$' ? Texture : PreviewTexture.c_str());
+		Surface->SetShader(m_CurrentBlender ? m_CurrentBlender->getName() : "editor\wire");
 		UI->RedrawScene();
 		E->OnDeviceDestroy();
 	}

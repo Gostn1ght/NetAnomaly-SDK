@@ -81,6 +81,7 @@ public:
 	EEditMode			m_EditMode;
     UIPropertiesForm*       m_ObjectProps;
     UIPropertiesForm*		m_ItemProps;
+	void DrawPlayback();
 	PEd::ListTypeBase	m_SelectedTypes = PEd::ListTypeBase(PEd::LisType::All);
 	xr_map<PEd::ListTypeBase, UIItemListForm*> m_PList;
     UIItemListForm*         m_RList;

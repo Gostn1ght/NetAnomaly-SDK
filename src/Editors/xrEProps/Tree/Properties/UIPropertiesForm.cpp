@@ -182,9 +182,10 @@ void UIPropertiesForm::Draw()
 
 	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0, ImGui::GetStyle().CellPadding.y));
 
+	const float NameWidth = ImGui::GetContentRegionAvail().x * 0.4f;
 	if (ImGui::BeginTable("props", 2, Flags))
 	{
-		ImGui::TableSetupColumn(" Name", ImGuiTableColumnFlags_WidthFixed, 0.0f);
+		ImGui::TableSetupColumn(" Name", ImGuiTableColumnFlags_WidthFixed, NameWidth);
 		ImGui::TableSetupColumn(" Prop", ImGuiTableColumnFlags_WidthStretch);
 		ImGui::TableHeadersRow();
 

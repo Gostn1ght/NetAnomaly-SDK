@@ -11,6 +11,7 @@ UIRightBarForm::~UIRightBarForm()
 void UIRightBarForm::Draw()
 {
 	ImGui::Begin("RightBar", 0);
+	PTools->DrawPlayback();
 
 	if (ImGui::TreeNode("Custom Object"))
 	{

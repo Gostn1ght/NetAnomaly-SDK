@@ -4,6 +4,12 @@
 
 
 #include "UI_ParticleTools.h"
+#include "../Studio/Language.h"
+
+namespace
+{
+	bool ShowParticlePositions = false;
+}
 
 #include "../../Layers/xrRender/ParticleAnimCurve.h"
 #include "../../xrEngine/ObjectAnimator.h"
@@ -212,6 +218,22 @@ void CParticleTool::Render()
     ((CRender*)::Render)->Models->RenderSingle(m_EditPG,Fidentity,1.f);
     ((CRender*)::Render)->Models->RenderSingle(m_EditPE,Fidentity,1.f);
 
+	if (ShowParticlePositions && m_EditMode == emEffect && m_EditPE)
+	{
+		xrCriticalSectionGuard Guard(&m_EditPE->onframe_lock);
+		PAPI::Particle* Particles = nullptr;
+		u32 Count = 0;
+		m_EditPE->Pholder.GetParticles(Particles, Count);
+		for (u32 Index = 0; Index < Count && Index < 512; ++Index)
+		{
+			Fvector Point = Particles[Index].pos;
+			if (m_EditPE->m_RT_Flags.is(PS::CParticleEffect::flRT_XFORM))
+			{
+				m_EditPE->m_XFORM.transform_tiny(Point);
+			}
+			DU_impl.DrawCross(Point, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0.045f, 0xffffb847);
+		}
+	}
     if (m_Flags.is(flAnimatedPath))
     {
         m_ParentAnimator->DrawPath();
@@ -219,6 +241,32 @@ void CParticleTool::Render()
 
 //.    if (psDeviceFlags.is(rsEnvironment)) g_pGamePersistent->Environment().RenderLast	();
     inherited::Render	();
+}
+
+void CParticleTool::DrawPlayback()
+{
+	if (!m_bReady || (m_EditMode != emEffect && m_EditMode != emGroup))
+	{
+		return;
+	}
+	if (ImGui::Button(NetAnomaly::Label("Play", "\xd0\x9f\xd1\x83\xd1\x81\xd0\xba")))
+	{
+		PlayCurrent();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button(NetAnomaly::Label("Stop", "\xd0\xa1\xd1\x82\xd0\xbe\xd0\xbf")))
+	{
+		StopCurrent(false);
+	}
+	ImGui::SameLine();
+	const bool Group = m_EditMode == emGroup;
+	const bool Playing = Group ? m_EditPG->IsPlaying() : m_EditPE->IsPlaying();
+	const u32 Count = Group ? m_EditPG->SpriteCount() : m_EditPE->SpriteCount();
+	ImGui::Text("%s  %u", Playing ? NetAnomaly::Label("Playing", "\xd0\x98\xd0\xb3\xd1\x80\xd0\xb0\xd0\xb5\xd1\x82") : NetAnomaly::Label("Stopped", "\xd0\x9e\xd1\x81\xd1\x82\xd0\xb0\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xbe"), Count);
+	if (!Group && ImGui::Checkbox(NetAnomaly::Label("Particle positions (512 max)", "\xd0\x9f\xd0\xbe\xd0\xb7\xd0\xb8\xd1\x86\xd0\xb8\xd0\xb8\x20\xd1\x87\xd0\xb0\xd1\x81\xd1\x82\xd0\xb8\xd1\x86\x20\x28\xd0\xb4\xd0\xbe\x20\x35\x31\x32\x29"), &ShowParticlePositions))
+	{
+		UI->RedrawScene();
+	}
 }
 
 void CParticleTool::OnFrame()
@@ -263,6 +311,10 @@ void CParticleTool::OnFrame()
 
     m_EditPE->OnFrame(EDevice->dwTimeDelta);
     m_EditPG->OnFrame(EDevice->dwTimeDelta);
+	if (m_EditPE->IsPlaying() || m_EditPG->IsPlaying())
+	{
+		UI->RedrawScene();
+	}
 
 	if (m_Flags.is(flRefreshProps))
     	RealUpdateProperties();

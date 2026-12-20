@@ -26,6 +26,7 @@ private:
     bool m_SnapListMode;
     int m_SnapItem_Current;
     bool m_DockInitialized = false;
+    bool m_SeparateInspector = false;
     bool m_FocusRequest = false;
     Pane m_Request = Pane::None;
 };

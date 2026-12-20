@@ -89,8 +89,8 @@ using FLvertexIt = FLvertexVec::iterator;
 static FLvertexVec 	m_GridPoints;
 
 u32 m_ColorAxis	= 0xff000000;
-u32 m_ColorGrid	= 0xff909090;
-u32 m_ColorGridTh = 0xffb4b4b4;
+u32 m_ColorGrid	= 0xff5a646e;
+u32 m_ColorGridTh = 0xff74808a;
 u32 m_SelectionRect=D3DCOLOR_RGBA(127,255,127,64);
 
 u32 m_ColorSafeRect = 0xffB040B0;
@@ -174,7 +174,7 @@ void CDrawUtilities::UpdateGrid(int number_of_cell, float square_size, int subdi
 				right.p.z = m_GridCounts[1]*m_GridStep.y;
 				left.p.x = i*m_GridStep.x;
 				right.p.x = left.p.x;
-				left.color = (i%m_GridSubDiv[0]) ? m_ColorGrid : m_ColorGridTh;
+				left.color = i == 0 ? 0xff678cbe : ((i % m_GridSubDiv[0]) ? m_ColorGrid : m_ColorGridTh);
 				right.color = left.color;
 				m_GridPoints.push_back( left );
 				m_GridPoints.push_back( right );
@@ -186,7 +186,7 @@ void CDrawUtilities::UpdateGrid(int number_of_cell, float square_size, int subdi
 				right.p.x = m_GridCounts[0]*m_GridStep.x;
 				left.p.z = i*m_GridStep.y;
 				right.p.z = left.p.z;
-				left.color = (i%m_GridSubDiv[1]) ? m_ColorGrid : m_ColorGridTh;
+				left.color = i == 0 ? 0xffba7165 : ((i % m_GridSubDiv[1]) ? m_ColorGrid : m_ColorGridTh);
 				right.color = left.color;
 				m_GridPoints.push_back( left );
 				m_GridPoints.push_back( right );

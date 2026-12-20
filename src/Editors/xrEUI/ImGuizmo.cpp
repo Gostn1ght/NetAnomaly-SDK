@@ -3022,8 +3022,20 @@ namespace IMGUIZMO_NAMESPACE
                // draw face with lighter color
                if (iPass)
                {
-                  ImU32 directionColor = GetColorU32(DIRECTION_X + normalIndex);
-                  gContext.mDrawList->AddConvexPolyFilled(faceCoordsScreen, 4, (directionColor | IM_COL32(0x80, 0x80, 0x80, 0x80)) | (isInside ? IM_COL32(0x08, 0x08, 0x08, 0) : 0));
+                  const ImU32 Sides[] = { IM_COL32(139, 82, 77, 238), IM_COL32(79, 125, 99, 238), IM_COL32(76, 107, 147, 238) };
+                  gContext.mDrawList->AddConvexPolyFilled(faceCoordsScreen, 4, Sides[normalIndex]);
+                  if (iPanel == 4)
+                  {
+                     const ImVec2 Center = (faceCoordsScreen[0] + faceCoordsScreen[2]) * .5f;
+                     const float Width = fabsf(faceCoordsScreen[2].x - faceCoordsScreen[0].x);
+                     const float Height = fabsf(faceCoordsScreen[2].y - faceCoordsScreen[0].y);
+                     const char* Axes[] = { "X", "Y", "Z" };
+                     const auto LabelSize = ImGui::CalcTextSize(Axes[normalIndex]);
+                     if (Width > LabelSize.x && Height > LabelSize.y)
+                     {
+                        gContext.mDrawList->AddText(Center - LabelSize * .5f, IM_COL32(250, 250, 250, 255), Axes[normalIndex]);
+                     }
+                  }
                   if (boxes[boxCoordInt])
                   {
                      gContext.mDrawList->AddConvexPolyFilled(faceCoordsScreen, 4, IM_COL32(0xF0, 0xA0, 0x60, 0x80));

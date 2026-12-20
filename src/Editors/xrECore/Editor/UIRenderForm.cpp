@@ -267,8 +267,9 @@ void UIRenderForm::DrawVP()
 
 				float calcSide = (canvas_size.x > canvas_size.y) ? canvas_size.y : canvas_size.x;
 
-				ImVec2 size{ calcSide * 0.15f, calcSide * 0.15f };
-				ImVec2 pos{ canvas_pos.x + canvas_size.x - size.x, canvas_pos.y + ToolbarHeight };
+				const float Side = ImMin(calcSide * .19f, 94.f * ScreenDPI);
+				ImVec2 size{ Side, Side };
+				ImVec2 pos{ canvas_pos.x + canvas_size.x - size.x - 6.f, canvas_pos.y + ToolbarHeight + 4.f };
 
 				//Device.mView for only read
 				Fmatrix TempViewMatrix = Device.mView;

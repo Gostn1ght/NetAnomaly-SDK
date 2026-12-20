@@ -1,10 +1,48 @@
 #include "stdafx.h"
+#include "../Studio/PanelControls.h"
 #include "TerrainPanels.h"
 #include "TerrainWeights.h"
 #include "TerrainLayerUI.h"
 
 namespace
 {
+	void BrushSlider(const char* Caption, float* Value, float Minimum, float Maximum, const char* Format, ImGuiSliderFlags Flags)
+	{
+		const float Width = ImGui::GetContentRegionAvail().x;
+		const float Font = ImGui::GetFontSize();
+		const float LabelWidth = std::min(Width * .34f, Font * 7.f);
+		const float FieldWidth = Font * 4.6f;
+		ImGui::PushID(Caption);
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(Caption);
+		if (Width > Font * 15.f)
+		{
+			ImGui::SameLine(ImGui::GetCursorPosX() + LabelWidth);
+		}
+		const float Remaining = ImGui::GetContentRegionAvail().x;
+		const bool Wide = Remaining > FieldWidth * 2.f;
+		const float TrackWidth = Wide ? Remaining - FieldWidth - ImGui::GetStyle().ItemSpacing.x : Remaining;
+		ImGui::SetNextItemWidth(TrackWidth);
+		if (Wide)
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetIO().KeyCtrl || ImGui::GetIO().WantTextInput ? ImGui::GetColorU32(ImGuiCol_Text) : IM_COL32(0, 0, 0, 0));
+		}
+		ImGui::SliderFloat("##value", Value, Minimum, Maximum, Format, Flags);
+		if (Wide)
+		{
+			ImGui::PopStyleColor();
+			ImGui::SameLine();
+			char Number[32];
+			xr_sprintf(Number, Format, *Value);
+			const auto Start = ImGui::GetCursorScreenPos();
+			auto* Draw = ImGui::GetWindowDrawList();
+			Draw->AddRectFilled(Start, {Start.x + FieldWidth, Start.y + ImGui::GetFrameHeight()}, ImGui::GetColorU32(ImGuiCol_FrameBg), 1.f);
+			Draw->AddText({Start.x + FieldWidth - ImGui::CalcTextSize(Number).x - 5.f, Start.y + ImGui::GetStyle().FramePadding.y}, ImGui::GetColorU32(ImGuiCol_Text), Number);
+			ImGui::Dummy({FieldWidth, ImGui::GetFrameHeight()});
+		}
+		ImGui::PopID();
+	}
+
 	constexpr int Resolutions[] = { 129, 257, 513, 1025, 2049 };
 	constexpr const char* ResolutionNames[] = { "129", "257", "513", "1025", "2049" };
 	constexpr int ExportSteps[] = { 1, 2, 4 };
@@ -127,16 +165,30 @@ void UILeftBarForm::DrawBrush()
 	if (!ImGui::CollapsingHeader(NetAnomaly::Label("Brush", "\xd0\x9a\xd0\xb8\xd1\x81\xd1\x82\xd1\x8c")))
 		return;
 
-	int brush = int(TTools->Brush);
-	ImGui::RadioButton(NetAnomaly::Label("Raise", "\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Raise)); ImGui::SameLine();
-	ImGui::RadioButton(NetAnomaly::Label("Lower", "\xd0\x9e\xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Lower)); ImGui::SameLine();
-	ImGui::RadioButton(NetAnomaly::Label("Smooth", "\xd0\xa1\xd0\xb3\xd0\xbb\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Smooth));
-	ImGui::RadioButton(NetAnomaly::Label("Flatten", "\xd0\x92\xd1\x8b\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c"), &brush, int(ETerrainBrush::Flatten)); ImGui::SameLine();
-	ImGui::RadioButton(NetAnomaly::Label("Noise", "\xd0\xa8\xd1\x83\xd0\xbc"), &brush, int(ETerrainBrush::Noise)); ImGui::SameLine();
-	if (ImGui::RadioButton(NetAnomaly::Label("Paint", "\xd0\x9a\xd1\x80\xd0\xb0\xd1\x81\xd0\xba\xd0\xb0"), &brush, int(ETerrainBrush::Paint))) TTools->SetGrassOverlay(false);
-	if (ImGui::RadioButton(NetAnomaly::Label("Grass density", "\xd0\x93\xd1\x83\xd1\x81\xd1\x82\xd0\xbe\xd1\x82\xd0\xb0 \xd1\x82\xd1\x80\xd0\xb0\xd0\xb2\xd1\x8b"), &brush, int(ETerrainBrush::Grass)))
-		TTools->SetGrassOverlay(true);
-	TTools->Brush = ETerrainBrush(brush);
+	const float Third = NetAnomaly::Panel::ColumnWidth(3);
+	const float Half = NetAnomaly::Panel::ColumnWidth(2);
+	const auto Mode = [](const char* Caption, ETerrainBrush Value, float Width)
+	{
+		if (NetAnomaly::Panel::Choice(Caption, TTools->Brush == Value, Width))
+		{
+			if (Value == ETerrainBrush::Paint || Value == ETerrainBrush::Grass)
+			{
+				TTools->SetGrassOverlay(Value == ETerrainBrush::Grass);
+			}
+			TTools->Brush = Value;
+		}
+	};
+	Mode(NetAnomaly::Label("Raise", "\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c"), ETerrainBrush::Raise, Third);
+	ImGui::SameLine();
+	Mode(NetAnomaly::Label("Lower", "\xd0\x9e\xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c"), ETerrainBrush::Lower, Third);
+	ImGui::SameLine();
+	Mode(NetAnomaly::Label("Smooth", "\xd0\xa1\xd0\xb3\xd0\xbb\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x82\xd1\x8c"), ETerrainBrush::Smooth, Third);
+	Mode(NetAnomaly::Label("Flatten", "\xd0\x92\xd1\x8b\xd1\x80\xd0\xbe\xd0\xb2\xd0\xbd\xd1\x8f\xd1\x82\xd1\x8c"), ETerrainBrush::Flatten, Third);
+	ImGui::SameLine();
+	Mode(NetAnomaly::Label("Noise", "\xd0\xa8\xd1\x83\xd0\xbc"), ETerrainBrush::Noise, Third);
+	ImGui::SameLine();
+	Mode(NetAnomaly::Label("Paint", "\xd0\x9a\xd1\x80\xd0\xb0\xd1\x81\xd0\xba\xd0\xb0"), ETerrainBrush::Paint, Third);
+	Mode(NetAnomaly::Label("Grass density", "\xd0\x93\xd1\x83\xd1\x81\xd1\x82\xd0\xbe\xd1\x82\xd0\xb0 \xd1\x82\xd1\x80\xd0\xb0\xd0\xb2\xd1\x8b"), ETerrainBrush::Grass, Half);
 	bool overlay = TTools->GrassOverlay;
 	ImGui::SameLine();
 	if (ImGui::Checkbox(NetAnomaly::Label("Heat map", "\xd0\x9a\xd0\xb0\xd1\x80\xd1\x82\xd0\xb0 \xd0\xbf\xd0\xbb\xd0\xbe\xd1\x82\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd0\xb8"), &overlay))
@@ -163,10 +215,13 @@ void UILeftBarForm::DrawBrush()
 		}
 	}
 
+	ImGui::Spacing();
+	ImGui::Separator();
+	ImGui::Spacing();
 	const float minRadius = TTools->Data.IsValid() ? std::max(.01f, TTools->Data.CellSize()) : .5f;
 	const float maxRadius = std::max(200.f, minRadius*2.f);
 	TTools->BrushRadius = std::clamp(TTools->BrushRadius,minRadius,maxRadius);
-	ImGui::SliderFloat(NetAnomaly::Label("Radius, m", "\xd0\xa0\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x83\xd1\x81, \xd0\xbc"), &TTools->BrushRadius, minRadius, maxRadius, "%.2f",
+	BrushSlider(NetAnomaly::Label("Radius, m", "\xd0\xa0\xd0\xb0\xd0\xb4\xd0\xb8\xd1\x83\xd1\x81, \xd0\xbc"), &TTools->BrushRadius, minRadius, maxRadius, "%.2f",
 		ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
 	if (TTools->Brush == ETerrainBrush::Paint)
 	{
@@ -252,8 +307,8 @@ void UILeftBarForm::DrawBrush()
 	}
 	else
 	{
-		ImGui::SliderFloat(NetAnomaly::Label("Strength", "\xd0\xa1\xd0\xb8\xd0\xbb\xd0\xb0"), &TTools->BrushStrength, 0.05f, 50.f, "%.2f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
-		ImGui::SliderFloat(NetAnomaly::Label("Falloff", "\xd0\x97\xd0\xb0\xd1\x82\xd1\x83\xd1\x85\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb5"), &TTools->BrushFalloff, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		BrushSlider(NetAnomaly::Label("Strength", "\xd0\xa1\xd0\xb8\xd0\xbb\xd0\xb0"), &TTools->BrushStrength, 0.05f, 50.f, "%.2f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
+		BrushSlider(NetAnomaly::Label("Falloff", "\xd0\x97\xd0\xb0\xd1\x82\xd1\x83\xd1\x85\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb5"), &TTools->BrushFalloff, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 	}
 
 

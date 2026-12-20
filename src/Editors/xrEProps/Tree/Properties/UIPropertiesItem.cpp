@@ -76,9 +76,9 @@ UIPropertiesItem::~UIPropertiesItem()
 void UIPropertiesItem::Draw()
 {
 	const float   TableRowHeight	= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::TableRowHeight);
-	const ImColor RowColor0			= XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelTint);
-	const ImColor RowColor1			= XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelBorderTint);
-	const ImColor RowColor2			= XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::TableTint);
+	const ImColor RowColor0			= ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+	const ImColor RowColor1			= ImGui::GetStyleColorVec4(ImGuiCol_Header);
+	const ImColor RowColor2			= ImGui::GetStyleColorVec4(ImGuiCol_FrameBg);
 	const ImVec2  CellPadding		= ImVec2(XRay::ImGui::GetEditorSize(XRay::ImGui::ButtonTextPaddingY), XRay::ImGui::GetEditorSize(XRay::ImGui::TableTextPaddingY));
 
 	ImGui::TableNextRow(ImGuiTableRowFlags_None, TableRowHeight + 1.f);	// Important inner border size compensation
@@ -176,10 +176,17 @@ void UIPropertiesItem::Draw()
 		}
 		else
 		{
-			ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg, ImGui::GetColorU32(RowColor0.Value));
+			const bool Odd = (ImGui::TableGetRowIndex() & 1) != 0;
+			ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg, Odd ? ImGui::GetColorU32(RowColor0.Value) : ImGui::GetColorU32(ImGuiCol_ChildBg));
 			//ImGui::SetCursorPos(ImGui::GetCursorPos() + CellPadding);
 			//ImGui::TextUnformatted(*Name);
-			XRay::ImGui::TextFramed(DisplayProperty(*Name), { -1, -1 }, { 0.f, 0.5f }, false);
+			const char* Caption = DisplayProperty(*Name);
+			const bool Clipped = Caption && ImGui::CalcTextSize(Caption).x + 8.f > ImGui::GetContentRegionAvail().x;
+			XRay::ImGui::TextFramed(Caption, { -1, -1 }, { 0.f, 0.5f }, false);
+			if (Clipped && ImGui::IsItemHovered())
+			{
+				ImGui::SetTooltip("%s", Caption);
+			}
 		}
 
 		ImGui::TableNextColumn();

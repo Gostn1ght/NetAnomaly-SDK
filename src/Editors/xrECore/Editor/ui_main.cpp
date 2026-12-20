@@ -401,6 +401,36 @@ void TUI::Invalidate()
 }
 
 extern ENGINE_API xr_atomic_bool g_bRendering;
+namespace
+{
+void DrawStudioBackdrop()
+{
+	if (NetAnomaly::Active < 0 || !EPrefs || EPrefs->scene_clear_color != DEFAULT_CLEARCOLOR)
+	{
+		return;
+	}
+
+	// Only the editor target is bound here. Draw behind the scene, before its environment.
+	const float Width = float(EDevice->TargetWidth);
+	const float Height = float(EDevice->TargetHeight);
+	constexpr u32 Colors[] = {0xff252b32, 0xff525e68, 0xff454d55, 0xff292f36};
+	const float Rows[] = {0.f, Height * .46f, Height * .60f, Height};
+	FVF::TL Vertices[8];
+	for (int Row = 0; Row < 4; ++Row)
+	{
+		Vertices[Row * 2].set(-.5f, Rows[Row] - .5f, 1.f, 1.f, Colors[Row], 0.f, 0.f);
+		Vertices[Row * 2 + 1].set(Width - .5f, Rows[Row] - .5f, 1.f, 1.f, Colors[Row], 1.f, 0.f);
+	}
+	EDevice->SetShader(EDevice->m_SelectionShader);
+	EDevice->SetRS(D3DRS_TEXTUREFACTOR, 0xffffffff);
+	EDevice->SetRS(D3DRS_FILLMODE, D3DFILL_SOLID);
+	EDevice->SetRS(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
+	DU_impl.DrawPrimitiveTL(ERHI_PRIMITIVE_TOPOLOGY::TRIANGLE_STRIP, 6, Vertices, 8, false, false);
+	EDevice->SetRS(D3DRS_SHADEMODE, EDevice->dwShadeMode);
+	EDevice->SetRS(D3DRS_FILLMODE, EDevice->dwFillMode);
+}
+}
+
 void TUI::Redraw()
 {
 	PrepareRedraw();
@@ -480,6 +510,10 @@ void TUI::Redraw()
 			GRHI->SetDepthStencilView(ZB->pZRT);
 
 			EDevice->Clear();
+			if (!IsPlayInEditor())
+			{
+				DrawStudioBackdrop();
+			}
 
 			RCache.set_RT(RTDiffuse->pRT, 1);
 			RCache.set_RT(RTNormal->pRT, 2);

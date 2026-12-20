@@ -116,16 +116,21 @@ void UIPropertiesForm::Draw()
 	const float BorderSize		= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::TableBorder);
 	const float Padding			= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::TableTextPaddingY);
 	const float ButtonPaddingX	= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonPaddingH);
-	const float Icon			= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::IconSize) * 0.7f;
 
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { BorderSize, BorderSize });
 	if (!IsSearchDisabled)
 	{
-		const size_t TableRowHeight = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::TableRowHeight);
-
-		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - TableRowHeight);
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+		const float SearchHeight = ImGui::GetTextLineHeight() + Padding * 2.f;
+		const float SearchWidth = std::max(1.f, ImGui::GetContentRegionAvail().x - SearchHeight * 2.f - 5.f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 1.f);
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { ButtonPaddingX, Padding });
+		const auto Origin = ImGui::GetCursorScreenPos();
+		auto* Draw = ImGui::GetWindowDrawList();
+		Draw->AddRectFilled(Origin, {Origin.x + SearchHeight, Origin.y + SearchHeight}, ImGui::GetColorU32(ImGuiCol_FrameBg));
+		Draw->AddText({Origin.x + (SearchHeight - ImGui::CalcTextSize(ICON_FA_MAGNIFYING_GLASS).x) * .5f, Origin.y + Padding}, ImGui::GetColorU32(ImGuiCol_TextDisabled), ICON_FA_MAGNIFYING_GLASS);
+		ImGui::Dummy({SearchHeight, SearchHeight});
+		ImGui::SameLine(0, 0);
+		ImGui::SetNextItemWidth(SearchWidth);
 		string32 FindStr = {};
 		xr_strcpy(FindStr, m_SearchText.c_str());
 
@@ -135,8 +140,8 @@ void UIPropertiesForm::Draw()
 			SearchRoot.Items.clear();
 		}
 
-		ImGui::SameLine();
-		if (ImGui::Button(ICON_FA_GEAR))
+		ImGui::SameLine(0, 4.f);
+		if (ImGui::Button(ICON_FA_SLIDERS "##propertyMenu", {SearchHeight, SearchHeight}))
 		{
 			ImGui::OpenPopup("MenuEdit");
 		}
@@ -158,37 +163,29 @@ void UIPropertiesForm::Draw()
 			ImGui::EndPopup();
 		}
 
-		if (GUIManager->SearchIcon)
-		{
-			ImVec2 IconSize = { Icon, Icon };
-
-			ImGui::SameLine();
-			ImVec2 CursorPos = ImGui::GetCursorPos();
-			ImGui::SetCursorPos(ImVec2(CursorPos.x - IconSize.x - BorderSize - Padding - TableRowHeight, CursorPos.y + (TableRowHeight - Icon) / 2.f));
-
-			ImGui::Image(GUIManager->SearchIcon, IconSize);
-		}
-
 		IsSearchActive = !m_SearchText.empty();
 
 		ImGui::PopStyleVar(2);
 
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::BackgroundTint).Value);
+		ImGui::Dummy({0.f, 3.f});
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
 		ImGui::BeginChild("##Scroll");
 		ImGui::BeginChild("##Content", { -2.f, 0.f }, ImGuiChildFlags_AutoResizeY);
 	}
 
-	static constexpr ImGuiTableFlags DefFlags = ImGuiTableFlags_BordersInner | ImGuiTableFlags_Resizable;
+	static constexpr ImGuiTableFlags DefFlags = ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable;
 	ImGuiTableFlags Flags = DefFlags | (IsFitMode ? ImGuiTableFlags_SizingFixedFit : ImGuiTableFlags_Resizable);
 
 	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0, ImGui::GetStyle().CellPadding.y));
 
-	const float NameWidth = ImGui::GetContentRegionAvail().x * 0.4f;
+	const float NameWidth = ImGui::GetContentRegionAvail().x * 0.43f;
 	if (ImGui::BeginTable("props", 2, Flags))
 	{
 		ImGui::TableSetupColumn(NetAnomaly::Label(" Name", " \xd0\x98\xd0\xbc\xd1\x8f"), ImGuiTableColumnFlags_WidthFixed, NameWidth);
 		ImGui::TableSetupColumn(NetAnomaly::Label(" Prop", " \xd0\x97\xd0\xbd\xd0\xb0\xd1\x87\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5"), ImGuiTableColumnFlags_WidthStretch);
+		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 		ImGui::TableHeadersRow();
+		ImGui::PopStyleColor();
 
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonPaddingH), 0));
 		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.f);

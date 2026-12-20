@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/PanelControls.h"
 #include "../Studio/VisualWorkspace.h"
 
 UILeftBarForm::UILeftBarForm()
@@ -45,14 +46,15 @@ void UILeftBarForm::Draw()
 						STools->OnChangeEditor(tool.second);
 					}
 
-					if (ImGui::Button(NetAnomaly::Label("Create", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c")))
+					const float Width = NetAnomaly::Panel::ColumnWidth(3);
+					if (ImGui::Button(NetAnomaly::Label("Create", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c"), {Width, 0}))
 					{
 						tool.second->OnCreateItem("new_item");
 						tool.second->Modified();
 					}
 					ImGui::SameLine();
 
-					if (ImGui::Button(NetAnomaly::Label("Clone", "\xd0\x9a\xd0\xbe\xd0\xbf\xd0\xb8\xd1\x8f")))
+					if (ImGui::Button(NetAnomaly::Label("Clone", "\xd0\x9a\xd0\xbe\xd0\xbf\xd0\xb8\xd1\x8f"), {Width, 0}))
 					{
 						if (tool.second->m_CurrentItem != nullptr)
 						{
@@ -64,7 +66,7 @@ void UILeftBarForm::Draw()
 					}
 					ImGui::SameLine();
 
-					if (ImGui::Button(NetAnomaly::Label("Remove", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c")))
+					if (ImGui::Button(NetAnomaly::Label("Remove", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c"), {Width, 0}))
 					{
 						tool.second->RemoveCurrent();
 					}
@@ -74,7 +76,7 @@ void UILeftBarForm::Draw()
 						ImGui::SetNextItemOpen(true, ImGuiCond_Once);
 						if (XRay::ImGui::BeginExpand(NetAnomaly::Label("Preview", "\xd0\x9f\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80")))
 						{
-							if (ImGui::BeginChild("##ShPreview", { 0, 68 }))
+							if (ImGui::BeginChild("##ShPreview", { 0, ImGui::GetFrameHeightWithSpacing() * 3.5f }))
 							{
 								STools->m_PreviewProps->Draw();
 							}
@@ -103,6 +105,10 @@ void UILeftBarForm::Draw()
 
 	if (ImGui::Begin(NetAnomaly::VisualWorkspace::InspectorTitle()))
 	{
+		if (STools->m_ItemProps->Empty())
+		{
+			NetAnomaly::Panel::EmptySelection(NetAnomaly::Label("Select a library item to see its properties.", "\xd0\x92\xd1\x8b\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd0\xb5 \xd1\x8d\xd0\xbb\xd0\xb5\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x82 \xd0\xb2 \xd0\xb1\xd0\xb8\xd0\xb1\xd0\xbb\xd0\xb8\xd0\xbe\xd1\x82\xd0\xb5\xd0\xba\xd0\xb5, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd1\x83\xd0\xb2\xd0\xb8\xd0\xb4\xd0\xb5\xd1\x82\xd1\x8c \xd0\xb5\xd0\xb3\xd0\xbe \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0."));
+		}
 		STools->m_ItemProps->Draw();
 	}
 	ImGui::End();

@@ -83,7 +83,7 @@ XREUI_API bool XRay::ImGui::BeginDarkChild(const char* str_id, const ImVec2& siz
 	float TableBorder = GetEditorSize(EEditorSizes::TableBorder);
 	child_flags |= ImGuiChildFlags_AlwaysUseWindowPadding;
 
-	::ImGui::PushStyleColor(ImGuiCol_ChildBg, GetEditorColor(EEditorColors::PanelBackgroundTint).Value);
+	::ImGui::PushStyleColor(ImGuiCol_ChildBg, ::ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
 	::ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { TableBorder, TableBorder });
 
 	bool Opened = false;
@@ -859,7 +859,11 @@ static bool TreeNodeBehavior(ImGuiID id, ImGuiTreeNodeFlags flags, const char* l
 		{
 			// Framed type
 			const ImU32 bg_col = ::ImGui::GetColorU32((held && hovered) ? ImGuiCol_HeaderActive : hovered ? ImGuiCol_HeaderHovered : ImGuiCol_Header);
-			::ImGui::RenderFrame(frame_bb.Min, frame_bb.Max, bg_col, true, style.FrameRounding);
+			::ImGui::RenderFrame(frame_bb.Min, frame_bb.Max, bg_col, false, 0.f);
+			if (is_open && !is_leaf)
+			{
+				window->DrawList->AddRectFilled(frame_bb.Min, {frame_bb.Min.x + 2.f, frame_bb.Max.y}, ::ImGui::GetColorU32(ImGuiCol_SliderGrab));
+			}
 			::ImGui::RenderNavCursor(frame_bb, id, nav_render_cursor_flags);
 			if (span_all_columns && !span_all_columns_label)
 				::ImGui::TablePopBackgroundChannel();
@@ -1005,8 +1009,6 @@ XREUI_API bool XRay::ImGui::BeginExpand(const char* label, ImGuiTreeNodeFlags fl
 {
             ImGuiWindow* window     = ::ImGui::GetCurrentWindow();
     const   ImGuiID      id         = window->GetID(label);
-    const   ImVec4  BorderColor     = GetEditorColor(EEditorColors::PanelBorderTint);
-
 
     const   float   Padding         = GetEditorSize(EEditorSizes::TableTextPaddingY);
     const   float   ButtonPaddingX  = GetEditorSize(EEditorSizes::ButtonPaddingW);
@@ -1022,8 +1024,8 @@ XREUI_API bool XRay::ImGui::BeginExpand(const char* label, ImGuiTreeNodeFlags fl
         ::ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, { ButtonPaddingX, Padding });
 
         ::ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2( Border + 1, Border + 1 ));
-        ::ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1);
-        ::ImGui::PushStyleColor(ImGuiCol_ChildBg, GetEditorColor(EEditorColors::PanelBackgroundTint).Value);
+        ::ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.f);
+        ::ImGui::PushStyleColor(ImGuiCol_ChildBg, ::ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
         ::ImGui::PushStyleColor(ImGuiCol_Border, GetEditorColor(EEditorColors::PanelBorderTint).Value);
 
         ::ImGui::SetCursorPos(::ImGui::GetCursorPos() + ImVec2(0.f, -ItemSpacingY -1));

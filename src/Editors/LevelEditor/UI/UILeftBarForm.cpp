@@ -11,6 +11,11 @@
 namespace
 {
     const char* SceneWindow() { return NetAnomaly::Label("\xef\x97\xbd  Scene###lzSceneTools", "\xef\x97\xbd  \xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0###lzSceneTools"); }
+    const char* InspectorWindow()
+    {
+        return NetAnomaly::Label(ICON_FA_SLIDERS "  Object properties###StudioLevelDetails", ICON_FA_SLIDERS "  \xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0 \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82\xd0\xb0###StudioLevelDetails");
+    }
+
     using Pane = UILeftBarForm::Pane;
     struct PaneLabel { Pane Value; const char* Title; const char* Tab; };
     auto ScenePanes()
@@ -36,7 +41,7 @@ namespace
         return Pane::None;
     }
 
-    bool PrepareSceneDock(bool& initialized)
+    bool PrepareSceneDock(bool& initialized, bool& separateInspector)
     {
         if (initialized)
             return true;
@@ -45,6 +50,7 @@ namespace
         // Leave deliberately moved/docked versions of the new pane alone.
         if (ImGui::FindWindowSettingsByID(ImHashStr(SceneWindow())))
         {
+            separateInspector = ImGui::FindWindowSettingsByID(ImHashStr(InspectorWindow())) != nullptr;
             initialized = true;
             return true;
         }
@@ -60,7 +66,19 @@ namespace
 
         ImGuiID tools = 0;
         const float width = GUIManager->ScaleByDpi(265.f);
-        if (center->Size.x >= GUIManager->ScaleByDpi(525.f))
+        if (center->Size.x >= GUIManager->ScaleByDpi(1000.f))
+        {
+            const float Available = center->Size.x;
+            const float Side = std::clamp(width / Available, .165f, .225f);
+            ImGuiID Inspector = 0;
+            ImGuiID Remaining = 0;
+            ImGui::DockBuilderSplitNode(center->ID, ImGuiDir_Left, Side, &Inspector, &Remaining);
+            ImGui::DockBuilderSplitNode(Remaining, ImGuiDir_Right, Side / (1.f - Side), &tools, nullptr);
+            ImGui::DockBuilderDockWindow(InspectorWindow(), Inspector);
+            separateInspector = true;
+            static_cast<CLevelPreferences*>(EPrefs)->SceneSidebarMask |= UILeftBarForm::PaneBit(Pane::Properties);
+        }
+        else if (center->Size.x >= GUIManager->ScaleByDpi(525.f))
         {
             const float ratio = std::clamp(width / center->Size.x, .17f, .37f);
             ImGui::DockBuilderSplitNode(center->ID, ImGuiDir_Left, ratio, &tools, nullptr);
@@ -82,7 +100,7 @@ namespace
         // Console preferences can opt in again after this one-time migration.
         psDeviceFlags.set(rsStatistic, false);
         initialized = true;
-        Msg("* [Workspace] scene tools grouped; left dock 0x%08X, statistics off on first use", tools);
+        Msg("* [Workspace] scene tools grouped; tools dock 0x%08X, statistics off on first use", tools);
         return true;
     }
 
@@ -129,8 +147,19 @@ namespace
         }
         ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_SliderGrab), "%s", Icon);
         ImGui::SameLine();
-        if (ImGui::Selectable(row.Label, active))
+        if (active)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(248, 195, 109, 255));
+            ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(255, 214, 143, 255));
+            ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(229, 171, 82, 255));
+            ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(26, 25, 22, 255));
+        }
+        if (ImGui::Selectable(row.Label, active, 0, {0, ImGui::GetTextLineHeight() + 3.f}))
             ExecCommand(COMMAND_CHANGE_TARGET, active ? OBJCLASS_DUMMY : row.Class);
+        if (active)
+        {
+            ImGui::PopStyleColor(4);
+        }
 
         ImGui::EndDisabled();
         ImGui::PopID();
@@ -147,8 +176,14 @@ namespace
             { OBJCLASS_WAY, NetAnomaly::Label("Paths", "\xd0\x9c\xd0\xb0\xd1\x80\xd1\x88\xd1\x80\xd1\x83\xd1\x82\xd1\x8b") },
             { OBJCLASS_GROUP, NetAnomaly::Label("Groups", "\xd0\x93\xd1\x80\xd1\x83\xd0\xbf\xd0\xbf\xd1\x8b") },
         };
-        for (const auto& row : main)
-            DrawClass(row);
+        ImGui::SetNextItemOpen(true, ImGuiCond_Once);
+        if (ImGui::CollapsingHeader(NetAnomaly::Label("Edit mode", "\xd0\xa0\xd0\xb5\xd0\xb6\xd0\xb8\xd0\xbc \xd1\x80\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f")))
+        {
+            for (const auto& row : main)
+            {
+                DrawClass(row);
+            }
+        }
 
         if (ImGui::CollapsingHeader(NetAnomaly::Label("Sound and effects", "\xd0\x97\xd0\xb2\xd1\x83\xd0\xba \xd0\xb8 \xd1\x8d\xd1\x84\xd1\x84\xd0\xb5\xd0\xba\xd1\x82\xd1\x8b")))
         {
@@ -278,8 +313,42 @@ void UILeftBarForm::SetPane(Pane pane, bool shown)
 
 void UILeftBarForm::Draw()
 {
-    if (!PrepareSceneDock(m_DockInitialized))
+    if (!PrepareSceneDock(m_DockInitialized, m_SeparateInspector))
         return;
+
+    if (m_SeparateInspector && HasPane(Pane::Properties))
+    {
+        if (m_Request == Pane::Properties)
+        {
+            ImGui::SetNextWindowFocus();
+            m_FocusRequest = false;
+            m_Request = Pane::None;
+        }
+        bool Visible = true;
+        if (ImGui::Begin(InspectorWindow(), &Visible, ImGuiWindowFlags_NoCollapse))
+        {
+            auto* Properties = LTools->GetProperties();
+            if (MainForm->GetPropertiesForm()->PropUpdateIsCompleted && Properties)
+            {
+                if (Properties->Empty())
+                {
+                    ImGui::TextDisabled("%s", NetAnomaly::Label("No selection", "\xd0\x9d\xd0\xb5\xd1\x82 \xd0\xb2\xd1\x8b\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f"));
+                    ImGui::Separator();
+                    ImGui::TextWrapped("%s", NetAnomaly::Label("Select an object in the viewport to see its properties.", "\xd0\x92\xd1\x8b\xd0\xb1\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd0\xb5 \xd0\xbe\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82 \xd0\xb2 \xd1\x81\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb5, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd1\x83\xd0\xb2\xd0\xb8\xd0\xb4\xd0\xb5\xd1\x82\xd1\x8c \xd0\xb5\xd0\xb3\xd0\xbe \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0."));
+                }
+                Properties->Draw();
+            }
+            else
+            {
+                ImGui::TextDisabled("%s", NetAnomaly::Label("Updating properties\xe2\x80\xa6", "\xd0\x9e\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xe2\x80\xa6"));
+            }
+        }
+        ImGui::End();
+        if (!Visible)
+        {
+            SetPane(Pane::Properties, false);
+        }
+    }
 
     if (m_FocusRequest)
     {
@@ -313,13 +382,13 @@ void UILeftBarForm::Draw()
             ImGui::EndPopup();
         }
 
-        if (prefs->SceneSidebarMask == 0)
+        if ((prefs->SceneSidebarMask & ~(m_SeparateInspector ? PaneBit(Pane::Properties) : 0)) == 0)
             ImGui::TextWrapped(NetAnomaly::Label("Click + to add a panel.", "\xd0\x97\xd0\xb4\xd0\xb5\xd1\x81\xd1\x8c \xd0\xbf\xd0\xbe\xd0\xba\xd0\xb0 \xd0\xbf\xd1\x83\xd1\x81\xd1\x82\xd0\xbe. \xd0\x9d\xd0\xb0\xd0\xb6\xd0\xbc\xd0\xb8 \xc2\xab+\xc2\xbb, \xd1\x87\xd1\x82\xd0\xbe\xd0\xb1\xd1\x8b \xd0\xb4\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbd\xd1\x83\xd0\xb6\xd0\xbd\xd1\x83\xd1\x8e \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c."));
         else if (ImGui::BeginTabBar("##sceneToolsTabs", ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_TabListPopupButton))
         {
             for (const PaneLabel& entry : ScenePanes())
             {
-                if (!HasPane(entry.Value))
+                if (!HasPane(entry.Value) || (m_SeparateInspector && entry.Value == Pane::Properties))
                     continue;
 
                 const auto flags = m_Request == entry.Value ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;

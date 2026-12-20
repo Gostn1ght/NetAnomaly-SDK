@@ -53,7 +53,7 @@ void UILeftBarForm::Draw()
 {
     ImVec2	ItemSpacing = ImGui::GetStyle().ItemSpacing;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 165, 90 });
-    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, 0.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, ImGui::GetFontSize());
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ItemSpacing.y, ItemSpacing.y));
     if (ImGui::Begin(NetAnomaly::ActorWorkspace::Preview()))
     {
@@ -77,7 +77,8 @@ void UILeftBarForm::Draw()
                     XRay::ImGui::TableNextColumn();
 
                     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-                    if (XRay::ImGui::ToolbarButton("editor", NetAnomaly::Label("Editor", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80"), &editor, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
+                    const float WidthEditor = ImGui::GetContentRegionAvail().x / 2.f;
+                    if (XRay::ImGui::ToolbarButton("editor", NetAnomaly::Label("Editor", "\xd0\xa0\xd0\xb5\xd0\xb4\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd1\x80"), &editor, { WidthEditor, 0 }, ImDrawFlags_RoundCornersLeft))
                     {
                         ATools->PhysicsStopSimulate();
                         m_RenderMode = Render_Editor;
@@ -85,7 +86,7 @@ void UILeftBarForm::Draw()
                         UI->RedrawScene();
                     }
                     ImGui::SameLine();
-                    if (XRay::ImGui::ToolbarButton("engine", NetAnomaly::Label("Engine", "\xd0\x94\xd0\xb2\xd0\xb8\xd0\xb6\xd0\xbe\xd0\xba"), &engine, { 0, 0 }, ImDrawFlags_RoundCornersRight))
+                    if (XRay::ImGui::ToolbarButton("engine", NetAnomaly::Label("Engine", "\xd0\x94\xd0\xb2\xd0\xb8\xd0\xb6\xd0\xbe\xd0\xba"), &engine, { WidthEditor, 0 }, ImDrawFlags_RoundCornersRight))
                     {
                         ATools->PhysicsStopSimulate();
 
@@ -110,21 +111,22 @@ void UILeftBarForm::Draw()
                     bool normal = EPrefs->SmoothGroup == ESmoothGroup::Normals;
                     bool other = EPrefs->SmoothGroup == ESmoothGroup::Other;
 
-                    if (XRay::ImGui::ToolbarButton("edge", NetAnomaly::Label("Edges", "\xd0\xa0\xd1\x91\xd0\xb1\xd1\x80\xd0\xb0"), &edge, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
+                    const float WidthEdge = ImGui::GetContentRegionAvail().x / 3.f;
+                    if (XRay::ImGui::ToolbarButton("edge", NetAnomaly::Label("Edges", "\xd0\xa0\xd1\x91\xd0\xb1\xd1\x80\xd0\xb0"), &edge, { WidthEdge, 0 }, ImDrawFlags_RoundCornersLeft))
                     {
                         SetSmooth(ESmoothGroup::Edges);
                     }
 
                     ImGui::SameLine(0, 0);
 
-                    if (XRay::ImGui::ToolbarButton("normal", NetAnomaly::Label("Normals", "\xd0\x9d\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd0\xbb\xd0\xb8"), &normal, { 0, 0 }, ImDrawFlags_RoundCornersNone))
+                    if (XRay::ImGui::ToolbarButton("normal", NetAnomaly::Label("Normals", "\xd0\x9d\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd0\xbb\xd0\xb8"), &normal, { WidthEdge, 0 }, ImDrawFlags_RoundCornersNone))
                     {
                         SetSmooth(ESmoothGroup::Normals);
                     }
 
                     ImGui::SameLine(0, 0);
 
-                    if (XRay::ImGui::ToolbarButton("other", NetAnomaly::Label("Legacy", "\xd0\xa1\xd1\x82\xd0\xb0\xd1\x80\xd0\xbe\xd0\xb5"), &other, { 0, 0 }, ImDrawFlags_RoundCornersRight))
+                    if (XRay::ImGui::ToolbarButton("other", NetAnomaly::Label("Legacy", "\xd0\xa1\xd1\x82\xd0\xb0\xd1\x80\xd0\xbe\xd0\xb5"), &other, { WidthEdge, 0 }, ImDrawFlags_RoundCornersRight))
                     {
                         SetSmooth(ESmoothGroup::Other);
                     }
@@ -152,17 +154,18 @@ void UILeftBarForm::Draw()
                 XRay::ImGui::TableNextColumn();
 
                 ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-                if (XRay::ImGui::ToolbarButton("8bit", "8-bit", &b8, { 0, 0 }, ImDrawFlags_RoundCornersLeft))
+                const float FormatWidth = ImGui::GetContentRegionAvail().x / 3.f;
+                if (XRay::ImGui::ToolbarButton("8bit", "8-bit", &b8, { FormatWidth, 0 }, ImDrawFlags_RoundCornersLeft))
                     SetAnim(e8bit);
 
                 ImGui::SameLine();
 
-                if (XRay::ImGui::ToolbarButton("16bit", "16-bit", &b16, { 0, 0 }, ImDrawFlags_RoundCornersNone))
+                if (XRay::ImGui::ToolbarButton("16bit", "16-bit", &b16, { FormatWidth, 0 }, ImDrawFlags_RoundCornersNone))
                     SetAnim(e16bit);
 
                 ImGui::SameLine();
 
-                if (XRay::ImGui::ToolbarButton("32bit", "32-bit", &b32, { 0, 0 }, ImDrawFlags_RoundCornersRight))
+                if (XRay::ImGui::ToolbarButton("32bit", "32-bit", &b32, { FormatWidth, 0 }, ImDrawFlags_RoundCornersRight))
                     SetAnim(e32bit);
                 ImGui::PopStyleVar();
 

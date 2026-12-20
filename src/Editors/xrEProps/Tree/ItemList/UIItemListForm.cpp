@@ -1,4 +1,6 @@
 #include "stdafx.h"
+#include "imgui_internal.h"
+#include "../../../Studio/Language.h"
 
 UIItemListForm::UIItemListForm()
 {
@@ -18,6 +20,29 @@ void UIItemListForm::Draw()
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0, 0));
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 3));
 	DrawMenuEdit();
+	// Prefix is display-only. Keep the original keys for selection, drag and drop and file I/O.
+	if (ImGui::GetCurrentWindow()->ID == ImHashStr("###NA.Actor.Outliner"))
+	{
+		for (auto& Entry : m_GeneralNode.Nodes)
+		{
+			if (Entry.Name == "Bones")
+			{
+				Entry.Prefix = NetAnomaly::Label("Bones###", "\xd0\x9a\xd0\xbe\xd1\x81\xd1\x82\xd0\xb8###");
+			}
+			if (Entry.Name == "Object")
+			{
+				Entry.Prefix = NetAnomaly::Label("Object###", "\xd0\x9e\xd0\xb1\xd1\x8a\xd0\xb5\xd0\xba\xd1\x82###");
+			}
+			if (Entry.Name == "Surfaces")
+			{
+				Entry.Prefix = NetAnomaly::Label("Surfaces###", "\xd0\x9f\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd1\x85\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd0\xb8###");
+			}
+			if (Entry.Name == "Motions")
+			{
+				Entry.Prefix = NetAnomaly::Label("Motions###", "\xd0\x90\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd0\xb8###");
+			}
+		}
+	}
 	DrawNode(&m_GeneralNode);
 	ImGui::PopStyleVar(2);
 	if (!m_UseMenuEdit)
@@ -204,7 +229,7 @@ void UIItemListForm::DrawMenuEdit()
 		
 		if (VerifyItemCreateFunc(N))
 		{
-			if (ImGui::MenuItem("Create"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Create", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c")))
 			{
 				for (int i = 0; i < 256; i++)
 				{
@@ -243,7 +268,7 @@ void UIItemListForm::DrawMenuEdit()
 		}
 		if (VerifyItemCloneFunc(N))
 		{
-			if (ImGui::MenuItem("Clone"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Clone", "\xd0\x9a\xd0\xbe\xd0\xbf\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c")))
 			{
 				string_path parent_path;
 				parent_path[0] = 0;
@@ -292,7 +317,7 @@ void UIItemListForm::DrawMenuEdit()
 
 		if (VerifyFolderCreateFunc(N))
 		{
-			if (ImGui::MenuItem("Create Folder"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Create Folder", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd1\x83")))
 			{
 				for (int i = 0; i < 256; i++)
 				{
@@ -332,10 +357,10 @@ void UIItemListForm::DrawMenuEdit()
 			ImGui::Separator();
 			if (VerifyItemRenameFunc(N))
 			{
-				if (ImGui::BeginMenu("Rename"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Rename", "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb8\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c")))
 				{
-					ImGui::InputText("New Name", m_edit_name, sizeof(m_edit_name));
-					if (ImGui::Button("Ok"))
+					ImGui::InputText(NetAnomaly::Label("New Name", "\xd0\x9d\xd0\xbe\xd0\xb2\xd0\xbe\xd0\xb5 \xd0\xb8\xd0\xbc\xd1\x8f"), m_edit_name, sizeof(m_edit_name));
+					if (ImGui::Button(NetAnomaly::Label("Ok", "\xd0\x9e\xd0\x9a")))
 					{
 						string4096 full_path;
 						if (m_edit_node->Path.c_str() && m_edit_node->Path.c_str()[0])
@@ -355,7 +380,7 @@ void UIItemListForm::DrawMenuEdit()
 					if (ImGui::IsItemHovered())
 						ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 					ImGui::SameLine();
-					if (ImGui::Button("Cancel"))
+					if (ImGui::Button(NetAnomaly::Label("Cancel", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0")))
 					{
 						ImGui::CloseCurrentPopup();
 					}
@@ -368,7 +393,7 @@ void UIItemListForm::DrawMenuEdit()
 				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 			if (VerifyItemMoveFunc(N))
 			{
-				if (ImGui::BeginMenu("Move"))
+				if (ImGui::BeginMenu(NetAnomaly::Label("Move", "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c")))
 				{
 					auto Action = ItemMoveActionSlots.find(GetItemMoveActionSlot.empty() ? ENodeMoveActionSlot::Default : GetItemMoveActionSlot(N));
 					R_ASSERT(Action != ItemMoveActionSlots.end());
@@ -381,7 +406,7 @@ void UIItemListForm::DrawMenuEdit()
 			}
 			if (ImGui::IsItemHovered())
 				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-			if (ImGui::MenuItem("Delete"))
+			if (ImGui::MenuItem(NetAnomaly::Label("Delete", "\xd0\xa3\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8\xd1\x82\xd1\x8c")))
 			{
 				Remove(&m_GeneralNode, m_edit_node, true, false);
 				ImGui::CloseCurrentPopup();
@@ -400,8 +425,8 @@ void UIItemListForm::DrawMenuEdit()
 bool UIItemListForm::ItemMoveActionDefault(Node* Node)
 {
 	bool IsProcessed = false;
-	ImGui::InputText("New Path", m_edit_path, sizeof(m_edit_path));
-	if (ImGui::Button("Ok"))
+	ImGui::InputText(NetAnomaly::Label("New Path", "\xd0\x9d\xd0\xbe\xd0\xb2\xd1\x8b\xd0\xb9 \xd0\xbf\xd1\x83\xd1\x82\xd1\x8c"), m_edit_path, sizeof(m_edit_path));
+	if (ImGui::Button(NetAnomaly::Label("Ok", "\xd0\x9e\xd0\x9a")))
 	{
 		string4096 full_path;
 		xr_strcpy(full_path, m_edit_path);
@@ -421,7 +446,7 @@ bool UIItemListForm::ItemMoveActionDefault(Node* Node)
 		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 	}
 	ImGui::SameLine();
-	if (ImGui::Button("Cancel"))
+	if (ImGui::Button(NetAnomaly::Label("Cancel", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0")))
 	{
 		ImGui::CloseCurrentPopup();
 	}

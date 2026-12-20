@@ -6,10 +6,22 @@
 
 namespace NetAnomaly::ActorWorkspace
 {
-inline const char* const Outliner = NetAnomaly::Label("Asset Outliner###NA.Actor.Outliner", "\xd0\x94\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd0\xbe\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8###NA.Actor.Outliner");
-inline const char* const Details = NetAnomaly::Label("Details###NA.Actor.Details", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0###NA.Actor.Details");
-inline const char* const Preview = NetAnomaly::Label("Preview Settings###NA.Actor.Preview", "\xd0\x9f\xd1\x80\xd0\xb5\xd0\xb4\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80###NA.Actor.Preview");
-inline const char* const Timeline = NetAnomaly::Label("Animation Timeline###NA.Actor.Timeline", "\xd0\x90\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f###NA.Actor.Timeline");
+inline const char* Outliner()
+{
+	return NetAnomaly::Label("Asset Outliner###NA.Actor.Outliner", "\xd0\x94\xd0\xb5\xd1\x80\xd0\xb5\xd0\xb2\xd0\xbe\x20\xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8###NA.Actor.Outliner");
+}
+inline const char* Details()
+{
+	return NetAnomaly::Label("Details###NA.Actor.Details", "\xd0\xa1\xd0\xb2\xd0\xbe\xd0\xb9\xd1\x81\xd1\x82\xd0\xb2\xd0\xb0###NA.Actor.Details");
+}
+inline const char* Preview()
+{
+	return NetAnomaly::Label("Preview Settings###NA.Actor.Preview", "\xd0\x9f\xd1\x80\xd0\xb5\xd0\xb4\xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd0\xbc\xd0\xbe\xd1\x82\xd1\x80###NA.Actor.Preview");
+}
+inline const char* Timeline()
+{
+	return NetAnomaly::Label("Animation Timeline###NA.Actor.Timeline", "\xd0\x90\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f###NA.Actor.Timeline");
+}
 
 inline bool Prepare(bool reset)
 {
@@ -25,7 +37,7 @@ inline bool Prepare(bool reset)
 
     // A user can intentionally undock the timeline. Its saved window, not its DockId,
     // determines whether this editor has already been initialized.
-    if (!reset && ImGui::FindWindowSettingsByID(ImHashStr(Timeline)))
+    if (!reset && ImGui::FindWindowSettingsByID(ImHashStr(Timeline())))
         return true;
 
     ImGui::DockBuilderRemoveNodeDockedWindows(root, false);
@@ -37,10 +49,10 @@ inline bool Prepare(bool reset)
     const auto right = ImGui::DockBuilderSplitNode(middleRight, ImGuiDir_Right, 0.27f, nullptr, &center);
 
     ImGui::DockBuilderDockWindow("Render##0", center);
-    ImGui::DockBuilderDockWindow(Outliner, left);
-    ImGui::DockBuilderDockWindow(Details, right);
-    ImGui::DockBuilderDockWindow(Preview, right);
-    ImGui::DockBuilderDockWindow(Timeline, bottom);
+    ImGui::DockBuilderDockWindow(Outliner(), left);
+    ImGui::DockBuilderDockWindow(Details(), right);
+    ImGui::DockBuilderDockWindow(Preview(), right);
+    ImGui::DockBuilderDockWindow(Timeline(), bottom);
     ImGui::DockBuilderFinish(root);
     return true;
 }

@@ -292,7 +292,7 @@ void UILeftBarForm::Draw()
     ImGui::SetNextWindowSize(ImVec2(GUIManager->ScaleByDpi(265.f), GUIManager->ScaleByDpi(400.f)), ImGuiCond_FirstUseEver);
     if (ImGui::Begin(SceneWindow(), nullptr, ImGuiWindowFlags_NoCollapse))
     {
-        if (ImGui::Button("+  Панель###addScenePane"))
+        if (ImGui::Button(NetAnomaly::Label("+  Panel###addScenePane", "+  \xd0\x9f\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c###addScenePane")))
             ImGui::OpenPopup("##addScenePanePicker");
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("%s", NetAnomaly::Label("Add scene panel", "\xd0\x94\xd0\xbe\xd0\xb1\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb0\xd0\xbd\xd0\xb5\xd0\xbb\xd1\x8c \xd0\xb2 \xc2\xab\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd1\x83\xc2\xbb"));

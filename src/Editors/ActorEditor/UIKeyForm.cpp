@@ -365,7 +365,7 @@ void UIKeyForm::Draw()
 	bool Mark3 = bMarksPresent34 || ((CAEPreferences*)EPrefs)->bAlwaysShowKeyBar34;
 	bool Mark4 = bMarksPresent34 || ((CAEPreferences*)EPrefs)->bAlwaysShowKeyBar34;
 
-	if (!ImGui::Begin(NetAnomaly::ActorWorkspace::Timeline))
+	if (!ImGui::Begin(NetAnomaly::ActorWorkspace::Timeline()))
 	{
 		ImGui::End();
 		return;

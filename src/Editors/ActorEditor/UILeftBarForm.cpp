@@ -55,7 +55,7 @@ void UILeftBarForm::Draw()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { 165, 90 });
     ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, 0.f);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ItemSpacing.y, ItemSpacing.y));
-    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Preview))
+    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Preview()))
     {
         if (XRay::ImGui::BeginDarkChild("ObjectToolsBorder", { 0, 0 }, ImGuiChildFlags_AutoResizeY))
         {
@@ -208,7 +208,7 @@ void UILeftBarForm::Draw()
     ImGui::End();
 
     // OBJECT ITEMS
-    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Outliner))
+    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Outliner()))
     {
         ImGui::BeginGroup();
         if (!ATools->CurrentObject())
@@ -242,7 +242,7 @@ void UILeftBarForm::Draw()
     }
     ImGui::End();
 
-    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Details))
+    if (ImGui::Begin(NetAnomaly::ActorWorkspace::Details()))
     {
         ImGui::BeginGroup();
         if (!ATools->CurrentObject())

@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "../../../Studio/Language.h"
 #pragma execution_character_set("utf-8")
 #include "SdkGrass.h"
 #include "../xrECore/Editor/SdkViewportQuality.h"
@@ -66,8 +67,8 @@ bool Poppy(EDetail* plant)
 }
 xr_string Friendly(EDetail* plant,int idx)
 {
-    if (Poppy(plant)) return U(u8"Мак");
-    return xr_string(U(u8"Трава "))+xr_string::ToString(idx+1);
+    if (Poppy(plant)) return NetAnomaly::Label("Poppy", U(u8"Мак"));
+    return xr_string(NetAnomaly::Label("Grass ", U(u8"Трава ")))+xr_string::ToString(idx+1);
 }
 bool TerrainSurface(CSurface* material)
 {
@@ -274,7 +275,7 @@ public:
         Device.details_task.wait();
         Fvector pos,n;
         if (!Pick(UI->m_CurrentRStart,UI->m_CurrentRDir,UI->ZFar(),pos,n,false))
-        {g.Status=U(u8"Веди по земле, не по постройке или небу.");return false;}
+        {g.Status=NetAnomaly::Label("Brush on the ground, away from buildings and sky.", U(u8"Веди по земле, не по постройке или небу."));return false;}
         return StartAt(*d,pos);
     }
     void Move(TShiftState shift) override
@@ -370,11 +371,11 @@ void FinishStroke()
         {
             d->SetChanged(true);
             Scene->UndoSave();
-            g.Status=xr_string(U(u8"Изменено участков: "))+xr_string::ToString(g.SlotChanges);
+            g.Status=xr_string(NetAnomaly::Label("Changed cells: ", U(u8"Изменено участков: ")))+xr_string::ToString(g.SlotChanges);
         }
     }
-    else g.Status=U(u8"Мазок ничего не изменил.");
-    if (g.Capacity) g.Status+=U(u8" Где заняты 4 вида, остальные сохранены.");
+    else g.Status=NetAnomaly::Label("No changes in this stroke.", U(u8"Мазок ничего не изменил."));
+    if (g.Capacity) g.Status+=NetAnomaly::Label(" Cells with four species kept their existing plants.", U(u8" Где заняты 4 вида, остальные сохранены."));
     g.Data=nullptr;g.Index=-1;g.Capture=false;g.Path=false;g.Dirty=false;g.SlotChanges=0;
     g.Edits.clear();g.Grounds.clear();
 }
@@ -469,18 +470,18 @@ void ApplyLaunchView(bool focusCordon)
 }
 void DrawScenePreview()
 {
-    ImGui::TextWrapped("%s", U(u8"Визуальный предпросмотр текущей карты (DX9). Это редактор, не клиент Lost Zone."));
+    ImGui::TextWrapped("%s", NetAnomaly::Label("Map preview in the DX9 editor.", U(u8"Визуальный предпросмотр текущей карты (DX9). Это редактор, не клиент Lost Zone.")));
     bool quality = SdkTerrainPreview();
-    if (ImGui::Checkbox(U(u8"Глубокий рельеф в неподвижном кадре###sdkRelief"), &quality))
+    if (ImGui::Checkbox(NetAnomaly::Label("Detailed terrain when stationary###sdkRelief", U(u8"Глубокий рельеф в неподвижном кадре###sdkRelief")), &quality))
         SdkSetTerrainPreview(quality);
-    if (ImGui::Button(U(u8"Убрать служебные слои###sdkPlainPreview"))) ApplyLaunchView(false);
-    ImGui::TextWrapped("%s", U(u8"Рельеф включается только там, где найдены оригинальные маска, цвет, нормали и высота всех четырёх слоёв."));
-    ImGui::TextWrapped("%s", U(u8"Зажми ПКМ над картой: мышь и WASD, Space вверх, Ctrl вниз, Shift быстрее."));
+    if (ImGui::Button(NetAnomaly::Label("Hide overlays###sdkPlainPreview", U(u8"Убрать служебные слои###sdkPlainPreview")))) ApplyLaunchView(false);
+    ImGui::TextWrapped("%s", NetAnomaly::Label("Detailed relief requires the original mask, colour, normals and height for all four layers.", U(u8"Рельеф включается только там, где найдены оригинальные маска, цвет, нормали и высота всех четырёх слоёв.")));
+    ImGui::TextWrapped("%s", NetAnomaly::Label("Hold RMB over the viewport and use WASD. Space rises, Ctrl descends, Shift speeds up.", U(u8"Зажми ПКМ над картой: мышь и WASD, Space вверх, Ctrl вниз, Shift быстрее.")));
 }
 void DrawMenu()
 {
-    if (ImGui::MenuItem(U(u8"Трава###SdkGrassOpen"))) g.Open=true;
-    if (ImGui::MenuItem(U(u8"Обычный вид###SdkCleanView"))) ApplyLaunchView(false);
+    if (ImGui::MenuItem(NetAnomaly::Label("Grass###SdkGrassOpen", U(u8"Трава###SdkGrassOpen")))) g.Open=true;
+    if (ImGui::MenuItem(NetAnomaly::Label("Clean view###SdkCleanView", U(u8"Обычный вид###SdkCleanView")))) ApplyLaunchView(false);
 }
 static bool TextureRef(std::string_view ref)
 {
@@ -531,23 +532,23 @@ static const char* MakeTextureVariant(EDetailManager& d,int idx,const char* tex,
     const auto* base=DetailAt(&d,idx);
     if (!CanUse(&d) || !base || !base->m_pRefs || base->m_pRefs->IsModified() ||
         base->m_pRefs->m_LoadName.empty() || !DdsPreview(tex))
-        return U(u8"Укажи существующую DDS с альфой: DXT1/3/5 или RGBA8.");
+        return NetAnomaly::Label("Choose an existing DDS with alpha in DXT1/3/5 or RGBA8.", U(u8"Укажи существующую DDS с альфой: DXT1/3/5 или RGBA8."));
     const auto prev=base->m_pRefs->m_LoadName;
     CEditableObject draft("grass_variant");
     if (!draft.Load(prev.c_str()) || draft.MeshCount()!=1 || draft.SurfaceCount()!=1 || draft.IsSkeleton())
-        return U(u8"Не удалось загрузить исходную модель с одним материалом.");
+        return NetAnomaly::Label("Could not load a single-material source model.", U(u8"Не удалось загрузить исходную модель с одним материалом."));
     if (normalize)
     {
         Fvector2 lo,hi;
         if (!UvBounds(*base,lo,hi) || lo.x<-.001f || lo.y<-.001f || hi.x>1.001f || hi.y>1.001f)
-            return U(u8"UV вне атласа. Можно сохранить исходные UV.");
+            return NetAnomaly::Label("UVs outside the atlas. Keep original UVs to proceed.", U(u8"UV вне атласа. Можно сохранить исходные UV."));
         auto* mesh = *draft.FirstMesh();
         std::unordered_set<Fvector2*> values;
         for (u32 fi=0;fi<mesh->GetFCount();fi++) for (int j=0;j<3;j++)
         {
             const auto vi=mesh->GetFaces()[fi].pv[j].vmref;
             auto& refs = mesh->GetVMRefs()[vi];
-            if (!refs.pts || !refs.count) return U(u8"На модели не хватает UV.");
+            if (!refs.pts || !refs.count) return NetAnomaly::Label("Missing UV coordinates.", U(u8"На модели не хватает UV."));
             auto& map=refs.pts[0];
             values.insert(&mesh->GetVMaps()[map.vmap_index]->getUV(map.index));
         }
@@ -566,25 +567,25 @@ static const char* MakeTextureVariant(EDetailManager& d,int idx,const char* tex,
     string_path dir{},path{};
     FS.update_path(dir,_objects_,"grass_edits");
     if (!CreateDirectoryA(dir,nullptr)&&GetLastError()!=ERROR_ALREADY_EXISTS)
-        return U(u8"Папка grass_edits недоступна.");
+        return NetAnomaly::Label("Cannot access grass_edits.", U(u8"Папка grass_edits недоступна."));
     const DWORD attrs=GetFileAttributesA(dir);
     if (attrs==INVALID_FILE_ATTRIBUTES || (attrs&FILE_ATTRIBUTE_REPARSE_POINT) || !(attrs&FILE_ATTRIBUTE_DIRECTORY))
-        return U(u8"Папка grass_edits не является локальной рабочей папкой.");
+        return NetAnomaly::Label("grass_edits is not a local working folder.", U(u8"Папка grass_edits не является локальной рабочей папкой."));
     FILETIME now;
     GetSystemTimeAsFileTime(&now);
     string128 name;
     xr_sprintf(name,"grass_edits\\plant_%08x%08x",now.dwHighDateTime,now.dwLowDateTime);
     FS.update_path(path,_objects_,(xr_string(name)+".object").c_str());
     const auto out=CreateFileA(path,GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
-    if (out==INVALID_HANDLE_VALUE) return U(u8"Не удалось создать новую копию модели.");
+    if (out==INVALID_HANDLE_VALUE) return NetAnomaly::Label("Could not create the model copy.", U(u8"Не удалось создать новую копию модели."));
     DWORD wrote=0;
     bool ok=WriteFile(out,file.pointer(),file.size(),&wrote,nullptr)&&wrote==file.size();
     ok=CloseHandle(out)&&ok;
-    if (!ok) {DeleteFileA(path);return U(u8"Не удалось записать копию полностью.");}
+    if (!ok) {DeleteFileA(path);return NetAnomaly::Label("Could not finish writing the copy.", U(u8"Не удалось записать копию полностью."));}
     if (!FS.TryLoad(path) || !d.SwapGrassReference(idx,name))
     {
         FS.file_delete(path);
-        return U(u8"Новая модель не прошла проверку. Исходная сохранена.");
+        return NetAnomaly::Label("Model validation failed. Original preserved.", U(u8"Новая модель не прошла проверку. Исходная сохранена."));
     }
     g.Species=static_cast<EDetail*>(d.objects[idx])->GetName();
     Msg("* [SDK grass] species=%d private model %s, texture=%s localUV=%d",idx,name,tex,int(normalize));
@@ -596,7 +597,7 @@ static void DrawTextureTool(EDetailManager& d,int idx)
     auto* plant=static_cast<EDetail*>(d.objects[idx]);
     if (!plant->m_pRefs) return;
     const char* current=plant->GetTextureName();
-    if (!ImGui::CollapsingHeader(U(u8"Текстура выбранного вида"))) return;
+    if (!ImGui::CollapsingHeader(NetAnomaly::Label("Selected species texture", U(u8"Текстура выбранного вида")))) return;
     ImGui::TextWrapped("%s",current);
     static char input[152]="";
     static bool normalize=true;
@@ -606,7 +607,7 @@ static void DrawTextureTool(EDetailManager& d,int idx)
         currentPlant=plant->GetName();
         normalize=std::string_view(current).starts_with("__lz_detail\\");
     }
-    if (ImGui::Button(U(u8"Выбрать DDS")))
+    if (ImGui::Button(NetAnomaly::Label("Choose DDS", U(u8"Выбрать DDS"))))
     {
         xr_string file;
         if (EFS.GetOpenName("$game_textures$",file,false,0,-1,"*.dds"))
@@ -628,38 +629,38 @@ static void DrawTextureTool(EDetailManager& d,int idx)
             }
         }
     }
-    ImGui::InputText(U(u8"Путь DDS без расширения"),input,sizeof(input));
-    ImGui::Checkbox(U(u8"Подогнать UV под отдельную текстуру"),&normalize);
-    if (ImGui::Button(U(u8"Заменить только у этого вида")))
+    ImGui::InputText(NetAnomaly::Label("DDS path without extension", U(u8"Путь DDS без расширения")),input,sizeof(input));
+    ImGui::Checkbox(NetAnomaly::Label("Fit UVs to a separate texture", U(u8"Подогнать UV под отдельную текстуру")),&normalize);
+    if (ImGui::Button(NetAnomaly::Label("Replace for this species only", U(u8"Заменить только у этого вида"))))
     {
         auto ref=xr_string(input);xr_strlwr(ref);
         std::replace(ref.begin(),ref.end(),'/','\\');
         if (ref.ends_with(".dds")) ref.resize(ref.size()-4);
         if (const char* error=MakeTextureVariant(d,idx,ref.c_str(),normalize)) g.Status=error;
-        else g.Status=U(u8"Готово: отдельная модель этого вида. Остальные не изменены.");
+        else g.Status=NetAnomaly::Label("Created a separate model for this species. Others remain unchanged.", U(u8"Готово: отдельная модель этого вида. Остальные не изменены."));
     }
-    ImGui::TextWrapped("%s",U(u8"Исходная модель и общий атлас остаются как были. Изменение можно отменить."));
+    ImGui::TextWrapped("%s",NetAnomaly::Label("The source model and shared atlas remain intact. You can undo this change.", U(u8"Исходная модель и общий атлас остаются как были. Изменение можно отменить.")));
 }
 
 void DrawPanel()
 {
     if (!g.Open) return;
     ImGui::SetNextWindowSize(ImVec2(370,420),ImGuiCond_FirstUseEver);
-    if (ImGui::Begin(U(u8"Трава###SdkGrassPanel"),&g.Open))
+    if (ImGui::Begin(NetAnomaly::Label("Grass###SdkGrassPanel", U(u8"Трава###SdkGrassPanel")),&g.Open))
     {
-        if (ImGui::Checkbox(U(u8"Показывать траву"),&g.Visible)) {g.RedrawUntil=GetTickCount64()+1600;UI->RedrawScene();}
+        if (ImGui::Checkbox(NetAnomaly::Label("Show grass", U(u8"Показывать траву")),&g.Visible)) {g.RedrawUntil=GetTickCount64()+1600;UI->RedrawScene();}
         ImGui::SameLine();
-        if (ImGui::Checkbox(U(u8"Служебные слои"),&g.Helpers)) UI->RedrawScene();
+        if (ImGui::Checkbox(NetAnomaly::Label("Overlays", U(u8"Служебные слои")),&g.Helpers)) UI->RedrawScene();
         auto* d=Manager();
         if (!CanUse(d))
         {
-            ImGui::TextWrapped("%s",U(u8"Открой локацию с редактируемым слоем травы."));
+            ImGui::TextWrapped("%s",NetAnomaly::Label("Open a level with editable grass.", U(u8"Открой локацию с редактируемым слоем травы.")));
             g.Active=false;
         }
         else
         {
             if (Species(d)<0) g.Species=static_cast<EDetail*>(d->objects.front())->GetName();
-            if (ImGui::Checkbox(U(u8"Кисть на карте"),&g.Active) && g.Active)
+            if (ImGui::Checkbox(NetAnomaly::Label("Paint in viewport", U(u8"Кисть на карте")),&g.Active) && g.Active)
             {
                 ExecCommand(COMMAND_CHANGE_TARGET,OBJCLASS_DO);
                 ExecCommand(COMMAND_CHANGE_ACTION,etaSelect);
@@ -668,7 +669,7 @@ void DrawPanel()
             const auto idx=Species(d);
             ImGui::BeginDisabled(g.Capture);
             const auto title=idx>=0?Friendly(static_cast<EDetail*>(d->objects[idx]),idx):xr_string{};
-            if (ImGui::BeginCombo(U(u8"Вид растения"),title.c_str()))
+            if (ImGui::BeginCombo(NetAnomaly::Label("Species", U(u8"Вид растения")),title.c_str()))
             {
                 for (int row=0;row<int(d->objects.size());++row)
                 {
@@ -681,16 +682,16 @@ void DrawPanel()
                 }
                 ImGui::EndCombo();
             }
-            if (ImGui::Button(U(u8"Нанести / гуще"))) {g.Thin=false;g.Target=65;}
+            if (ImGui::Button(NetAnomaly::Label("Paint / thicken", U(u8"Нанести / гуще")))) {g.Thin=false;g.Target=65;}
             ImGui::SameLine();
-            if (ImGui::Button(U(u8"Проредить"))) {g.Thin=true;g.Target=20;}
+            if (ImGui::Button(NetAnomaly::Label("Thin", U(u8"Проредить")))) {g.Thin=true;g.Target=20;}
             ImGui::SameLine();
-            if (ImGui::Button(U(u8"Стереть"))) {g.Thin=true;g.Target=0;}
-            ImGui::TextUnformatted(g.Thin?U(u8"Убирает выбранный вид до заданной густоты"):U(u8"Добавляет выбранный вид до заданной густоты"));
-            ImGui::SliderInt(U(u8"Густота"),&g.Target,0,100,"%d%%");
-            ImGui::SliderFloat(U(u8"Радиус, м"),&g.Radius,1.5f,16.f,"%.1f");
-            ImGui::SliderFloat(U(u8"Мягкость края"),&g.Soft,.05f,1.f,"%.2f");
-            ImGui::TextWrapped("%s",U(u8"ЛКМ по земле. Шаг сетки 2 м. Ctrl+Z отменяет мазок целиком. Другие виды не вытесняются."));
+            if (ImGui::Button(NetAnomaly::Label("Erase", U(u8"Стереть")))) {g.Thin=true;g.Target=0;}
+            ImGui::TextUnformatted(g.Thin?NetAnomaly::Label("Reduce the selected species to the target density", U(u8"Убирает выбранный вид до заданной густоты")):NetAnomaly::Label("Add the selected species up to the target density", U(u8"Добавляет выбранный вид до заданной густоты")));
+            ImGui::SliderInt(NetAnomaly::Label("Density", U(u8"Густота")),&g.Target,0,100,"%d%%");
+            ImGui::SliderFloat(NetAnomaly::Label("Radius, m", U(u8"Радиус, м")),&g.Radius,1.5f,16.f,"%.1f");
+            ImGui::SliderFloat(NetAnomaly::Label("Edge softness", U(u8"Мягкость края")),&g.Soft,.05f,1.f,"%.2f");
+            ImGui::TextWrapped("%s",NetAnomaly::Label("Left click on the ground. Grid spacing is 2 m. Ctrl+Z undoes a stroke. Other species are preserved.", U(u8"ЛКМ по земле. Шаг сетки 2 м. Ctrl+Z отменяет мазок целиком. Другие виды не вытесняются.")));
             DrawTextureTool(*d,idx);
             ImGui::EndDisabled();
         }

@@ -823,7 +823,7 @@ void UIMainMenuForm::Draw()
 			ImGui::EndMenu();
 		}
 
-		if (ImGui::BeginMenu("Плагины###Plugins", "")) {
+		if (ImGui::BeginMenu(NetAnomaly::Label("Plugins###Plugins", "\xd0\x9f\xd0\xbb\xd0\xb0\xd0\xb3\xd0\xb8\xd0\xbd\xd1\x8b###Plugins"), "")) {
 			CPluginsManagers& PlugMngr = CPluginsManagers::Instance();
 
 			bool NeedReinit = false;

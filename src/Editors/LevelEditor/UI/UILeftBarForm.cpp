@@ -94,7 +94,12 @@ namespace
 
         ImGui::DockBuilderDockWindow(SceneWindow(), tools);
         ImGui::DockBuilderFinish(root);
-        ImGui::SetNextWindowDockID(tools, ImGuiCond_Always);
+        // The inspector is submitted first in the two-sided layout. Its dock
+        // assignment must not be overridden by the scene window's dock ID.
+        if (!separateInspector)
+        {
+            ImGui::SetNextWindowDockID(tools, ImGuiCond_Always);
+        }
 
         // A missing new pane also identifies pre-sidebar user profiles.
         // Console preferences can opt in again after this one-time migration.
@@ -145,7 +150,7 @@ namespace
         case OBJCLASS_PS: Icon = ICON_FA_FIRE; break;
         default: break;
         }
-        ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_SliderGrab), "%s", Icon);
+        ImGui::TextColored(ImGui::GetStyleColorVec4(active ? ImGuiCol_SliderGrab : ImGuiCol_TextDisabled), "%s", Icon);
         ImGui::SameLine();
         if (active)
         {

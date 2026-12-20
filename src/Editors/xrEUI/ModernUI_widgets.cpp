@@ -525,7 +525,9 @@ XREUI_API bool XRay::ImGui::ToolbarButton(
 			ImVec2		p_max		= ::ImGui::GetItemRectMax();
 			ImVec4      clip_rect   = ImVec4(p_min.x, p_min.y, p_max.x, p_max.y);
 			ImVec2		text_pos    = p_min + FramePadding + (ButtonSize - TextSize - FramePadding * 2) * TextAlign;
-			ImU32       text_col    = ::ImGui::GetColorU32(ImGuiCol_Text);
+			const auto Accent = GetEditorColor(EEditorColors::Accent).Value;
+			const bool LightFill = toggle && *toggle && (Accent.x * .299f + Accent.y * .587f + Accent.z * .114f > .61f);
+			const ImU32 text_col = LightFill ? ::ImGui::GetColorU32(IM_COL32(31, 28, 24, 255)) : ::ImGui::GetColorU32(ImGuiCol_Text);
 						dl->AddText(NULL, 0.f, text_pos, text_col, label, TextEnd, 0.f, &clip_rect);
 
 	::ImGui::PopID();

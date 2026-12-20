@@ -1041,7 +1041,10 @@ void CDrawUtilities::DrawCross(const Fvector& p, float szx1, float szy1, float s
 void CDrawUtilities::DrawPivot(const Fvector& pos, float sz)
 {
 	DU_DRAW_SH(EDevice->m_WireShader);
-    AddCross(pos, sz, sz, sz, sz, sz, sz, 0xFF7FFF7F);
+	// Keep the pivot legible without drawing a bright line through a close-up asset.
+	const float Distance = UI->CurrentView().m_Camera.GetPosition().distance_to(pos);
+	const float Arm = std::min(sz, std::max(.015f, Distance * .032f));
+	AddCross(pos, Arm, Arm, Arm, Arm, Arm, Arm, 0xff8ac599);
 
     RCache.stat.calls--;
     RCache.stat.verts -= 9;

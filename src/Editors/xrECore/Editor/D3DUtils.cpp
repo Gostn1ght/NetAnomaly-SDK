@@ -1307,7 +1307,7 @@ void CDrawUtilities::OutText(const Fvector& pos, const char* text, u32 color, u3
 
 const int kMaxLineVBSize = 10240;
 
-xr_vector<FVF::L> g_lineVerts(kMaxLineVBSize);
+xr_vector<FVF::L> g_lineVerts;
 
 ECORE_API void AddCross(const Fvector& p, float szx1, float szy1, float szz1, float szx2, float szy2, float szz2, u32 clr, bool bRot45)
 {
@@ -1350,28 +1350,16 @@ ECORE_API void AddLine(const Fvector& p0, const Fvector& p1, u32 c)
 
 ECORE_API void FlushDU()
 {
-    if (g_lineVerts.empty())
-        return;
-
-    _VertexStream* Stream = &RCache.Vertex;
-
-    u32 vBase;
-    FVF::L* pv = (FVF::L*)Stream->Lock(
-        g_lineVerts.size(),
-        DU_impl.vs_L->vb_stride,
-        vBase
-    );
-
-    memcpy(pv, g_lineVerts.data(), g_lineVerts.size() * sizeof(FVF::L));
-
-    Stream->Unlock(g_lineVerts.size(), DU_impl.vs_L->vb_stride);
-
-    DU_DRAW_DP(
-        ERHI_PRIMITIVE_TOPOLOGY::LINE_LIST,
-        DU_impl.vs_L,
-        vBase,
-        g_lineVerts.size() / 2
-    );
-
-    g_lineVerts.clear();
+	// Line lists must fit the current stream without reallocating shared geometry.
+	for (size_t First = 0; First < g_lineVerts.size(); First += kMaxLineVBSize)
+	{
+		const u32 Count = u32(std::min<size_t>(kMaxLineVBSize, g_lineVerts.size() - First));
+		const u32 Stride = DU_impl.vs_L->vb_stride;
+		u32 Base = 0;
+		void* Data = RCache.Vertex.Lock(Count, Stride, Base);
+		memcpy(Data, g_lineVerts.data() + First, Count * sizeof(FVF::L));
+		RCache.Vertex.Unlock(Count, Stride);
+		DU_DRAW_DP(ERHI_PRIMITIVE_TOPOLOGY::LINE_LIST, DU_impl.vs_L, Base, Count / 2);
+	}
+	g_lineVerts.clear();
 }

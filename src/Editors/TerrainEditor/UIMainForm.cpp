@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Session.h"
 #include "imgui_internal.h"
 
 UIMainForm* MainForm = nullptr;

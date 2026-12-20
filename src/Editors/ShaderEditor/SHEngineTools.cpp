@@ -3,6 +3,7 @@
 
 															   
 #include "SHEngineTools.h"
+#include "../Studio/Session.h"
 #include "UI_shadertools.h"
 #include "ui_shadermain.h"
 #include "../xrECore/Editor/EditMesh.h"
@@ -50,7 +51,7 @@ CSHEngineTools::CSHEngineTools(const ISHInit& init):ISHTools(init)
 	m_bFreezeUpdate		= false;
 	m_CurrentBlender 	= 0;
 	m_BlenderStream.clear();
-	m_bNeedResetShaders	= true;
+	m_bNeedResetShaders = !NetAnomaly::Guest;
 	m_RemoteRenBlender	= false;
 	m_CreatingBlender = false;
 	m_SetCustomObject = false;

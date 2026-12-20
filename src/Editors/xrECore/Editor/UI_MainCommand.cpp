@@ -5,6 +5,15 @@
 
 
 #include "ui_main.h"
+#include "../../Studio/Session.h"
+#include <SDL3/SDL.h>
+
+namespace NetAnomaly
+{
+	ECORE_API bool Guest = false;
+	ECORE_API int Active = -1;
+	ECORE_API int Requested = -1;
+}
 #include "UI_ToolsCustom.h"
 
 #include "UIIConPicker.h"
@@ -257,6 +266,23 @@ CCommandVar 	TUI::CommandRenderResize(CCommandVar p1, CCommandVar p2)
 //------------------------------------------------------------------------------
 CCommandVar CommandInitialize(CCommandVar p1, CCommandVar p2)
 {
+	if (NetAnomaly::Guest)
+	{
+		const auto Width = EDevice->dwRealWidth;
+		const auto Height = EDevice->dwRealHeight;
+		EPrefs->OnCreate();
+		EDevice->dwRealWidth = Width;
+		EDevice->dwRealHeight = Height;
+		UI->BeginEState(esEditScene);
+		UI->m_bReady = true;
+		if (!Tools->OnCreate())
+		{
+			return false;
+		}
+		ExecCommand(COMMAND_CHANGE_ACTION, etaSelect);
+		UI->RedrawScene();
+		return true;
+	}
 	EDevice = new CEditorRenderDevice();
 	DevicePtr = EDevice;
 	CCommandVar res		= true;
@@ -325,6 +351,15 @@ CCommandVar CommandInitialize(CCommandVar p1, CCommandVar p2)
 
 CCommandVar CommandDestroy(CCommandVar p1, CCommandVar p2)
 {
+	if (NetAnomaly::Guest)
+	{
+		EPrefs->OnDestroy();
+		Tools->OnDestroy();
+		UI->EndEState();
+		UI->m_bReady = false;
+		ClearCommands();
+		return true;
+	}
 	EPrefs->env_from_time = g_pGamePersistent->Environment().ed_from_time;
 	EPrefs->env_to_time = g_pGamePersistent->Environment().ed_to_time;
 	EPrefs->env_speed = g_pGamePersistent->Environment().fTimeFactor;
@@ -359,7 +394,14 @@ CCommandVar CommandDestroy(CCommandVar p1, CCommandVar p2)
 
 CCommandVar 	CommandQuit(CCommandVar p1, CCommandVar p2)
 {
-	//if (UI->IsModified())
+	if (NetAnomaly::Active >= 0)
+	{
+		SDL_Event Event = {};
+		Event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+		Event.window.windowID = SDL_GetWindowID(g_AppInfo.Window);
+		SDL_PushEvent(&Event);
+		return true;
+	}
 	UI->Quit			();
 	return				true;
 }             

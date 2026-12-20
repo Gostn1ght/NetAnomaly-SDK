@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Session.h"
 
 #include "../xrECore/Editor/EditorChooseEvents.h"
 #include "IconsFontAwesome6.h"
@@ -16,7 +17,10 @@ UIMainForm::UIMainForm()
     ExecCommand(COMMAND_UPDATE_GRID);
     ExecCommand(COMMAND_RENDER_FOCUS);
 
-    FillChooseEvents();
+    if (!NetAnomaly::Guest)
+	{
+		FillChooseEvents();
+	}
 
     m_TopBar = new UITopBarForm();
     m_Render = new UIRenderForm();
@@ -40,7 +44,10 @@ UIMainForm::UIMainForm()
 
 UIMainForm::~UIMainForm()
 {
-    ClearChooseEvents();
+    if (!NetAnomaly::Guest)
+	{
+		ClearChooseEvents();
+	}
     xr_delete(m_KeyForm);
     xr_delete(m_LeftBar);
     xr_delete(m_MainMenu);

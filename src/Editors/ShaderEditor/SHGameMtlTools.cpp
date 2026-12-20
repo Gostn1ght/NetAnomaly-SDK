@@ -1,5 +1,6 @@
 //---------------------------------------------------------------------------
 #include "stdafx.h"
+#include "../Studio/Session.h"
 
 #include "SHGameMtlTools.h"
 #include "../Public/PropertiesListHelper.h"
@@ -69,7 +70,10 @@ void CSHGameMtlTools::OnDrawUI()
 bool CSHGameMtlTools::OnCreate()
 {
 	m_GameMtlPairTools	= STools->FindTools(aeMtlPair); R_ASSERT(m_GameMtlPairTools);
-    Load();
+	if (!NetAnomaly::Guest)
+	{
+		Load();
+	}
     return true;
 }
 

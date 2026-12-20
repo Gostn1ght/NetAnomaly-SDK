@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../Studio/Session.h"
 #include "../Studio/VisualWorkspace.h"
 
 #include "../xrECore/Editor/EditorChooseEvents.h"
@@ -13,7 +14,10 @@ UIMainForm::UIMainForm()
     }
     ExecCommand(COMMAND_UPDATE_GRID);
     ExecCommand(COMMAND_RENDER_FOCUS);
-    FillChooseEvents();
+    if (!NetAnomaly::Guest)
+	{
+		FillChooseEvents();
+	}
     m_TopBar = new UITopBarForm();
     m_Render = new UIRenderForm();
     m_MainMenu = new UIMainMenuForm();
@@ -22,7 +26,10 @@ UIMainForm::UIMainForm()
 
 UIMainForm::~UIMainForm()
 {
-    ClearChooseEvents();
+    if (!NetAnomaly::Guest)
+	{
+		ClearChooseEvents();
+	}
     xr_delete(m_LeftBar);
     xr_delete(m_MainMenu);
     xr_delete(m_Render);

@@ -15,6 +15,9 @@ XREUI_API XrUIManager* GUIManager = nullptr;
 
 XrUIManager::XrUIManager()
 {
+	m_ScaleDpi = GUIManager ? GUIManager->GetScaleDpi() : 1.f;
+	m_ShiftState = 0;
+	m_name_ini[0] = 0;
 }
 
 XrUIManager::~XrUIManager()
@@ -315,10 +318,8 @@ void XrUIManager::Draw()
 		m_MenuBarButtonHeight = m_MenuBarHeight - XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonSize);
 
 
-		float headerSize = 0.f
-			+ XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::PanelPadding) * 2
-			- 1 // WinAPI WindowBorder
-			;
+		const float headerSize = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonSize)
+			+ XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ToolbarPadding) * 2.f;
 
 
 		ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -326,7 +327,7 @@ void XrUIManager::Draw()
 		ImGui::SetNextWindowSize(ImVec2(viewport->Size.x, viewport->Size.y - headerSize - m_MenuBarHeight));
 		ImGui::SetNextWindowViewport(viewport->ID);
 		ImGuiWindowFlags window_flags = 0
-			| ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking
+			| ImGuiWindowFlags_NoDocking
 			| ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse
 			| ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove
 			| ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;

@@ -148,3 +148,28 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	Core._destroy();
 	return 0;
 }
+
+// Studio owns the SDL window, renderer and event loop for all workspaces.
+extern "C" __declspec(dllexport) void WINAPI StudioWorkspace(int Phase)
+{
+	switch (Phase)
+	{
+	case 0:
+		actions_token = actions_token_impl;
+		Tools = new CParticleTool();
+		PTools = static_cast<CParticleTool*>(Tools);
+		UI = new CParticleMain();
+		UI->RegisterCommands();
+		break;
+	case 1:
+		MainForm = new UIMainForm();
+		UI->PushBegin(MainForm, false);
+		break;
+	case 2:
+		UI->Remove(MainForm);
+		xr_delete(MainForm);
+		xr_delete(Tools);
+		xr_delete(UI);
+		break;
+	}
+}

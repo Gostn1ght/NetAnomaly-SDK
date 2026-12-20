@@ -35,6 +35,7 @@ bool QALocalGrass();
 #include "../../xrEngine/FPSCounter.h"
 
 ECORE_API extern bool bIsLevelEditor;
+#include "StudioSession.inl"
 void DragDrop(const xr_string&, int);
 bool RunSdkWorldCatalogSmoke();
 
@@ -289,6 +290,16 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	// Startup commands wait until the window has settled: a maximize/resize applied in the
 	// middle of a long command resets the device while a frame is still bound
 	int StartupFrames = 0;
+	NetAnomaly::StudioSession Session;
+	if (strstr(pCmdLine, "-studio-session"))
+	{
+		Session.Begin();
+		const char* Selected = strstr(pCmdLine, "-studio-session ");
+		if (Selected && Selected[16] >= '0' && Selected[16] <= '4')
+		{
+			NetAnomaly::Requested = Selected[16] - '0';
+		}
+	}
 
 	while (!NeedExit)
 	{
@@ -308,8 +319,11 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				SDL_WindowID MainWndID = SDL_GetWindowID(g_AppInfo.Window);
 				if (Event.window.windowID == MainWndID)
 				{
-					GContentView->Destroy();
-					NeedExit = true;
+					if (Session.Close())
+					{
+						GContentView->Destroy();
+						NeedExit = true;
+					}
 				}
 
 				break;
@@ -414,6 +428,28 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				break;
 		}
 
+		if (NeedExit)
+		{
+			break;
+		}
+		if (NetAnomaly::Requested >= 0 && CViewportMesh::Active())
+		{
+			CViewportMesh::RequestLevel();
+		}
+		if (!CViewportMesh::Active() && (StartupFrames < 0 || (StartupFrames >= 2 && NetAnomaly::Requested > 0)))
+		{
+			Session.Frame();
+		}
+		if (NetAnomaly::Guest)
+		{
+			StartupFrames = -1;
+			MainForm->Frame();
+			if (g_pGamePersistent)
+			{
+				g_pGamePersistent->UpdateParticles();
+			}
+			continue;
+		}
 		SdkViewportQa::BeforeFrame();
 		MainForm->Frame();
 		SdkViewportQa::AfterFrame();

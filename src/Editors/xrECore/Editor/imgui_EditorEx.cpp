@@ -5,6 +5,50 @@
 #include "IconsFontAwesome7.h"
 #include "ModernUI.h"
 
+#include "../../Studio/Session.h"
+#include "../../Studio/Language.h"
+namespace NetAnomaly
+{
+static void DrawWorkspaces()
+{
+	if (Active < 0)
+	{
+		return;
+	}
+	const char* Names[] = {
+		Label("Level", "\xd0\xa3\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd0\xbd\xd1\x8c"),
+		Label("Models & Animation", "\xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8\x20\xd0\xb8\x20\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f"),
+		Label("Terrain", "\xd0\xa0\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb5\xd1\x84"),
+		Label("Materials", "\xd0\x9c\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb\xd1\x8b"),
+		Label("Particles", "\xd0\xa7\xd0\xb0\xd1\x81\xd1\x82\xd0\xb8\xd1\x86\xd1\x8b")
+	};
+
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 2.f);
+		ImVec2 Position = ImGui::GetCursorPos();
+		for (int Index = 0; Index < 5; ++Index)
+		{
+			const bool Current = Active == Index;
+			ImGui::SetCursorPos(Position);
+			Position.x += ImGui::CalcTextSize(Names[Index]).x + 29.f;
+			ImGui::PushID(Index);
+			ImGui::PushStyleColor(ImGuiCol_Button, Current ? IM_COL32(232, 179, 96, 255) : IM_COL32(0, 0, 0, 0));
+			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(111, 91, 62, 255));
+			ImGui::PushStyleColor(ImGuiCol_Text, Current ? IM_COL32(25, 24, 21, 255) : IM_COL32(226, 226, 226, 255));
+			if (ImGui::Button(Names[Index], ImVec2(ImGui::CalcTextSize(Names[Index]).x + 26.f, ImGui::GetTextLineHeight() + 5.f)) && !Current && !UI->IsPlayInEditor())
+			{
+				Requested = Index;
+			}
+			ImGui::PopStyleColor(3);
+			ImGui::PopID();
+		}
+		ImGui::PopStyleVar();
+
+	}
+
+}
+}
+
 bool BeginMenuBar(float off)
 {
 	ImGuiWindow* window = ImGui::GetCurrentWindow();
@@ -157,7 +201,11 @@ ECORE_API bool IXBeginMainMenuBar()
 		ImGui::SetCursorPos({ o_cur.x, result });
 		ImVec2 padding = ImVec2(XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonPaddingW), XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonPaddingH));
 
-		if (!UI->GeneralTabs.empty() && ImGui::BeginTabBar("#TopBarView"))
+		if (NetAnomaly::Active >= 0)
+		{
+			NetAnomaly::DrawWorkspaces();
+		}
+		else if (!UI->GeneralTabs.empty() && ImGui::BeginTabBar("#TopBarView"))
 		{
 			for (const auto& [Name, Callback] : UI->GeneralTabs)
 			{

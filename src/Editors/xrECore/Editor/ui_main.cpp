@@ -4,6 +4,7 @@
 #include "UI_ToolsCustom.h"
 
 #include "ui_main.h"
+#include "../../Studio/Session.h"
 #include "D3DUtils.h"
 #include "SoundManager.h"
 #include "../Layers/xrRender/PSLibrary.h"
@@ -46,7 +47,7 @@ TUI::TUI()
 	m_CurrentRStart.set(0,0,0);
 	m_CurrentRDir.set(0,0,0);
 
-	m_Flags.assign	(flResize);
+	m_Flags.assign(NetAnomaly::Guest ? flRedraw : flResize);
 
 	m_Pivot.set		( 0, 0, 0 );
 
@@ -512,6 +513,8 @@ void TUI::Redraw()
 			}
 
 			Tools->Render();
+			// A suspended workspace must not leave debug lines for another renderer.
+			FlushDU();
 
 			// draw selection rect
 			if (m_SelectionRect)
@@ -578,8 +581,11 @@ void TUI::Redraw()
 void TUI::RealResize()
 {
 	m_Flags.set			(flResize,false);
-	if(m_Size.x&& m_Size.y)
-	EDevice->Resize(m_Size.x, m_Size.y,m_Size_Maximize);
+	if (m_Size.x && m_Size.y && (NetAnomaly::Active < 0 ||
+		m_Size.x != EDevice->dwRealWidth || m_Size.y != EDevice->dwRealHeight))
+	{
+		EDevice->Resize(m_Size.x, m_Size.y, m_Size_Maximize);
+	}
 	ExecCommand			(COMMAND_UPDATE_PROPERTIES);
 }
 void TUI::RealUpdateScene()

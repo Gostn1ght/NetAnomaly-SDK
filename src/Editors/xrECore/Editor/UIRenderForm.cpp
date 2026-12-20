@@ -4,7 +4,7 @@
 #include "../xrEUI/ImGuizmo.h"
 #include <imgui_internal.h>
 
-static int GlobalViewportIndex = 0;
+
 
 namespace ImGui
 {
@@ -21,7 +21,11 @@ UIRenderForm::UIRenderForm()
 	m_mouse_move = false;
 	m_shiftstate_down = false;
 
-	ViewportID = GlobalViewportIndex++;
+	ViewportID = 0;
+	while (UI->Views.contains(ViewportID) && UI->Views.at(ViewportID).ViewportForm)
+	{
+		++ViewportID;
+	}
 	sprintf(ViewportName, "%s##%d", "Render", ViewportID);
 
 	if (ViewportID != 0)

@@ -282,3 +282,34 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	Core._destroy();
 	return AwaitPlayback ? 49 : CheckResult;
 }
+
+// Studio owns the SDL window, renderer and event loop for all workspaces.
+extern "C" __declspec(dllexport) void WINAPI StudioWorkspace(int Phase)
+{
+	switch (Phase)
+	{
+	case 0:
+		Tools = new CActorTools();
+		ATools = static_cast<CActorTools*>(Tools);
+		UI = new CActorMain();
+		UI->RegisterCommands();
+		break;
+	case 1:
+		MainForm = new UIMainForm();
+		UI->PushBegin(MainForm, false);
+		break;
+	case 3:
+		// Inactive documents cannot receive device reset callbacks from another workspace.
+		if (ATools->CurrentObject())
+		{
+			ATools->CurrentObject()->OnDeviceDestroy();
+		}
+		break;
+	case 2:
+		UI->Remove(MainForm);
+		xr_delete(MainForm);
+		xr_delete(Tools);
+		xr_delete(UI);
+		break;
+	}
+}

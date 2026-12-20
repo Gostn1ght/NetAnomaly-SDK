@@ -136,6 +136,10 @@ void CActorTools::OnFrame()
 		if (!MainForm->GetLeftBarForm()->GetRenderMode() == UILeftBarForm::Render_Engine)
 		{
 			m_pEditObject->OnFrame();
+			if (GetCurrentMotion())
+			{
+				UI->RedrawScene();
+			}
 
 			if (m_PreviewObject.m_pObject != nullptr)
 			{
@@ -346,7 +350,9 @@ bool CActorTools::Load(const char* obj_name)
 
 		UpdateProperties();
 
-		xr_string Name = "NetAnomaly Actor Editor [";
+		UI->CurrentView().m_Camera.ZoomExtents(m_pEditObject->GetBox());
+		UI->RedrawScene();
+		xr_string Name = "NetAnomaly Studio  |  [";
 		Name += obj_name;
 		Name += "]";
 

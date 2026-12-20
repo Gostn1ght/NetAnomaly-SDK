@@ -19,7 +19,7 @@ namespace
 {
 constexpr int Width = 1100, Height = 688;
 constexpr int SearchId = 100, ViewId = 101;
-constexpr COLORREF Background = RGB(43,43,43), Raised = RGB(47,47,47), Panel = RGB(57,57,57);
+constexpr COLORREF Background = RGB(29,29,30), Raised = RGB(42,42,43), Panel = RGB(54,54,55);
 constexpr COLORREF Border = RGB(58,58,58), Text = RGB(234,234,234), Quiet = RGB(165,165,165);
 constexpr COLORREF Accent = RGB(237,184,103), Select = RGB(87,70,47);
 constexpr std::array<Category,4> Categories{Category::All,Category::World,Category::Characters,Category::Visuals};
@@ -166,6 +166,78 @@ void Poly(HDC dc,const POINT* p,int count,COLORREF color)
     const auto oldPen=SelectObject(dc,GetStockObject(NULL_PEN));Polygon(dc,p,count);
     SelectObject(dc,oldPen); SelectObject(dc,old); DeleteObject(b);
 }
+void DrawToolIcon(HDC DC, int X, int Y, std::size_t Index)
+{
+	auto Line = [&](int A, int B, int C, int D)
+	{
+		Segment(DC, X+A, Y+B, X+C, Y+D, Accent, 2);
+	};
+	auto Diamond = [&](int V)
+	{
+		Line(-12,V,0,V-6);
+		Line(0,V-6,12,V);
+		Line(12,V,0,V+6);
+		Line(0,V+6,-12,V);
+	};
+	switch (Index)
+	{
+	case 0:
+		Diamond(-5);
+		for (int V : {0, 5})
+		{
+			Line(-12,V,0,V+6);
+			Line(0,V+6,12,V);
+		}
+		break;
+	case 1:
+		Diamond(-6);
+		for (int A : {-12, 0, 12})
+		{
+			Line(A, A ? -6 : 0, A, A ? 6 : 12);
+		}
+		Line(-12,6,0,12);
+		Line(0,12,12,6);
+		break;
+	case 2:
+		Line(-13,9,-3,-10);
+		Line(-3,-10,8,9);
+		Line(-13,9,14,9);
+		Line(14,9,7,-4);
+		Line(7,-4,3,1);
+		Line(-7,-2,1,-2);
+		break;
+	case 3:
+		for (int A : {-11, 2})
+		{
+			for (int B : {-11, 2})
+			{
+				RECT Cell{X+A,Y+B,X+A+9,Y+B+9};
+				if (A == B)
+				{
+					Fill(DC,Cell,Accent);
+				}
+				else
+				{
+					Edge(DC,Cell,Accent);
+				}
+			}
+		}
+		break;
+	case 4:
+		for (int A : {-8, 8})
+		{
+			for (int B : {-8, 8})
+			{
+				Line(A/3,B/3,A,B);
+				Fill(DC,{X+A-2,Y+B-2,X+A+3,Y+B+3},Accent);
+			}
+		}
+		Line(0,-12,0,12);
+		Line(-12,0,12,0);
+		break;
+	}
+}
+
 RECT Tile(std::size_t n)
 {
     const int x=247+static_cast<int>(n%2)*411,y=129+static_cast<int>(n/2)*78;
@@ -191,7 +263,10 @@ void DrawView(HWND wnd)
     SetMapMode(dc,MM_ANISOTROPIC);SetWindowExtEx(dc,Width,Height,nullptr);
     SetViewportExtEx(dc,Px(Width),Px(Height),nullptr);
     Fill(dc,{0,0,Width,Height},Background);
-    Fill(dc,{0,0,Width,43},Raised);TextAt(dc,{18,0,900,43},L"NETANOMALY STUDIO  /  SDK 000112",State.Bold,Text);
+    Fill(dc,{0,0,Width,43},Background);
+    DrawToolIcon(dc,28,21,0);
+    TextAt(dc,{52,0,255,43},L"NetAnomaly Studio",State.Heading,Text);
+    TextAt(dc,{258,0,470,43},L"LOST ZONE   /   000112",State.DetailFont,Quiet);
     Fill(dc,{948,7,1004,36},English?Panel:Select);
     Fill(dc,{1006,7,1066,36},English?Select:Panel);
     TextAt(dc,{948,7,1004,36},L"RU",State.Bold,English?Quiet:Accent,DT_CENTER);
@@ -203,8 +278,7 @@ void DrawView(HWND wnd)
     for(std::size_t i=0;i<Categories.size();++i)
     {
         RECT row=CategoryRow(i);
-        Fill(dc,row,State.CategoryIndex==i?Select:Raised);
-        Edge(dc,row,State.CategoryIndex==i?Accent:Border);
+        Fill(dc,row,State.CategoryIndex==i?Select:Panel);
         if(State.CategoryIndex==i)Fill(dc,{row.left,row.top,row.left+3,row.bottom},Accent);
         TextAt(dc,{row.left+13,row.top+3,row.right-4,row.top+29},English?Groups[i]:Labels[i],State.Bold,Text);
         TextAt(dc,{row.left+13,row.top+29,row.right-4,row.bottom-3},English?Descriptions[i]:Detail[i],State.DetailFont,Quiet);
@@ -228,16 +302,28 @@ void DrawView(HWND wnd)
     for(std::size_t n=0;n<State.Visible.size();++n)
     {
         const auto id=State.Visible[n];const auto& t=Tools[id];const RECT r=Tile(n);
-        Fill(dc,r,State.Selection==id?Select:Raised);
+        Fill(dc,r,State.Selection==id?Select:State.Hover==static_cast<int>(n)?RGB(69,69,69):Raised);
         if (State.Selection == id)
         {
             Fill(dc,{r.left,r.top,r.left+3,r.bottom},Accent);
         }
-        const wchar_t* Icons[] = {L"▱",L"◇",L"△",L"◈",L"✧"};
-        TextAt(dc,{r.left+8,r.top,r.left+52,r.bottom},Icons[id],State.Heading,Accent,DT_CENTER);
+        DrawToolIcon(dc,r.left+28,r.top+33,id);
         TextAt(dc,{r.left+54,r.top+6,r.right-30,r.top+33},English?Titles[id]:t.Title,State.Bold,State.Present[id]?Text:Quiet);
         TextAt(dc,{r.left+54,r.top+32,r.right-26,r.bottom-6},English?Hints[id]:t.Hint,State.DetailFont,Quiet);
         TextAt(dc,{r.right-27,r.top,r.right-8,r.bottom},L"›",State.Heading,Accent);
+    }
+    Segment(dc,249,395,1065,395,Border);
+    TextAt(dc,{250,405,1050,436},Tr(L"Ресурсы проекта",L"Project resources"),State.Bold,Text);
+    const wchar_t* Paths[] = {L"rawdata\\levels",L"rawdata\\objects",L"gamedata\\textures",L"gamedata\\particles.xr"};
+    for (int I = 0; I < 4; ++I)
+    {
+        const int X = 249 + (I % 2)*411;
+        const int Y = 441 + (I / 2)*42;
+        std::error_code Error;
+        const bool Available = fs::exists(State.Project/Paths[I],Error);
+        Fill(dc,{X,Y,X+400,Y+36},Raised);
+        Fill(dc,{X+14,Y+15,X+20,Y+21},Available ? Accent : Quiet);
+        TextAt(dc,{X+32,Y,X+393,Y+36},Paths[I],State.Normal,Available ? Text : Quiet);
     }
     Fill(dc,{0,553,Width,Height},Raised);Fill(dc,{0,553,Width,554},Border);
     TextAt(dc,{17,562,220,590},Tr(L"Папка проекта", L"Project folder"),State.Normal,Text);
@@ -463,6 +549,15 @@ int RunTool(std::size_t i, const wchar_t* args)
     {
         std::error_code Error;
         fs::last_write_time(State.Project, fs::file_time_type::clock::now(), Error);
+    }
+    // A normal Hub selection enters the common host. Preserve explicit SDK automation arguments.
+    const bool Unified = !args || !*args;
+    std::wstring SessionCommand;
+    if (Unified)
+    {
+        SessionCommand = L"-studio-session " + std::to_wstring(i);
+        args = SessionCommand.c_str();
+        i = 0;
     }
     const auto dll=State.Root/Tools[i].Dll;
     _putenv_s("NETANOMALY_LANGUAGE", English ? "EN" : "RU");

@@ -12,7 +12,7 @@ cmake --build build/native-browser --config Release
 ctest --test-dir build/native-browser -C Release --output-on-failure
 ```
 
-Перенесите **NetAnomaly Studio.exe** из `build/native-browser/Release` рядом с DLL в **копию** ранее проверенного полного комплекта Studio. Оригинальный EXE сохраните. Для выбора доступны пять DLL: `Studio.LevelEditor.dll`, `Studio.ActorEditor.dll`, `Studio.TerrainEditor.dll`, `Studio.ShaderEditor.dll`, `Studio.ParticlesEditor.dll`. Лаунчер открывает только соседние модули из этого списка через существующий экспорт `RunEditor(char*)`; отдельные процессы не стартуют. Для перехода к другому редактору пока нужно закрыть программу и снова открыть лаунчер.
+Перенесите **NetAnomaly Studio.exe** из `build/native-browser/Release` рядом с DLL в **копию** ранее проверенного полного комплекта Studio. Оригинальный EXE сохраните. Для выбора доступны пять DLL: `Studio.LevelEditor.dll`, `Studio.ActorEditor.dll`, `Studio.TerrainEditor.dll`, `Studio.ShaderEditor.dll`, `Studio.ParticlesEditor.dll`. Лаунчер открывает только соседние модули из этого списка через существующий экспорт `RunEditor(char*)`; отдельные процессы не стартуют. При обычном запуске выбирайте редактор вкладками под главным меню. Используйте DLL одной сборки.
 
 Файлы игры, редакторские ресурсы и DLL не входят в этот коммит. Пустая папка не заменяет установленный комплект. Старые Electron-исходники в другой папке не менялись.
 

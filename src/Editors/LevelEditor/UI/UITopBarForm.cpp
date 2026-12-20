@@ -32,17 +32,6 @@ UITopBarForm::~UITopBarForm()
 }
 
 
-#define IMGUI_HINT_BUTTON(Name, Ptr, Hint, dImDrawFlags, Callback) \
-			Ptr->Load(); \
-			if (XRay::ImGui::ToolbarIconButton("##" Name, Ptr->get_SRView()->GetRawSRV(), nullptr, dImDrawFlags)) \
-				Callback(); \
-			if (ImGui::IsItemHovered()) \
-			{ \
-				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand); \
-				ImGui::SetTooltip(Hint); \
-			} \
-			ImGui::SameLine()
-
 void UITopBarForm::Draw()
 {
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -69,7 +58,7 @@ void UITopBarForm::Draw()
 	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(ToolbarPadding, ToolbarPadding));
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
 	ImGui::PushStyleColor(ImGuiCol_Button, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::ToolbarButtonTint).Value);
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, XRay::ImGui::GetEditorColor(XRay::ImGui::EEditorColors::PanelBorderTint).Value);
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(69, 69, 69, 255));
 
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, { ButtonSize, ButtonSize + ToolbarPadding * 2 });
 	if (ImGui::Begin("TOOLBAR", NULL, window_flags))
@@ -92,51 +81,64 @@ void UITopBarForm::Draw()
 			ImGui::TableSetupColumn("Physics");
 			ImGui::TableSetupColumn("Preferences");
 
-			auto yMaxSize = ImGui::GetContentRegionAvail().y;
+			const auto Command = [ButtonSize](const char* Glyph, const char* Hint, auto Execute)
+			{
+				ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_SliderGrab));
+				if (ImGui::Button(Glyph, {ButtonSize, ButtonSize}))
+				{
+					Execute();
+				}
+				ImGui::PopStyleColor();
+				if (ImGui::IsItemHovered())
+				{
+					ImGui::SetTooltip("%s", Hint);
+				}
+				ImGui::SameLine(0, 2);
+			};
 			if (ImGui::TableNextColumn())
 			{
 				ImGui::BeginDisabled(UI->IsPlayInEditor() || Scene->locked());
-				if (ImGui::Button(NetAnomaly::Label("Models", "\xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8"), ImVec2(0, ButtonSize)))
+				if (ImGui::Button(NetAnomaly::Label(ICON_FA_CUBE "  Models", ICON_FA_CUBE "  \xd0\x9c\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8"), ImVec2(0, ButtonSize)))
 				{
 					CViewportMesh::RequestPreview();
 				}
 				ImGui::EndDisabled();
 				ImGui::SameLine();
-				IMGUI_HINT_BUTTON("Undo", Icons["undo"], "Undo the last action", ImDrawFlags_RoundCornersLeft, ClickUndo);
-				IMGUI_HINT_BUTTON("Redo", Icons["redo"], "Repeat the last action", ImDrawFlags_RoundCornersRight, ClickRedo);
+				Command(ICON_FA_ROTATE_LEFT "##Undo", "Undo the last action", [&]() { ClickUndo(); });
+				Command(ICON_FA_ROTATE_RIGHT "##Redo", "Repeat the last action", [&]() { ClickRedo(); });
 
 			}
 
 			if (ImGui::TableNextColumn())
 			{
-				IMGUI_HINT_BUTTON("I_CNS", Icons["new_scene"],"Clear/New Scene", ImDrawFlags_RoundCornersLeft, ClickNew);
-				IMGUI_HINT_BUTTON("I_OL", Icons["open_level"], "Open level", ImDrawFlags_RoundCornersNone, ClickOpen);
-				IMGUI_HINT_BUTTON("I_SL", Icons["save_level"],"Save level", ImDrawFlags_RoundCornersRight, ClickSave);
-                if (ImGui::Button(NetAnomaly::Label("Dent", "\xd0\x92\xd0\xbc\xd1\x8f\xd1\x82\xd0\xb8\xd0\xbd\xd0\xb0"), ImVec2(ButtonSize * 1.8f, ButtonSize)))
+				Command(ICON_FA_FILE "##I_CNS", "Clear/New Scene", [&]() { ClickNew(); });
+				Command(ICON_FA_FOLDER_OPEN "##I_OL", "Open level", [&]() { ClickOpen(); });
+				Command(ICON_FA_FLOPPY_DISK "##I_SL", "Save level", [&]() { ClickSave(); });
+                if (ImGui::Button(NetAnomaly::Label("Dent", "\xd0\x92\xd0\xbc\xd1\x8f\xd1\x82\xd0\xb8\xd0\xbd\xd0\xb0"), ImVec2(0, ButtonSize)))
                     StaticDent::open = !StaticDent::open;
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dent / pull a copy of the selected static object");
 			}
 
 			if (ImGui::TableNextColumn())
 			{
-				IMGUI_HINT_BUTTON("BuildCFORM", Icons["build_cform"], "Build CFORM", ImDrawFlags_RoundCornersLeft, ClickCForm);
-				IMGUI_HINT_BUTTON("BuildAIMap", Icons["build_ai_map"], "Build AI-Map", ImDrawFlags_RoundCornersNone, ClickAIMap);
-				IMGUI_HINT_BUTTON("BuildGameGraph", Icons["build_game_graph"], "Build Game Graph", ImDrawFlags_RoundCornersRight, ClickGGraph);
+				Command(ICON_FA_CUBES "##BuildCFORM", "Build CFORM", [&]() { ClickCForm(); });
+				Command(ICON_FA_MAP "##BuildAIMap", "Build AI-Map", [&]() { ClickAIMap(); });
+				Command(ICON_FA_SITEMAP "##BuildGameGraph", "Build Game Graph", [&]() { ClickGGraph(); });
 			}
 
 			if (ImGui::TableNextColumn())
 			{
 				if (LTools->IsCompilerRunning() || LTools->IsGameRunning())
 				{
-					IMGUI_HINT_BUTTON("StopPIE", m_tTerminated, "Stop Play in Editor", ImDrawFlags_RoundCornersLeft, ClickTerminated);
+					Command(ICON_FA_STOP "##StopPIE", "Stop Play in Editor", [&]() { ClickTerminated(); });
 				}
 				else if (Scene->IsPlayInEditor())
 				{
-					IMGUI_HINT_BUTTON("StopPIE", m_tTerminated, "Stop Play in Editor", ImDrawFlags_RoundCornersLeft, Scene->Stop);
+					Command(ICON_FA_STOP "##StopPIE", "Stop Play in Editor", [&]() { Scene->Stop(); });
 				}
 				else
 				{
-					IMGUI_HINT_BUTTON("StartPIE", Icons["play_in_editor"], "Start Play in Editor", ImDrawFlags_RoundCornersLeft, ClickPlayInEditor);
+					Command(ICON_FA_PLAY "##StartPIE", "Start Play in Editor", [&]() { ClickPlayInEditor(); });
 				}
 
 				Icons["play_in_editor_settings"]->Load();
@@ -163,22 +165,22 @@ void UITopBarForm::Draw()
 			if (ImGui::TableNextColumn())
 			{
 				ImGui::BeginDisabled(LTools->IsCompilerRunning() || LTools->IsGameRunning());
-				IMGUI_HINT_BUTTON("ReloadCfg", Icons["reload_configs"], "Reload Configs", ImDrawFlags_RoundCornersLeft, ClickReloadConfigs);
-				IMGUI_HINT_BUTTON("BuildandMake", Icons["build_and_make"], "Build and Make", ImDrawFlags_RoundCornersRight, ClickBuildAndMake);
+				Command(ICON_FA_ARROWS_ROTATE "##ReloadCfg", "Reload Configs", [&]() { ClickReloadConfigs(); });
+				Command(ICON_FA_HAMMER "##BuildandMake", "Build and Make", [&]() { ClickBuildAndMake(); });
 				ImGui::EndDisabled();
 			}
 
 			if (ImGui::TableNextColumn())
 			{
 				ImGui::BeginDisabled(LTools->IsCompilerRunning() || LTools->IsGameRunning());
-				IMGUI_HINT_BUTTON("PlayPC", Icons["play_level"], "Play level", ImDrawFlags_RoundCornersLeft, ClickPlayPC);
-				IMGUI_HINT_BUTTON("PlayLIG", Icons["play_level_in_game"], "Play level in game", ImDrawFlags_RoundCornersRight, ClickPlayCleanGame);
+				Command(ICON_FA_CIRCLE_PLAY "##PlayPC", "Play level", [&]() { ClickPlayPC(); });
+				Command(ICON_FA_GAMEPAD "##PlayLIG", "Play level in game", [&]() { ClickPlayCleanGame(); });
 				ImGui::EndDisabled();
 			}
 
 			if (ImGui::TableNextColumn())
 			{
-				IMGUI_HINT_BUTTON("I_OGF", Icons["open_gamedata_folder"],"Open 'gamedata' folder", ImDrawFlags_RoundCornersAll, ClickOpenGameData);
+				Command(ICON_FA_BOX_ARCHIVE "##I_OGF", "Open 'gamedata' folder", [&]() { ClickOpenGameData(); });
 			}
 
 			if (ImGui::TableNextColumn())
@@ -221,7 +223,7 @@ void UITopBarForm::Draw()
 
 			if (ImGui::TableNextColumn())
 			{
-				IMGUI_HINT_BUTTON("I_Preferences", Icons["prefs"], "Preferences", ImDrawFlags_RoundCornersAll, ClickPreferences);
+				Command(ICON_FA_SLIDERS "##I_Preferences", "Preferences", [&]() { ClickPreferences(); });
 			}
 			ImGui::EndTable();
 		}

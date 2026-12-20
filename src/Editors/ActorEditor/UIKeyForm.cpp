@@ -112,7 +112,7 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 	}
 	// Map the three rotation envelopes onto the same frame scale.
 	const float Width = std::max(32.f, ImGui::GetContentRegionAvail().x);
-	const float Row = ImGui::GetTextLineHeight() + 5.f;
+	const float Row = ImGui::GetTextLineHeight() + 7.f;
 	const float Height = Row * 4.f;
 	const auto Origin = ImGui::GetCursorScreenPos();
 	const float Left = Origin.x + std::min(Width * 0.23f, Row * 6.f);
@@ -131,12 +131,14 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 	};
 	const ImU32 Channels[] = { IM_COL32(237, 126, 109, 255), IM_COL32(145, 200, 136, 255), IM_COL32(117, 174, 230, 255) };
 	const char* Labels[] = { "H", "P", "B" };
-	Draw->AddText(ImVec2(Origin.x + 8.f, Origin.y + 2.f), IM_COL32(185, 185, 186, 255), "H / P / B");
+	Draw->AddText(ImVec2(Origin.x + 8.f, Origin.y + 2.f), IM_COL32(228, 228, 228, 255), NetAnomaly::Label("Rotation", "\xd0\x9f\xd0\xbe\xd0\xb2\xd0\xbe\xd1\x80\xd0\xbe\xd1\x82"));
 	for (int Axis = 0; Axis < 3; ++Axis)
 	{
 		const float Y = Origin.y + Row * (Axis + 1);
 		Draw->AddRectFilled(ImVec2(Origin.x, Y), ImVec2(Origin.x + Width, Y + Row - 1.f), IM_COL32(45, 45, 46, 255));
-		Draw->AddText(ImVec2(Origin.x + 8.f, Y + 2.f), Channels[Axis], Labels[Axis]);
+		Draw->AddRectFilled({Origin.x, Y}, {Left - 10, Y + Row - 1}, IM_COL32(57, 57, 58, 255));
+		Draw->AddRectFilled({Origin.x, Y}, {Origin.x + 3, Y + Row - 1}, Channels[Axis]);
+		Draw->AddText(ImVec2(Origin.x + 12.f, Y + 3.f), Channels[Axis], Labels[Axis]);
 	}
 	const float Step = std::max(1.f, std::ceil(Frames * Row * 2.5f / Span));
 	for (int Tick = 0; Tick <= int(Frames / Step); ++Tick)
@@ -179,7 +181,9 @@ void DrawBoneTrack(CSMotion& Clip, float& Position, bool& Follow, float Start, f
 		ImGui::SetTooltip("%s  %d", Track.name.c_str(), int(std::round((Target - Start) * Clip.FPS())));
 	}
 	const float Cursor = Pixel(Position);
-	Draw->AddLine(ImVec2(Cursor, Origin.y), ImVec2(Cursor, Origin.y + Height), IM_COL32(255, 193, 96, 255), 2.f);
+	const ImU32 Amber = IM_COL32(250, 193, 101, 255);
+	Draw->AddTriangleFilled({Cursor - 6, Origin.y + Row - 5}, {Cursor + 6, Origin.y + Row - 5}, {Cursor, Origin.y + Row + 2}, Amber);
+	Draw->AddLine(ImVec2(Cursor, Origin.y + Row), ImVec2(Cursor, Origin.y + Height), Amber, 2.f);
 	static CSMotion* Previous = nullptr;
 	static int LastBone = -1;
 	static float LastTime = -1.f;
@@ -442,7 +446,7 @@ void UIKeyForm::Draw()
         }
 
         ImGui::BeginDisabled(!validClip);
-        if (ImGui::Button(ICON_FA_PLAY "##preview_play"))
+        if (ImGui::Button(ICON_FA_PLAY "##preview_play", {ImGui::GetFrameHeight() * 1.5f, 0}))
         {
             m_AutoChange = true;
             ATools->PlayMotion();

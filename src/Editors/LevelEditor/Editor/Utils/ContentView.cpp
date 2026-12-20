@@ -1278,6 +1278,42 @@ void CContentView::AcceptDragDropAction(const CContentView::FileOptData& InitFil
 	ImGui::EndDragDropTarget();
 }
 
+namespace
+{
+void DrawAssetSymbol(ImVec2 Size, bool Directory, bool ParentFolder, float Alpha)
+{
+	auto* Canvas = ImGui::GetWindowDrawList();
+	const auto Origin = ImGui::GetCursorScreenPos();
+	const float S = ImMin(Size.x, Size.y);
+	const auto Point = [Origin, S](float X, float Y) { return ImVec2(Origin.x + S * X, Origin.y + S * Y); };
+	const int A = int(Alpha * 255);
+	const float Line = ImMax(1.f, S / 36.f);
+	if (Directory)
+	{
+		Canvas->AddRectFilled(Point(.10f, .23f), Point(.46f, .42f), IM_COL32(190, 140, 74, A), Line);
+		Canvas->AddRectFilled(Point(.10f, .31f), Point(.90f, .81f), IM_COL32(190, 140, 74, A), Line);
+		Canvas->AddRectFilled(Point(.14f, .36f), Point(.86f, .68f), IM_COL32(255, 227, 172, A), Line);
+		Canvas->AddRectFilled(Point(.09f, .41f), Point(.91f, .81f), IM_COL32(233, 181, 101, A), Line);
+		if (ParentFolder)
+		{
+			const ImU32 Ink = IM_COL32(94, 66, 33, A);
+			Canvas->AddLine(Point(.5f, .73f), Point(.5f, .49f), Ink, 2 * Line);
+			Canvas->AddLine(Point(.36f, .61f), Point(.5f, .48f), Ink, 2 * Line);
+			Canvas->AddLine(Point(.64f, .61f), Point(.5f, .48f), Ink, 2 * Line);
+		}
+	}
+	else
+	{
+		Canvas->AddRectFilled(Origin, Point(1, 1), IM_COL32(46, 47, 49, A), 2.f);
+		Canvas->AddQuadFilled(Point(.5f,.12f), Point(.84f,.30f), Point(.5f,.48f), Point(.16f,.30f), IM_COL32(178, 208, 227, A));
+		Canvas->AddQuadFilled(Point(.16f,.34f), Point(.48f,.52f), Point(.48f,.88f), Point(.16f,.70f), IM_COL32(107, 149, 178, A));
+		Canvas->AddQuadFilled(Point(.52f,.52f), Point(.84f,.34f), Point(.84f,.70f), Point(.52f,.88f), IM_COL32(75, 104, 136, A));
+		Canvas->AddLine(Point(0,.98f), Point(1,.98f), IM_COL32(139, 184, 212, A), Line);
+	}
+	ImGui::Dummy(Size);
+}
+}
+
 bool CContentView::BeginDragDropAction(xr_path& FilePath, xr_string& FileName, const CContentView::FileOptData& InitFileName, CContentView::IconData* IconPtr)
 {
 	/*
@@ -1556,7 +1592,16 @@ bool CContentView::DrawItemN(const FileOptData& InitFileName, size_t& HorBtnIter
 				IconColor.w = 0.3;
 			}
 
-			ImGui::Image(IconPtr->Icon->get_SRView() ? IconPtr->Icon->get_SRView()->GetRawSRV()  : nullptr, ImageSize, ImVec2(0, 0), ImVec2(1, 1), IconColor, ImVec4(0,0,0,0));
+			const bool Directory = InitFileName.IsDir || FileName == "..";
+			const bool ModelPlaceholder = IconPtr->UseButtonColor && (FilePath.extension().string() == ".object" || FilePath.extension().string() == ".group");
+			if (Directory || ModelPlaceholder)
+			{
+				DrawAssetSymbol(ImageSize, Directory, FileName == "..", IconColor.w);
+			}
+			else
+			{
+				ImGui::Image(IconPtr->Icon->get_SRView() ? IconPtr->Icon->get_SRView()->GetRawSRV()  : nullptr, ImageSize, ImVec2(0, 0), ImVec2(1, 1), IconColor, ImVec4(0,0,0,0));
+			}
 
 			/*
 				Два варианта

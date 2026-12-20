@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "../Studio/Language.h"
+#include "TerrainPanels.h"
 #include "TerrainWeights.h"
 #include "TerrainLayerUI.h"
 
@@ -33,7 +33,7 @@ namespace
 
 void UILeftBarForm::Draw()
 {
-	if (ImGui::Begin(NetAnomaly::TerrainTitle(), nullptr))
+	if (ImGui::Begin(NetAnomaly::TerrainPanelTitle(), nullptr))
 	{
 		DrawProject();
 		if (ImGui::Checkbox(NetAnomaly::Label("3D material preview", "\xd0\x9c\xd0\xb0\xd1\x82\xd0\xb5\xd1\x80\xd0\xb8\xd0\xb0\xd0\xbb\xd1\x8b \xd0\xb2 3D"), &TTools->MaterialPreview))
@@ -52,7 +52,7 @@ void UILeftBarForm::Draw()
 		ImGui::TextDisabled(NetAnomaly::Label("LMB - brush, Shift+mouse - camera", "\xd0\x9b\xd0\x9a\xd0\x9c \xe2\x80\x94 \xd0\xba\xd0\xb8\xd1\x81\xd1\x82\xd1\x8c, Shift + \xd0\xbc\xd1\x8b\xd1\x88\xd1\x8c \xe2\x80\x94 \xd0\xba\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x80\xd0\xb0"));
 	}
 	ImGui::End();
-	if (ImGui::Begin(NetAnomaly::BrushTitle(), nullptr))
+	if (ImGui::Begin(NetAnomaly::BrushPanelTitle(), nullptr))
 	{
 		DrawBrush();
 	}

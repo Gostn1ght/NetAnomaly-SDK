@@ -10,7 +10,7 @@
 
 namespace
 {
-    const char* SceneWindow() { return NetAnomaly::Label("Scene###lzSceneTools", "\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0###lzSceneTools"); }
+    const char* SceneWindow() { return NetAnomaly::Label("\xef\x97\xbd  Scene###lzSceneTools", "\xef\x97\xbd  \xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0###lzSceneTools"); }
     using Pane = UILeftBarForm::Pane;
     struct PaneLabel { Pane Value; const char* Title; const char* Tab; };
     auto ScenePanes()

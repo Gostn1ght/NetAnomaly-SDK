@@ -19,9 +19,9 @@ namespace
 {
 constexpr int Width = 1100, Height = 688;
 constexpr int SearchId = 100, ViewId = 101;
-constexpr COLORREF Background = RGB(29,29,30), Raised = RGB(42,42,43), Panel = RGB(54,54,55);
-constexpr COLORREF Border = RGB(58,58,58), Text = RGB(234,234,234), Quiet = RGB(165,165,165);
-constexpr COLORREF Accent = RGB(237,184,103), Select = RGB(87,70,47);
+constexpr COLORREF Background = RGB(36,36,36), Raised = RGB(46,46,46), Panel = RGB(59,59,59);
+constexpr COLORREF Border = RGB(42,42,42), Text = RGB(234,234,234), Quiet = RGB(165,165,165);
+constexpr COLORREF Accent = RGB(247,194,108), Select = RGB(87,70,47);
 constexpr std::array<Category,4> Categories{Category::All,Category::World,Category::Characters,Category::Visuals};
 constexpr std::array<const wchar_t*,4> Labels{L"Все инструменты",L"Мир",L"Персонажи",L"Визуал"};
 constexpr std::array<const wchar_t*,4> Detail{L"Сцены и авторинг",L"Уровни и рельеф",L"Меши и скелеты",L"Материалы и частицы"};
@@ -271,10 +271,11 @@ void DrawView(HWND wnd)
     Fill(dc,{1006,7,1066,36},English?Select:Panel);
     TextAt(dc,{948,7,1004,36},L"RU",State.Bold,English?Quiet:Accent,DT_CENTER);
     TextAt(dc,{1006,7,1066,36},L"EN",State.Bold,English?Accent:Quiet,DT_CENTER);
-    Fill(dc,{238,44,1090,545},Panel);
+    Fill(dc,{238,51,1090,545},Panel);
     Fill(dc,{0,43,Width,44},Border);
-    Fill(dc,{0,44,232,553},Panel);
-    TextAt(dc,{17,63,220,110},Tr(L"Инструменты", L"Editors"),State.Heading,Text);
+    Fill(dc,{9,51,232,545},Panel);
+    TextAt(dc,{20,63,220,110},Tr(L"Категории", L"Categories"),State.Heading,Text);
+    Segment(dc,19,111,223,111,Border);
     for(std::size_t i=0;i<Categories.size();++i)
     {
         RECT row=CategoryRow(i);
@@ -292,11 +293,27 @@ void DrawView(HWND wnd)
         {
             Fill(dc,{16,Y,222,Y+32},Select);
         }
-        TextAt(dc,{26,Y,220,Y+32},Row ? Path.filename().native() : Tr(L"Базовый комплект", L"Base workspace"),State.Normal,Text);
+        Segment(dc,23,Y+12,29,Y+12,Accent);
+        Segment(dc,29,Y+12,32,Y+15,Accent);
+        Segment(dc,32,Y+15,39,Y+15,Accent);
+        Segment(dc,39,Y+15,39,Y+23,Accent);
+        Segment(dc,39,Y+23,23,Y+23,Accent);
+        Segment(dc,23,Y+23,23,Y+12,Accent);
+        TextAt(dc,{48,Y,220,Y+32},Row ? Path.filename().native() : Tr(L"Базовый комплект", L"Base workspace"),State.Normal,Text);
     }
-    Fill(dc,{670,641,821,675},Panel);
-    TextAt(dc,{670,641,821,675},Tr(L"+ Создать проект", L"+ Create project"),State.Normal,Text,DT_CENTER);
-    TextAt(dc,{247,91,1060,118},Tr(L"РАБОЧАЯ ОБЛАСТЬ", L"GAME EDITORS"),State.DetailFont,Quiet);
+    TextAt(dc,{252,63,610,110},Tr(L"Редакторы",L"Editors"),State.Heading,Text);
+    Fill(dc,{673,70,1067,102},Background);
+    Segment(dc,684,82,688,78,Quiet,2);
+    Segment(dc,688,78,694,78,Quiet,2);
+    Segment(dc,694,78,698,82,Quiet,2);
+    Segment(dc,698,82,698,88,Quiet,2);
+    Segment(dc,698,88,694,92,Quiet,2);
+    Segment(dc,694,92,688,92,Quiet,2);
+    Segment(dc,688,92,684,88,Quiet,2);
+    Segment(dc,684,88,684,82,Quiet,2);
+    Segment(dc,696,90,702,96,Quiet,2);
+    TextAt(dc,{998,71,1056,101},L"Ctrl+F",State.DetailFont,Quiet,DT_RIGHT);
+    Segment(dc,248,111,1067,111,Border);
     if(State.Visible.empty())
         TextAt(dc,{248,164,1068,216},Tr(L"Ничего не найдено. Измените запрос или категорию.", L"No matches. Change search or category."),State.Normal,Quiet,DT_CENTER);
     for(std::size_t n=0;n<State.Visible.size();++n)
@@ -310,7 +327,7 @@ void DrawView(HWND wnd)
         DrawToolIcon(dc,r.left+28,r.top+33,id);
         TextAt(dc,{r.left+54,r.top+6,r.right-30,r.top+33},English?Titles[id]:t.Title,State.Bold,State.Present[id]?Text:Quiet);
         TextAt(dc,{r.left+54,r.top+32,r.right-26,r.bottom-6},English?Hints[id]:t.Hint,State.DetailFont,Quiet);
-        TextAt(dc,{r.right-27,r.top,r.right-8,r.bottom},L"›",State.Heading,Accent);
+        TextAt(dc,{r.right-27,r.top,r.right-8,r.bottom},L"›",State.Heading,Quiet);
     }
     Segment(dc,249,395,1065,395,Border);
     TextAt(dc,{250,405,1050,436},Tr(L"Ресурсы проекта",L"Project resources"),State.Bold,Text);
@@ -335,6 +352,8 @@ void DrawView(HWND wnd)
         TextAt(dc,{17,598,226,630},English?Titles[State.Selection]:t.Title,State.Bold,Text);
         TextAt(dc,{248,598,1061,630},State.Present[State.Selection]?(English?Hints[State.Selection]:t.Hint):Tr(L"Этот модуль отсутствует в папке SDK.", L"Module missing in the SDK folder."),State.Normal,Quiet);
     }
+    Fill(dc,{670,641,821,675},Panel);
+    TextAt(dc,{670,641,821,675},Tr(L"+ Создать проект", L"+ Create project"),State.Normal,Text,DT_CENTER);
 	Fill(dc,{498,641,659,675},Panel);
 	TextAt(dc,{498,641,659,675},Tr(L"Импорт профиля", L"Import profile"),State.Normal,Accent,DT_CENTER);
     TextAt(dc,{17,640,488,677},Tr(L"Ctrl+F  Поиск    ·    Стрелки  Выбор    ·    Enter  Открыть", L"Ctrl+F  Search    ·    Arrows  Select    ·    Enter  Open"),State.DetailFont,Quiet);
@@ -392,7 +411,7 @@ void FontSetup()
 {
     for(auto font:{State.Normal,State.DetailFont,State.Bold,State.Heading})if(font)DeleteObject(font);
     auto make=[](int size,int weight){return CreateFontW(-size,0,0,0,weight,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");};
-    State.Normal=make(15,400);State.DetailFont=make(12,400);State.Bold=make(15,600);State.Heading=make(18,500);
+    State.Normal=make(14,400);State.DetailFont=make(13,400);State.Bold=make(14,500);State.Heading=make(18,500);
 }
 void SizeControls()
 {
@@ -403,7 +422,7 @@ void SizeControls()
     if(old)DeleteObject(old);
     MoveWindow(State.View,0,0,Px(Width),Px(Height),TRUE);
     SetWindowPos(State.View,HWND_BOTTOM,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
-    MoveWindow(State.Search,Px(247),Px(57),Px(820),Px(30),TRUE);
+    MoveWindow(State.Search,Px(710),Px(76),Px(282),Px(23),TRUE);
     MoveWindow(State.Open,Px(838),Px(641),Px(111),Px(34),TRUE);
     MoveWindow(State.Cancel,Px(957),Px(641),Px(111),Px(34),TRUE);
 }
@@ -623,7 +642,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,wchar_t* args,int show)
     FontSetup();State.EditBackground=CreateSolidBrush(Background);
     State.View=CreateWindowW(L"NetAnomaly.ProjectBrowserView",L"Инструменты SDK",WS_CHILD|WS_VISIBLE|WS_TABSTOP|WS_CLIPSIBLINGS,
         0,0,0,0,State.Window,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ViewId)),instance,nullptr);
-    State.Search=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,
+    State.Search=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,
         0,0,0,0,State.Window,reinterpret_cast<HMENU>(static_cast<INT_PTR>(SearchId)),instance,nullptr);
     State.Open=CreateWindowW(L"BUTTON",Tr(L"Открыть", L"Open"),WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_OWNERDRAW,
         0,0,0,0,State.Window,reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)),instance,nullptr);

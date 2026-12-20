@@ -54,6 +54,24 @@ void UIRenderForm::DrawStatistics()
 	if (!psDeviceFlags.is(rsStatistic))
 		return;
 
+	// Keep the viewport and the axis handles unobstructed in normal mode.
+	if (ViewportID != 0 || !EPrefs->bMoreStats)
+	{
+		const auto* Stats = static_cast<CEStats*>(EDevice->Statistic);
+		const auto& Camera = UI->CurrentView().m_Camera.GetPosition();
+		string512 Summary;
+		xr_sprintf(Summary, "FPS %.1f / %.1f    TPS %.2f M    VERT %d    POLY %d    DIP %d    XYZ %.2f  %.2f  %.2f",
+			Stats->fFPS, Stats->fRFPS, Stats->fTPS, Stats->lastDPS_verts, Stats->lastDPS_polys, Stats->lastDPS_calls, Camera.x, Camera.y, Camera.z);
+		const auto Start = ImGui::GetWindowPos();
+		const auto Size = ImGui::GetWindowSize();
+		const float Height = ImGui::GetTextLineHeight() + 8;
+		const float Y = Start.y + Size.y - Height;
+		auto* Canvas = ImGui::GetWindowDrawList();
+		Canvas->AddRectFilled({Start.x, Y}, {Start.x + Size.x, Y + Height}, IM_COL32(39, 39, 39, 232));
+		Canvas->AddText({Start.x + 9, Y + 4}, IM_COL32(213, 213, 213, 255), Summary);
+		return;
+	}
+
 	auto print = [](const char* param, const char* value_fmt, ...)
 		{
 			ImGui::TableNextRow();
@@ -71,6 +89,7 @@ void UIRenderForm::DrawStatistics()
 
 	if (!ImGui::BeginTable("stats", 2))
 	{
+		ImGui::PopStyleVar();
 		return;
 	}
 	ImGui::TableSetupColumn("AAA", ImGuiTableColumnFlags_WidthFixed);

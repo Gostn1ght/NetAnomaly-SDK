@@ -15,7 +15,7 @@ namespace SdkWorldBrowser
 
 namespace SdkBottomWorkspace
 {
-	const char* Window() { return NetAnomaly::Label("Project###lzBottomWorkspace", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb5\xd0\xba\xd1\x82###lzBottomWorkspace"); }
+	const char* Window() { return NetAnomaly::Label("\xef\x81\xbc  Project###lzBottomWorkspace", "\xef\x81\xbc  \xd0\x9f\xd1\x80\xd0\xbe\xd0\xb5\xd0\xba\xd1\x82###lzBottomWorkspace"); }
 
 	struct GameLogicReference
 	{

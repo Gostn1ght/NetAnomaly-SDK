@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#include "../Studio/Language.h"
+#include "TerrainPanels.h"
 #include "../Studio/Session.h"
 #include "imgui_internal.h"
 
@@ -10,7 +10,7 @@ namespace
 	// First run without a saved layout: terrain panel on the left, viewport in the middle, log below
 	void SetupDefaultLayout()
 	{
-		if (ImGui::FindWindowSettingsByID(ImHashStr(NetAnomaly::BrushTitle())))
+		if (ImGui::FindWindowSettingsByID(ImHashStr(NetAnomaly::BrushPanelTitle())))
 			return;
 
 		const ImGuiID dockspace = ImHashStr("MyDockspace", 0, ImHashStr("MyDockspace"));
@@ -24,7 +24,7 @@ namespace
 			if (View && View->DockId)
 			{
 				const auto Right = ImGui::DockBuilderSplitNode(View->DockId, ImGuiDir_Right, .23f, nullptr, nullptr);
-				ImGui::DockBuilderDockWindow(NetAnomaly::BrushTitle(), Right);
+				ImGui::DockBuilderDockWindow(NetAnomaly::BrushPanelTitle(), Right);
 				ImGui::DockBuilderFinish(dockspace);
 			}
 			return;
@@ -32,10 +32,10 @@ namespace
 		ImGuiID left = 0, rest = 0, bottom = 0, center = 0;
 		ImGui::DockBuilderSplitNode(dockspace, ImGuiDir_Left, 0.21f, &left, &rest);
 		ImGui::DockBuilderSplitNode(rest, ImGuiDir_Down, 0.2f, &bottom, &center);
-		ImGui::DockBuilderDockWindow(NetAnomaly::TerrainTitle(), left);
+		ImGui::DockBuilderDockWindow(NetAnomaly::TerrainPanelTitle(), left);
 		ImGuiID Viewport = 0;
 		const auto Right = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, .25f, nullptr, &Viewport);
-		ImGui::DockBuilderDockWindow(NetAnomaly::BrushTitle(), Right);
+		ImGui::DockBuilderDockWindow(NetAnomaly::BrushPanelTitle(), Right);
 		ImGui::DockBuilderDockWindow("Render##0", Viewport);
 		ImGui::DockBuilderDockWindow("Log", bottom);
 		ImGui::DockBuilderDockWindow("Error Collector", bottom);

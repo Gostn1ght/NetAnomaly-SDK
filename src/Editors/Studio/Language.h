@@ -20,14 +20,4 @@ inline const char* Label(const char* EnglishText, const char* RussianText)
 {
 	return English() ? EnglishText : RussianText;
 }
-
-inline const char* TerrainTitle()
-{
-	return NetAnomaly::Label("Terrain###TerrainProject", "\xd0\xa0\xd0\xb5\xd0\xbb\xd1\x8c\xd0\xb5\xd1\x84###TerrainProject");
-}
-
-inline const char* BrushTitle()
-{
-	return NetAnomaly::Label("Brush settings###TerrainBrush", "\xd0\x9d\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb8 \xd0\xba\xd0\xb8\xd1\x81\xd1\x82\xd0\xb8###TerrainBrush");
-}
 }

@@ -1522,7 +1522,7 @@ bool CParticleTool::ActionItemMoveAction(UIItemListForm::Node* Node)
     EParticleAction* Action = (EParticleAction*)Node->Object->m_Object;
     PS::CPEDef* Effect = Action->parent;
     R_ASSERT(Effect);
-    if (ImGui::Button("Up"))
+    if (ImGui::Button(NetAnomaly::Label("Up", "\xd0\x92\xd0\xb2\xd0\xb5\xd1\x80\xd1\x85")))
     {
         if (Effect->MoveUpAction(Action))
         {
@@ -1534,7 +1534,7 @@ bool CParticleTool::ActionItemMoveAction(UIItemListForm::Node* Node)
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Down"))
+    if (ImGui::Button(NetAnomaly::Label("Down", "\xd0\x92\xd0\xbd\xd0\xb8\xd0\xb7")))
     {
         if (Effect->MoveDownAction(Action))
         {

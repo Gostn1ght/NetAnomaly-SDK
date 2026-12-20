@@ -734,7 +734,7 @@ void UIKeyForm::Draw()
 		ImGui::PopStyleVar();
 	
 		if (m_currentNotify) {
-			ImGui::Text("External ref");
+			ImGui::Text(NetAnomaly::Label("External ref", "\xd0\x92\xd0\xbd\xd0\xb5\xd1\x88\xd0\xbd\xd1\x8f\xd1\x8f \xd1\x81\xd1\x81\xd1\x8b\xd0\xbb\xd0\xba\xd0\xb0"));
 			ImGui::SameLine(150);
 			auto InputTextLambda = [&](const char* label, shared_str& str)
 			{

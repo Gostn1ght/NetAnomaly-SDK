@@ -342,7 +342,7 @@ void UIMainMenuForm::Draw()
 			}
 			ImGui::Separator();
 
-			if (ImGui::BeginMenuI("Validate##list", ICON_FA_CIRCLE_CHECK))
+			if (ImGui::BeginMenuI(NetAnomaly::Label("Validate##list", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xba\xd0\xb0##list"), ICON_FA_CIRCLE_CHECK))
 			{
 				DrawMenuItemI("Validate", ICON_FA_CIRCLE_CHECK, COMMAND_VALIDATE_SCENE);
 				ImGui::Separator();
@@ -380,7 +380,7 @@ void UIMainMenuForm::Draw()
 		}
 
 		if (ImGui::BeginMenu(NetAnomaly::Label("Compile###Compile", "\xd0\xa1\xd0\xb1\xd0\xbe\xd1\x80\xd0\xba\xd0\xb0###Compile"))) {
-			if (ImGui::BeginMenuI("Make", ICON_FA_WRENCH))
+			if (ImGui::BeginMenuI(NetAnomaly::Label("Make", "\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xb3\xd0\xbe\xd1\x82\xd0\xbe\xd0\xb2\xd0\xba\xd0\xb0"), ICON_FA_WRENCH))
 			{
 				DrawMenuItem("Make All", COMMAND_BUILD);
 				ImGui::Checkbox(NetAnomaly::Label("Compile AI Map as Legacy", "\xd0\xa1\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd1\x82\xd1\x8c \xd0\xba\xd0\xb0\xd1\x80\xd1\x82\xd1\x83 \xd0\x98\xd0\x98 \xd0\xb2 \xd1\x81\xd1\x82\xd0\xb0\xd1\x80\xd0\xbe\xd0\xbc \xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xb0\xd1\x82\xd0\xb5"), &Scene->IsAIMapDefaultLegacy);
@@ -400,7 +400,7 @@ void UIMainMenuForm::Draw()
 				ImGui::BeginDisabled();
 				bDisable = true;
 			}
-			if (ImGui::BeginMenuI("Compile", ICON_FA_TROWEL_BRICKS))
+			if (ImGui::BeginMenuI(NetAnomaly::Label("Compile", "\xd0\x9a\xd0\xbe\xd0\xbc\xd0\xbf\xd0\xb8\xd0\xbb\xd1\x8f\xd1\x86\xd0\xb8\xd1\x8f"), ICON_FA_TROWEL_BRICKS))
 			{
 				if (ImGui::MenuItem(NetAnomaly::Label("Geometry & Light", "\xd0\x93\xd0\xb5\xd0\xbe\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd0\xb8\xd1\x8f \xd0\xb8 \xd1\x81\xd0\xb2\xd0\xb5\xd1\x82"), ""))
 				{
@@ -672,7 +672,7 @@ void UIMainMenuForm::Draw()
 			}
             // Погода
 			{
-				if (ImGui::BeginMenuI("Environment", ICON_FA_CLOUD_SUN))
+				if (ImGui::BeginMenuI(NetAnomaly::Label("Environment", "\xd0\x9e\xd0\xba\xd1\x80\xd1\x83\xd0\xb6\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5"), ICON_FA_CLOUD_SUN))
 				{
                     {
                         if (ImGui::Button(NetAnomaly::Label("Weather properties", "\xd0\x9f\xd0\xb0\xd1\x80\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x82\xd1\x80\xd1\x8b \xd0\xbf\xd0\xbe\xd0\xb3\xd0\xbe\xd0\xb4\xd1\x8b")))

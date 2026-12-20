@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "../../Studio/Language.h"
 #include "UIPostProcess.h"
 
 static CMainPPE MyForm;
@@ -402,7 +403,7 @@ void CMainPPE::DrawTool()
 		{
 			ImGui::SetWindowPos({ XPos + 5,  YPos + WndSize.y + 5 + HeaderSize });
 			//ImGui::SetWindowSize({ 300, 50 });
-			if (ImGui::Combo("Mode", &ModeIter, AllModes, IM_ARRAYSIZE(AllModes)))
+			if (ImGui::Combo(NetAnomaly::Label("Mode", "\xd0\xa0\xd0\xb5\xd0\xb6\xd0\xb8\xd0\xbc"), &ModeIter, AllModes, IM_ARRAYSIZE(AllModes)))
 			{
 				LoadData();
 			}
@@ -446,13 +447,13 @@ void CMainPPE::DrawTool()
 			ImGui::SetCursorPos({ 92, OldYPos });
 			if (ImGui::BeginChild("HelperPointButtons", { 130, 40 }))
 			{
-				if (ImGui::Button("Add", { 32, 19 }))
+				if (ImGui::Button(NetAnomaly::Label("Add", "\xd0\x94\xd0\xbe\xd0\xb1."), { 32, 19 }))
 				{
 					AddKey(InputItemName);
 				}
 
 				ImGui::SetCursorPos({ 35, 0 });
-				if (ImGui::Button("Del", { 33, 19 }))
+				if (ImGui::Button(NetAnomaly::Label("Del", "\xd0\xa3\xd0\xb4."), { 33, 19 }))
 				{
 					size_t Iter = 0;
 					for (const PointItem& Item : ListData)
@@ -474,7 +475,7 @@ void CMainPPE::DrawTool()
 				}
 
 				ImGui::SetCursorPos({ 71, 0 });
-				if (ImGui::Button("Clear", { 40, 19 }))
+				if (ImGui::Button(NetAnomaly::Label("Clear", "\xd0\xa1\xd0\xb1\xd1\x80\xd0\xbe\xd1\x81"), { 40, 19 }))
 				{
 					auto PP = GetCurrentParam();
 
@@ -495,12 +496,12 @@ void CMainPPE::DrawTool()
 			if (ListData.empty())
 			{
 				float Temp = 0;
-				ImGui::InputFloat("Key Time ", &Temp, 0.01f, 0.5f, "%.2f");
+				ImGui::InputFloat(NetAnomaly::Label("Key Time ", "\xd0\x92\xd1\x80\xd0\xb5\xd0\xbc\xd1\x8f \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb0"), &Temp, 0.01f, 0.5f, "%.2f");
 			}
 			else
 			{
 				float& Value = ListData[GetSelectedItemID()].Value;
-				ImGui::InputFloat("Key Time ", &Value, 0.01f, 0.5f, "%.2f");
+				ImGui::InputFloat(NetAnomaly::Label("Key Time ", "\xd0\x92\xd1\x80\xd0\xb5\xd0\xbc\xd1\x8f \xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb0"), &Value, 0.01f, 0.5f, "%.2f");
 
 				if (Value < 0)
 					Value = 0;
@@ -508,25 +509,25 @@ void CMainPPE::DrawTool()
 
 			if (ModeIter == 3)
 			{
-				ImGui::InputFloat("Duality [H]", &Duality.x, 0.01f, 0.5f);
-				ImGui::InputFloat("Duality [V]", &Duality.y, 0.01f, 0.5f);
+				ImGui::InputFloat(NetAnomaly::Label("Duality [H]", "\xd0\x94\xd0\xb2\xd0\xbe\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 [H]"), &Duality.x, 0.01f, 0.5f);
+				ImGui::InputFloat(NetAnomaly::Label("Duality [V]", "\xd0\x94\xd0\xb2\xd0\xbe\xd0\xb5\xd0\xbd\xd0\xb8\xd0\xb5 [V]"), &Duality.y, 0.01f, 0.5f);
 			}
 			else if (ModeIter == 6)
 			{
-				ImGui::InputFloat("Influence", &Influence, 0.01f, 0.5f);
+				ImGui::InputFloat(NetAnomaly::Label("Influence", "\xd0\x92\xd0\xbb\xd0\xb8\xd1\x8f\xd0\xbd\xd0\xb8\xd0\xb5"), &Influence, 0.01f, 0.5f);
 				ImGui::InputText("Texture", Texture, sizeof(Texture));
 			}
 			else if (ModeIter == 4)
 			{
 				ImGui::InputFloat("Noise [Intensity]", &Noise.x, 0.01f, 0.5f);
-				ImGui::InputFloat("Noise [Grain]", &Noise.y, 0.01f, 0.5f);
-				ImGui::InputFloat("Noise [FPS]", &Noise.z, 0.01f, 0.5f);
+				ImGui::InputFloat(NetAnomaly::Label("Noise [Grain]", "\xd0\xa8\xd1\x83\xd0\xbc [\xd0\xb7\xd0\xb5\xd1\x80\xd0\xbd\xd0\xbe]"), &Noise.y, 0.01f, 0.5f);
+				ImGui::InputFloat(NetAnomaly::Label("Noise [FPS]", "\xd0\xa8\xd1\x83\xd0\xbc [\xd0\xba\xd0\xb0\xd0\xb4\xd1\x80/\xd1\x81]"), &Noise.z, 0.01f, 0.5f);
 			}
 			else
 			{
 				if (ModeIter == 2 || ModeIter == 5)
 				{
-					ImGui::InputFloat("Itensity", &Itensity, 0.01f, 0.5f, "%.2f");
+					ImGui::InputFloat(NetAnomaly::Label("Itensity", "\xd0\x98\xd0\xbd\xd1\x82\xd0\xb5\xd0\xbd\xd1\x81\xd0\xb8\xd0\xb2\xd0\xbd\xd0\xbe\xd1\x81\xd1\x82\xd1\x8c"), &Itensity, 0.01f, 0.5f, "%.2f");
 
 					if (Itensity < 0)
 						Itensity = 0;
@@ -543,12 +544,12 @@ void CMainPPE::DrawTool()
 
 void CMainPPE::DrawPicker()
 {
-	ImGui::ColorEdit4("Color", (float*)&Color);
+	ImGui::ColorEdit4(NetAnomaly::Label("Color", "\xd0\xa6\xd0\xb2\xd0\xb5\xd1\x82"), (float*)&Color);
 
 	if (UsePicker && ImGui::Begin("EditHelper"))
 	{
 		static float Color[4] = { 1, 1, 1, 1 };
-		ImGui::ColorPicker4("Color", Color);
+		ImGui::ColorPicker4(NetAnomaly::Label("Color", "\xd0\xa6\xd0\xb2\xd0\xb5\xd1\x82"), Color);
 		ImGui::End();
 	}
 }
@@ -563,7 +564,7 @@ void CMainPPE::Draw()
 	if (!bOpen)
 		return;
 
-	if (ImGui::Begin("Post Process Editor", &bOpen))
+	if (ImGui::Begin(NetAnomaly::Label("Post Process Editor", "\xd0\x9f\xd0\xbe\xd1\x81\xd1\x82\xd0\xbe\xd0\xb1\xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xba\xd0\xb0"), &bOpen))
 	{
 		ImVec2 BtnSize = { 40, 20 };
 
@@ -573,23 +574,23 @@ void CMainPPE::Draw()
 			ImGui::SameLine();
 		}
 
-		if (ImGui::Button("New", BtnSize))
+		if (ImGui::Button(NetAnomaly::Label("New", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c"), BtnSize))
 			NewClick = true;
 		ImGui::SameLine();
 
-		if (ImGui::Button("Load", BtnSize))
+		if (ImGui::Button(NetAnomaly::Label("Load", "\xd0\x97\xd0\xb0\xd0\xb3\xd1\x80\xd1\x83\xd0\xb7\xd0\xb8\xd1\x82\xd1\x8c"), BtnSize))
 			LoadClick = true;
 		ImGui::SameLine();
 
-		if (ImGui::Button("Save", BtnSize))
+		if (ImGui::Button(NetAnomaly::Label("Save", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c"), BtnSize))
 			SaveClick = true;
 
 		HeaderSize = BtnSize.y;
 #if 0
 		ImGui::BeginMainMenuBar();
-		ImGui::MenuItem("New", "", &NewClick);
-		ImGui::MenuItem("Load", "", &LoadClick);
-		ImGui::MenuItem("Save", "", &SaveClick);
+		ImGui::MenuItem(NetAnomaly::Label("New", "\xd0\xa1\xd0\xbe\xd0\xb7\xd0\xb4\xd0\xb0\xd1\x82\xd1\x8c"), "", &NewClick);
+		ImGui::MenuItem(NetAnomaly::Label("Load", "\xd0\x97\xd0\xb0\xd0\xb3\xd1\x80\xd1\x83\xd0\xb7\xd0\xb8\xd1\x82\xd1\x8c"), "", &LoadClick);
+		ImGui::MenuItem(NetAnomaly::Label("Save", "\xd0\xa1\xd0\xbe\xd1\x85\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x82\xd1\x8c"), "", &SaveClick);
 		bool Temp = false;
 		ImGui::MenuItem(FileName.c_str(), "", Temp, false);
 

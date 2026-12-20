@@ -114,7 +114,7 @@ void UIMainMenuForm::Draw()
 			DrawMenuItem(NetAnomaly::Label("Batch Convert...", "\xd0\x9f\xd0\xb0\xd0\xba\xd0\xb5\xd1\x82\xd0\xbd\xd0\xb0\xd1\x8f\x20\xd0\xba\xd0\xbe\xd0\xbd\xd0\xb2\xd0\xb5\xd1\x80\xd1\x82\xd0\xb0\xd1\x86\xd0\xb8\xd1\x8f\xe2\x80\xa6"), COMMAND_BATCH_CONVERT);
 			ImGui::Separator();
 
-			if (ImGui::BeginMenuI("Export", ICON_FA_FILE_EXPORT))
+			if (ImGui::BeginMenuI(NetAnomaly::Label("Export", "\xd0\xad\xd0\xba\xd1\x81\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82"), ICON_FA_FILE_EXPORT))
 			{
 				DrawMenuItemI("Export OGF...", ICON_FA_FILE_EXPORT, COMMAND_EXPORT_OGF);
 				DrawMenuItemI("Export OMF...", ICON_FA_FILE_EXPORT, COMMAND_EXPORT_OMF);

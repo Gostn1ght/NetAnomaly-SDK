@@ -359,16 +359,21 @@ _DDS:
 
 #ifdef _EDITOR
 		RedImageTool::RedImage Image;
-		if (result == 0x80070032)
+		// DX9 rejects sub-block DXT1 textures and some native RGBA layouts.
+		// Decode only these 2D inputs in memory, retaining their size and mip chain.
+		const bool DecodeForDX9 = SUCCEEDED(result) && header &&
+			!(header->caps2 & DDS_CUBEMAP) && !(header->flags & DDS_HEADER_FLAGS_VOLUME) &&
+			((header->ddspf.fourCC == D3DFMT_DXT1 && (header->width < 4 || header->height < 4)) ||
+				(header->ddspf.fourCC == 0 && header->ddspf.RGBBitCount == 32 &&
+					header->ddspf.RBitMask == 0xff && header->ddspf.GBitMask == 0xff00 &&
+					header->ddspf.BBitMask == 0xff0000 && header->ddspf.ABitMask == 0xff000000));
+		if (result == 0x80070032 || DecodeForDX9)
 		{
-			UseRedImage = true;
-			if (!Image.LoadFromMemory(S->pointer(), S->length()))
+			UseRedImage = Image.LoadFromMemory(S->pointer(), S->length());
+			if (UseRedImage)
 			{
-				UseRedImage = false;
+				bitData = (uint8_t*)*Image;
 			}
-
-			const size_t ImageBufferSize = Image.GetWidth() * 4 * Image.GetHeight();
-			bitData = (uint8_t*)*Image;
 		}
 #endif
 		if (!UseRedImage)

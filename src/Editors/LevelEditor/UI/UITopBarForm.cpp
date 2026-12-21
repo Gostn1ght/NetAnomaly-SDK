@@ -16,6 +16,8 @@ namespace StudioWalk
 	static bool Quick = true;
 }
 
+#include "../Editor/Utils/Landscape.inl"
+
 UITopBarForm::UITopBarForm()
 {
     m_timeUndo               = 0;
@@ -122,8 +124,8 @@ void UITopBarForm::Draw()
 				Command(ICON_FA_FILE "##I_CNS", "Clear/New Scene", [&]() { ClickNew(); });
 				Command(ICON_FA_FOLDER_OPEN "##I_OL", "Open level", [&]() { ClickOpen(); });
 				Command(ICON_FA_FLOPPY_DISK "##I_SL", "Save level", [&]() { ClickSave(); });
-                if (ImGui::Button(NetAnomaly::Label("Sculpt", StaticDent::Utf8(u8"Рельеф")), ImVec2(0, ButtonSize)))
-                    StaticDent::open = !StaticDent::open;
+                if (ImGui::Button(NetAnomaly::Label("Brush", StaticDent::Utf8(u8"Кисть")), ImVec2(0, ButtonSize)))
+                    Landscape::Open();
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", NetAnomaly::Label("Sculpt or flatten selected mesh", StaticDent::Utf8(u8"Кисть рельефа и выравнивание выбранного меша")));
 			}
 

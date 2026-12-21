@@ -353,6 +353,7 @@ void UIMainForm::DrawContextMenu()
 	}
 }
 
+namespace Landscape { bool Canvas(ImVec2 Pos, ImVec2 Size, float Top); }
 void UIMainForm::DrawRenderToolBar(ImVec2 Pos, ImVec2 Size)
 {
 	const	float	ButtonSize		= XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::ButtonSize);
@@ -582,7 +583,10 @@ void UIMainForm::DrawRenderToolBar(ImVec2 Pos, ImVec2 Size)
 
 	if (UI->ViewID == 0)
 	{
-		imManipulator.Render(Pos.x, Pos.y, Size.x, Size.y);
+		if (!Landscape::Canvas(Pos, Size, ButtonSize + ToolbarPadding * 2))
+		{
+			imManipulator.Render(Pos.x, Pos.y, Size.x, Size.y);
+		}
 	}
 }
 

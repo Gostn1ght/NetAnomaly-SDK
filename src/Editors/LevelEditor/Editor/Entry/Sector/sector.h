@@ -67,6 +67,7 @@ class CSector :
     void			UpdateVolume();
 public:
 	u8    			m_map_idx;
+	void RebindMesh(CSceneObject* Object, CEditableMesh* Old, CEditableMesh* Next);
 
 					CSector		(LPVOID data, const char* name);
 	void 			Construct	(LPVOID data);

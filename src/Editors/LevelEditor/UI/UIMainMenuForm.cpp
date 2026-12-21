@@ -22,6 +22,7 @@
 
 #include "IconsFontAwesome6.h"
 
+namespace Landscape { void Menu(); }
 namespace LocalWater
 {
 	constexpr const char* Shader = "effects\\water";
@@ -327,6 +328,7 @@ void UIMainMenuForm::Draw()
 		
 
 		SdkWorldBrowser::Menu();
+		Landscape::Menu();
 		SdkGrass::DrawMenu();
 		if (ImGui::BeginMenu(NetAnomaly::Label("Scene###Scene", "\xd0\xa1\xd1\x86\xd0\xb5\xd0\xbd\xd0\xb0###Scene"))){
 			{

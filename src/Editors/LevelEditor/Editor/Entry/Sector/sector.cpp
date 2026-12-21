@@ -102,6 +102,19 @@ int CSector::DelMesh	(CSceneObject* O, CEditableMesh* M)
 	return res;
 }
 
+void CSector::RebindMesh(CSceneObject* Object, CEditableMesh* Old, CEditableMesh* Next)
+{
+	for (auto& Item : sector_items)
+	{
+		if (Item.IsItem(Object, Old))
+		{
+			Item.mesh = Next;
+			Item.MeshName = Next->Name().c_str();
+			m_Flags.set(flNeedUpdateVolume, true);
+		}
+	}
+}
+
 bool CSector::GetBox( Fbox& box ) 
 {
 	box.set(m_SectorBox);

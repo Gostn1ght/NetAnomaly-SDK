@@ -16,6 +16,23 @@ struct Brush
     bool Flatten = false;
     float Target = 0.f;
     float Strength = .65f;
+    xr_vector<Fvector> Stroke;
+    Fvector Scale{1.f, 1.f, 1.f};
+    Fvector Nearest(const Fvector& P) const
+    {
+        Fvector Best = point;
+        float Distance = FLT_MAX;
+        for (const Fvector& Sample : Stroke)
+        {
+            const float X = (P.x - Sample.x) * Scale.x, Z = (P.z - Sample.z) * Scale.z;
+            if (X * X + Z * Z < Distance)
+            {
+                Distance = X * X + Z * Z;
+                Best = Sample;
+            }
+        }
+        return Best;
+    }
     float radius = .10f;
     float depth = .01f;
     int Axis() const { return side / 2; }
@@ -25,10 +42,11 @@ struct Brush
     float Weight(const Fvector& p) const
     {
         Fvector Delta;
-        Delta.sub(p, point);
+        Delta.sub(p, Nearest(p));
         if (Terrain)
         {
             Delta.y = 0.f;
+            Delta.mul(Scale);
         }
         const float q = 1.f - Delta.square_magnitude() / (radius * radius);
         return q > 0.f ? q * q : 0.f;
@@ -52,16 +70,23 @@ static void TransferNormals(CEditableMesh* mesh, const Brush& b)
     {
         Fvector& n = mesh->m_Normals[3 * f + k];
         Fvector g;
-        g.sub(mesh->GetVertices()[mesh->GetFaces()[f].pv[k].pindex], b.point);
+        const Fvector& Vertex = mesh->GetVertices()[mesh->GetFaces()[f].pv[k].pindex];
+        g.sub(Vertex, b.Nearest(Vertex));
         const float r2 = b.radius * b.radius;
-        const float Height = g.y + b.point.y;
+        const float Height = Vertex.y;
         if (b.Terrain)
         {
             g.y = 0.f;
+            g.mul(b.Scale);
         }
         const float q = 1.f - g.square_magnitude() / r2;
         if (q > 0.f)
         {
+            // Chain rule for weights defined in world metres.
+            if (b.Terrain)
+            {
+                g.mul(b.Scale);
+            }
             if (b.Terrain && b.Flatten)
             {
                 g.mul(-4.f * b.Strength * (b.Target - Height) * q / r2);
@@ -146,12 +171,19 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
         return Utf8(u8"Проверьте высоту и силу кисти.");
     }
     if (brush.side < 0 || brush.side > 5 || !std::isfinite(brush.radius) || brush.radius <= 0 ||
-        !std::isfinite(brush.depth) || std::abs(brush.depth) > .36f * brush.radius)
+        !std::isfinite(brush.depth) || std::abs(brush.depth * brush.Scale.y) > .36f * brush.radius)
         return Utf8(u8"Проверьте размер и глубину кисти.");
     CEditableObject* src = item->GetReference();
-    for (auto* m : src->Meshes())
-        if (PortalUtils.FindSector(item, m))
-            return Utf8(u8"Сначала исключите модель из сектора, чтобы не потерять его привязки.");
+    xr_vector<CSector*> Sectors;
+    for (auto* Mesh : src->Meshes())
+    {
+        CSector* Sector = PortalUtils.FindSector(item, Mesh);
+        if (Sector && (Sector->Locked() || !Sector->Editable()))
+        {
+            return Utf8(u8"Сектор заблокирован.");
+        }
+        Sectors.push_back(Sector);
+    }
 
     // Save(IWriter&) changes the dirty flag, hence the separate disk-loaded draft.
     CEditableObject draft("dent_preview");
@@ -211,7 +243,7 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
     FILETIME now;
     GetSystemTimeAsFileTime(&now);
     string128 name;
-    xr_sprintf(name, "edits\\dent_%08x%08x", now.dwHighDateTime, now.dwLowDateTime);
+    xr_sprintf(name, brush.Stroke.empty() ? "edits\\dent_%08x%08x" : "edits\\land_brush_%08x%08x", now.dwHighDateTime, now.dwLowDateTime);
     xr_string rel = xr_string(name) + ".object";
     FS.update_path(file, _objects_, rel.c_str());
     if (FS.exist(file)) return Utf8(u8"Это имя уже занято. Повторите ещё раз.");
@@ -222,6 +254,7 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
     ok = CloseHandle(out) && ok;
     if (!ok) { DeleteFileA(file); return Utf8(u8"Не удалось записать вариант. Проверьте место на диске."); }
 
+    FS.rescan_path(dir, true, false);
     // Keep a live library reference throughout the swap.
     CEditableObject* next = Lib.CreateEditObject(name);
     if (!next)
@@ -231,9 +264,29 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
     }
     xr_string previous = item->RefName();
     if (Scene->GetUndoCount() == 0) Scene->UndoSave();
-    Scene->BeforeObjectChange(item);
-    const bool swapped = item->SetReference(name) == next;
-    if (!swapped) item->SetReference(previous.c_str());
+    // Keep the original mesh pointers alive until every sector has been rebound.
+    auto* Pinned = Lib.CreateEditObject(previous.c_str());
+    const bool swapped = Pinned == src && next->MeshCount() == src->MeshCount() &&
+        item->SetReference(name) == next;
+    if (swapped)
+    {
+        for (u32 I = 0; I < Sectors.size(); ++I)
+        {
+            if (Sectors[I])
+            {
+                Sectors[I]->RebindMesh(item, src->Meshes()[I], next->Meshes()[I]);
+                Scene->GetOTool(OBJCLASS_SECTOR)->SetChanged(true);
+            }
+        }
+    }
+    else
+    {
+        item->SetReference(previous.c_str());
+    }
+    if (Pinned)
+    {
+        Lib.RemoveEditObject(Pinned);
+    }
     Lib.RemoveEditObject(next);
     if (!swapped) return Utf8(u8"Исходная модель восстановлена.");
     item->UpdateTransform(true);

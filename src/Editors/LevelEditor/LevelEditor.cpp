@@ -37,6 +37,9 @@ bool QALocalGrass();
 
 ECORE_API extern bool bIsLevelEditor;
 #include "StudioSession.inl"
+#include "Editor/Utils/StudioWalk.inl"
+#include "../xrECore/Editor/ParticleEffectActions.h"
+EParticleAction* pCreateEActionImpl(PAPI::PActionEnum Type);
 void DragDrop(const xr_string&, int);
 bool RunSdkWorldCatalogSmoke();
 
@@ -291,6 +294,14 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 	bool NeedExit = false;
 	splash::SetProgressStatus(85, "Performing Final Checks");
 	MainForm->GetRenderForm()->DragFunctor = DragDrop;
+	// Merge editable particle sources over the compiled game library before opening scenes.
+	if (!pCreateEAction && std::filesystem::is_directory("rawdata/particles"))
+	{
+		pCreateEAction = pCreateEActionImpl;
+		RImplementation.PSLibrary.Load2();
+		pCreateEAction = nullptr;
+	}
+
 	
 	splash::SetProgressStatus(90, "Finalizing UI Setup");
 	GContentView->Init();
@@ -318,6 +329,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		SDL_Event Event;
 		while (SDL_PollEvent(&Event))
 		{
+			if (StudioWalk::Walk.Event(Event))
+			{
+				continue;
+			}
 			if (UI && !UI->IsPlayInEditor() && (UI->ViewID == 0 || UI->Views[0].m_Camera.IsNavigating()) &&
 				UI->Views[0].m_Camera.HandleNavigationEvent(Event))
 			{
@@ -462,6 +477,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 			}
 			continue;
 		}
+		StudioWalk::Walk.Tick();
 		SdkViewportQa::BeforeFrame();
 		MainForm->Frame();
 		SdkViewportQa::AfterFrame();
@@ -485,6 +501,11 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		LUI->LoaderEvent.wait();
 		SdkGrass::ApplyLaunchView(true);
 		SdkViewportQa::Start();
+		if (strstr(Core.Params, "-qa_walk") && std::filesystem::is_regular_file("checks/isolated-fixture.flag"))
+		{
+			StudioWalk::Walk.Check();
+			xrLogger::FlushLog();
+		}
 	}
 	if (strstr(Core.Params,"-qa_grass111_write") && std::filesystem::is_regular_file("checks/lz111-grass-write-test.flag"))
 	{

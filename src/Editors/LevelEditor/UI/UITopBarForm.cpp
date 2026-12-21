@@ -8,6 +8,14 @@
 #include "IconsFontAwesome6.h"
 #include "../xrECore/Editor/imgui_EditorEx.h"
 
+namespace StudioWalk
+{
+	bool IsActive();
+	bool Begin();
+	void End();
+	static bool Quick = true;
+}
+
 UITopBarForm::UITopBarForm()
 {
     m_timeUndo               = 0;
@@ -132,13 +140,19 @@ void UITopBarForm::Draw()
 				{
 					Command(ICON_FA_STOP "##StopPIE", "Stop Play in Editor", [&]() { ClickTerminated(); });
 				}
+				else if (StudioWalk::IsActive())
+				{
+					Command(ICON_FA_STOP "##StopWalk", "Esc", []() { StudioWalk::End(); });
+					ImGui::SameLine();
+					ImGui::TextUnformatted("WASD  Shift  Space  Esc");
+				}
 				else if (Scene->IsPlayInEditor())
 				{
 					Command(ICON_FA_STOP "##StopPIE", "Stop Play in Editor", [&]() { Scene->Stop(); });
 				}
 				else
 				{
-					Command(ICON_FA_PLAY "##StartPIE", "Start Play in Editor", [&]() { ClickPlayInEditor(); });
+					Command(ICON_FA_PLAY "##StartPIE", StudioWalk::Quick ? NetAnomaly::Label("First person walk / Esc to exit", StaticDent::Utf8(u8"От первого лица / Esc — выйти")) : "Start Play in Editor", [&]() { ClickPlayInEditor(); });
 				}
 
 				Icons["play_in_editor_settings"]->Load();
@@ -155,6 +169,7 @@ void UITopBarForm::Draw()
 				ImGui::SameLine();
 				if (ImGui::BeginPopup("test"))
 				{
+					ImGui::Checkbox(NetAnomaly::Label("Walk current scene (no AI or scripts)", StaticDent::Utf8(u8"Ходьба по сцене без ИИ и скриптов")), &StudioWalk::Quick);
 					ImGui::Checkbox(NetAnomaly::Label("Verify space restrictors", "\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb5\xd1\x80\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbe\xd0\xb3\xd1\x80\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x87\xd0\xb8\xd1\x82\xd0\xb5\xd0\xbb\xd0\xb8"), &m_VerifySpaceRestrictors);
 					ImGui::Checkbox(NetAnomaly::Label("Apply camera pos to actor", "\xd0\x9f\xd0\xb5\xd1\x80\xd0\xb5\xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb8\xd1\x82\xd1\x8c \xd0\xbf\xd0\xb5\xd1\x80\xd1\x81\xd0\xbe\xd0\xbd\xd0\xb0\xd0\xb6\xd0\xb0 \xd0\xba \xd0\xba\xd0\xb0\xd0\xbc\xd0\xb5\xd1\x80\xd0\xb5"), &UseCameraPosForActor);
 					ImGui::Checkbox(NetAnomaly::Label("Build artefact spawn positions", "\xd0\xa0\xd0\xb0\xd1\x81\xd1\x81\xd1\x87\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd1\x8c \xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xb0 \xd0\xbf\xd0\xbe\xd1\x8f\xd0\xb2\xd0\xbb\xd0\xb5\xd0\xbd\xd0\xb8\xd1\x8f \xd0\xb0\xd1\x80\xd1\x82\xd0\xb5\xd1\x84\xd0\xb0\xd0\xba\xd1\x82\xd0\xbe\xd0\xb2"), &((CLevelPreferences*)EPrefs)->PIEArtSpawnPos);
@@ -324,7 +339,14 @@ void UITopBarForm::ClickGGraph()
 }
 void UITopBarForm::ClickPlayInEditor()
 {
-	Scene->Play();
+	if (!StudioWalk::Quick)
+	{
+		Scene->Play();
+	}
+	else if (!StudioWalk::Begin())
+	{
+		ELog.DlgMsg(mtError, mbOK, "%s", NetAnomaly::Label("Place the camera above clear ground in the main view.", StaticDent::Utf8(u8"Поставьте камеру над свободным участком земли в основном 3D-виде.")));
+	}
 }
 void UITopBarForm::ClickBuildAndMake()
 {

@@ -42,6 +42,13 @@ list(FILTER ELE_SRC_FILES EXCLUDE REGEX "cl_raypick.cpp$")
 studio_editor(LevelEditor ${ELE_SRC_FILES})
 target_include_directories(LevelEditor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(LevelEditor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../xrCore/")
+target_sources(LevelEditor PRIVATE
+    "../ParticleEditor/ParticleEffectActionsImpl.cpp"
+    "../../Layers/xrRender/particle_core/particle_core.cpp"
+    "../../Layers/xrRender/particle_core/noise.cpp"
+    "../../Layers/xrRender/particle_core/particle_actions_collection.cpp"
+    "../../Layers/xrRender/particle_core/particle_actions_collection_io.cpp"
+)
 target_precompile_headers(LevelEditor PRIVATE "stdafx.h")
 
 # Project defines

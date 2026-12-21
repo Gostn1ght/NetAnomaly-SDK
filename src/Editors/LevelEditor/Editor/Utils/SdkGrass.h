@@ -12,6 +12,7 @@ ObjectList* RenderGrounds();
 void OnGrassSync(EDetailManager* manager);
 void ForgetGround(CCustomObject* object);
 bool CleanView();
+void SetCleanView(bool Clean);
 bool HideTool(int classId);
 bool HideObject(CCustomObject* object);
 void DrawMenu();

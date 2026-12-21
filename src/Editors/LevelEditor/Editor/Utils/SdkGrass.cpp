@@ -319,6 +319,10 @@ void ForgetGround(CCustomObject* object)
 }
 bool ShowGrass(){return g.Visible;}
 bool CleanView(){return !g.Helpers;}
+void SetCleanView(bool Clean)
+{
+	g.Helpers = !Clean;
+}
 bool HideTool(int id)
 {
     if (g.Helpers) return false;

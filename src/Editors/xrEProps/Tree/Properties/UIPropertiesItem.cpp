@@ -288,24 +288,36 @@ void UIPropertiesItem::DrawItem()
 				ButtonValue* V = dynamic_cast<ButtonValue*>(PItem->GetFrontValue()); R_ASSERT(V);
 				if (!V->value.empty())
 				{
-					ImGui::PushItemWidth(-1);
-					float size = float(ImGui::CalcItemWidth());
-					//float dx = floorf(size / float(V->value.size()));
-					//float offset = size - (dx * V->value.size());
-					float buttonSize = size / float(V->value.size());
-					V->btn_num = V->value.size();
-
-					for (RStringVecIt it = V->value.begin(); it != V->value.end(); it++)
+					const float Available = std::max(1.f, ImGui::GetContentRegionAvail().x);
+					constexpr float Gap = 2.f;
+					float Minimum = 1.f;
+					for (const auto& Caption : V->value)
 					{
-						int k = it - V->value.begin();				// dx + offset
-						if (XRay::ImGui::Button(it->c_str(), ImVec2(buttonSize - 1.f, TableRowHeight)))
+						Minimum = std::max(Minimum, ImGui::CalcTextSize(Caption.c_str(), nullptr, true).x + 2.f * ImGui::GetStyle().FramePadding.x);
+					}
+					const int Count = static_cast<int>(V->value.size());
+					const int Columns = std::max(1, std::min(Count, static_cast<int>((Available + Gap) / (Minimum + Gap))));
+					V->btn_num = Count;
+					for (int Index = 0; Index < Count; ++Index)
+					{
+						const int Column = Index % Columns;
+						const int RowCount = std::min(Columns, Count - Index + Column);
+						const float Width = (Available - Gap * (RowCount - 1)) / RowCount;
+						if (Column)
 						{
-							V->btn_num = k;
-
-							bRes |= V->OnBtnClick(bSafe);
+							ImGui::SameLine(0.f, Gap);
 						}
-						//offset = 0;
-						ImGui::SameLine(0, 2);
+						const char* Caption = V->value[Index].c_str();
+						if (XRay::ImGui::Button(Caption, ImVec2(Width, TableRowHeight)))
+						{
+							V->btn_num = Index;
+							bRes |= V->OnBtnClick(bSafe);
+							break;
+						}
+						if (Width < Minimum && ImGui::IsItemHovered())
+						{
+							ImGui::SetTooltip("%s", Caption);
+						}
 					}
 				}
 				else

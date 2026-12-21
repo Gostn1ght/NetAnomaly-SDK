@@ -12,6 +12,9 @@ dxFontRender::~dxFontRender() {
 	pShader.destroy();
 	pGeom.destroy();
 	pTexture.destroy();
+#ifdef XR_EDITOR_NEW
+	_RELEASE(AtlasSurface);
+#endif
 }
 
 void dxFontRender::Initialize(const char* cShader, const char* cTexture) {
@@ -27,6 +30,18 @@ void dxFontRender::OnRender(CGameFont& owner)
 {
 	VERIFY(g_bRendering);
 
+#ifdef XR_EDITOR_NEW
+	// Editor resize unloads texture surfaces. Generated atlases have no file to reload.
+	if (pTexture && !pTexture->pSurface && AtlasSurface)
+	{
+		pTexture->surface_set(AtlasSurface);
+	}
+	if (!pTexture || !pTexture->pSurface)
+	{
+		IconsToRender.clear();
+		return;
+	}
+#endif
 	RenderBase(owner);
 
 	for (GamepadIcon s : IconsToRender)
@@ -38,7 +53,7 @@ void dxFontRender::OnRender(CGameFont& owner)
 
 bool dxFontRender::GetAtlasTexSize(u32& outW, u32& outH) const
 {
-	if (!pTexture)
+	if (!pTexture || !pTexture->pSurface)
 	{
 		return false;
 	}
@@ -77,6 +92,11 @@ void dxFontRender::CreateFontAtlas(u32 width, u32 height, const char* name, void
 
 	pTexture.create(name);
 	pTexture->surface_set(rhiSurface);
+#ifdef XR_EDITOR_NEW
+	// surface_set takes its own reference. Keep the creation reference for resets.
+	_RELEASE(AtlasSurface);
+	AtlasSurface = rhiSurface;
+#endif
 }
 
 void dxFontRender::RenderBase(CGameFont& owner)

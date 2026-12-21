@@ -28,6 +28,9 @@ public:
 	void RenderIcon(GamepadIcon icon);
 
 private:
+#ifdef XR_EDITOR_NEW
+	IRHISurface* AtlasSurface = nullptr;
+#endif
 	ref_shader				pShader;
 	ref_geom				pGeom;
 	ref_texture				pTexture;

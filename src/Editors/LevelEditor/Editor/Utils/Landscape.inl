@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <string_view>
+#include <fstream>
 
 namespace Landscape
 {
@@ -96,47 +97,15 @@ namespace Landscape
 		}
 	}
 
-	static CSceneObject* Add(const Fvector& Center, float Width, float Length, int Cells, CSceneObject* Neighbor = nullptr, int Edge = 0)
+	#include "LandscapeFrontier.inl"
+
+	static CSceneObject* Publish(const Fvector& Center, xr_vector<Fvector>& Vertices, xr_vector<st_Face>& Faces, const char* MeshName)
 	{
-		if (!Ready() || !(Width >= 1 && Width <= 1024 && Length >= 1 && Length <= 1024) ||
-			Cells < 2 || Cells > 128 || !(fabsf(Center.x) <= 50000 && fabsf(Center.y) <= 50000 && fabsf(Center.z) <= 50000))
-		{
-			return nullptr;
-		}
 		const char* Texture = "grnd\\grnd_earth_02";
 		if (!FS.exist("$game_textures$", "grnd\\grnd_earth_02.dds"))
 		{
 			return nullptr;
 		}
-		const int Row = Cells + 1;
-		xr_vector<Fvector> Vertices(Row * Row);
-		xr_vector<st_Face> Faces(2 * Cells * Cells);
-		for (int Z = 0; Z <= Cells; ++Z)
-		{
-			for (int X = 0; X <= Cells; ++X)
-			{
-				const int I = Z * Row + X;
-				float Y = 0;
-				if (Neighbor)
-				{
-					const int Border = Edge == 0 ? Z * Row : Edge == 1 ? Z * Row + Cells : Edge == 2 ? X : Cells * Row + X;
-					const float Falloff = float(Edge == 0 ? X : Edge == 1 ? Cells - X : Edge == 2 ? Z : Cells - Z) / Cells;
-					Y = Neighbor->GetReference()->Meshes()[0]->GetVertices()[Border].y * Neighbor->GetScale().y * Falloff;
-				}
-				Vertices[I].set((float(X) / Cells - .5f) * Width, Y, (float(Z) / Cells - .5f) * Length);
-				if (X == Cells || Z == Cells)
-				{
-					continue;
-				}
-				const int Indices[] = {I, I + Row, I + 1, I + 1, I + Row, I + Row + 1};
-				for (int K = 0; K < 6; ++K)
-				{
-					auto& Pair = Faces[(Z * Cells + X) * 2 + K / 3].pv[K % 3];
-					Pair.pindex = Pair.vmref = Indices[K];
-				}
-			}
-		}
-
 		FILETIME Time;
 		GetSystemTimeAsFileTime(&Time);
 		string128 Ref;
@@ -155,7 +124,7 @@ namespace Landscape
 		CEditableObject Model(Ref);
 		auto* Mesh = new CEditableMesh(&Model);
 		Model.AppendMesh(Mesh);
-		Mesh->SetName("landGrid");
+		Mesh->SetName(MeshName);
 		Mesh->Create(Faces.data(), u32(Faces.size()), Vertices.data(), u32(Vertices.size()), nullptr, 0);
 		auto* UV = new st_VMap("Texture", vmtUV, false);
 		Mesh->m_VMaps.push_back(UV);
@@ -204,6 +173,56 @@ namespace Landscape
 		return Item;
 	}
 
+	static CSceneObject* Add(const Fvector& Center, float Width, float Length, int Cells, CSceneObject* Neighbor = nullptr, int Edge = 0)
+	{
+		if (!Ready() || !(Width >= 1 && Width <= 1024 && Length >= 1 && Length <= 1024) ||
+			Cells < 2 || Cells > 128 || !(fabsf(Center.x) <= 50000 && fabsf(Center.y) <= 50000 && fabsf(Center.z) <= 50000))
+		{
+			return nullptr;
+		}
+		const int Row = Cells + 1;
+		// The importer numbers vertices by first use in a triangle, not by grid row.
+		xr_vector<Fvector> Ordered;
+		if (Neighbor)
+		{
+			auto* Source = Neighbor->GetReference()->Meshes()[0];
+			Ordered.assign(Source->GetVertices(), Source->GetVertices() + Source->GetVCount());
+			std::sort(Ordered.begin(), Ordered.end(), [](const Fvector& A, const Fvector& B)
+			{
+				return A.z == B.z ? A.x < B.x : A.z < B.z;
+			});
+		}
+		xr_vector<Fvector> Vertices(Row * Row);
+		xr_vector<st_Face> Faces(2 * Cells * Cells);
+		for (int Z = 0; Z <= Cells; ++Z)
+		{
+			for (int X = 0; X <= Cells; ++X)
+			{
+				const int I = Z * Row + X;
+				float Y = 0;
+				if (Neighbor)
+				{
+					const int Border = Edge == 0 ? Z * Row : Edge == 1 ? Z * Row + Cells : Edge == 2 ? X : Cells * Row + X;
+					const float Falloff = float(Edge == 0 ? X : Edge == 1 ? Cells - X : Edge == 2 ? Z : Cells - Z) / Cells;
+					Y = Ordered[Border].y * Neighbor->GetScale().y * Falloff;
+				}
+				Vertices[I].set((float(X) / Cells - .5f) * Width, Y, (float(Z) / Cells - .5f) * Length);
+				if (X == Cells || Z == Cells)
+				{
+					continue;
+				}
+				const int Indices[] = {I, I + Row, I + 1, I + 1, I + Row, I + Row + 1};
+				for (int K = 0; K < 6; ++K)
+				{
+					auto& Pair = Faces[(Z * Cells + X) * 2 + K / 3].pv[K % 3];
+					Pair.pindex = Pair.vmref = Indices[K];
+				}
+			}
+		}
+
+		return Publish(Center, Vertices, Faces, "landGrid");
+	}
+
 	static bool Aligned(CSceneObject* Item)
 	{
 		return Item && !StaticDent::Check(Item) && Item->GetRotation().square_magnitude() < .000001f &&
@@ -236,7 +255,36 @@ namespace Landscape
 		return Add(Center, Size.x, Size.z, Cells, Item, Edge);
 	}
 
-	static bool Stretch(CSceneObject* Item, float X, float Z, int Edge = -1)
+	static CSceneObject* Grow(CSceneObject* Source, int Edge, float Extra, float Step)
+	{
+		if (!Ready() || !Aligned(Source))
+		{
+			return nullptr;
+		}
+		Frontier::Strip Data;
+		const auto Result = Frontier::Build(Source, Edge, Extra, Step, Data);
+		if (Result != Frontier::Status::Ok)
+		{
+			State.Message = Result == Frontier::Status::Budget ?
+				Label("Over 60,000 vertices. Increase spacing or reduce distance.", Utf8(u8"Больше 60 000 вершин. Увеличьте шаг или уменьшите ширину.")) :
+				Label("No usable outer edge.", Utf8(u8"Подходящая граница не найдена."));
+			return nullptr;
+		}
+		auto* Item = Publish(Source->GetPosition(), Data.Vertices, Data.Faces, "landStrip");
+		if (Item)
+		{
+			string256 Text;
+			xr_sprintf(Text, Label("+%u triangles, %u rows. Ctrl+Z to undo.", Utf8(u8"+%u треугольников, рядов: %u. Ctrl+Z — отмена.")), u32(Data.Faces.size()), Data.Rows);
+			State.Message = Text;
+		}
+		else
+		{
+			State.Message = Label("Could not save the terrain strip.", Utf8(u8"Не удалось сохранить полосу земли."));
+		}
+		return Item;
+	}
+
+	static bool Stretch(CSceneObject* Item, float X, float Z)
 	{
 		if (!Ready() || !Aligned(Item) || !(X >= .05f && X <= 10 && Z >= .05f && Z <= 10))
 		{
@@ -252,15 +300,6 @@ namespace Landscape
 		if (!Scene->GetUndoCount())
 		{
 			Scene->UndoSave();
-		}
-		if (Edge >= 0)
-		{
-			const int Axis = Edge < 2 ? 0 : 2;
-			const Fbox& Box = Item->GetReference()->GetBox();
-			const float Anchor = Edge % 2 ? Box.min[Axis] : Box.max[Axis];
-			Fvector P = Item->GetPosition();
-			P[Axis] += (Item->GetScale()[Axis] - Scale[Axis]) * Anchor;
-			Item->SetPosition(P);
 		}
 		Item->SetScale(Scale);
 		Item->UpdateTransform(true);
@@ -515,29 +554,12 @@ namespace Landscape
 		}
 		else if (State.Tab == 1)
 		{
-			static float X = 1, Z = 1;
-			ImGui::DragFloat(Label("Stretch X", Utf8(u8"Растянуть X")), &X, .01f, .05f, 10, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
-			ImGui::DragFloat(Label("Stretch Z", Utf8(u8"Растянуть Z")), &Z, .01f, .05f, 10, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
-			ImGui::BeginDisabled(!Aligned(Item));
-			if (Button(Label("Apply scale", Utf8(u8"Применить масштаб"))) && Stretch(Item, X, Z))
-			{
-				X = Z = 1;
-				State.Message = Label("Resized", Utf8(u8"Размер изменён"));
-			}
-			ImGui::EndDisabled();
-			ImGui::TextWrapped("%s", Label("Only this mesh scales. Other objects stay in place.", Utf8(u8"Масштабируется только земля. Здания и объекты остаются на месте.")));
-			ImGui::Separator();
-			const bool Tile = Grid(Item) > 0;
-			static float Extra = 5.f;
-			if (Tile)
-			{
-				ImGui::TextWrapped("%s", Label("Extend grid with an adjacent tile", Utf8(u8"Пристыковать участок к краю сетки")));
-			}
-			else
-			{
-				ImGui::TextWrapped("%s", Label("Extend mesh with the opposite edge fixed", Utf8(u8"Расширить меш, закрепив противоположный край")));
-				ImGui::DragFloat(Label("Extend, m", Utf8(u8"Расширить, м")), &Extra, .25f, .1f, 500.f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-			}
+			static float Extra = 10.f;
+			static float Step = 2.f;
+			ImGui::TextColored({1.f, .78f, .42f, 1.f}, "%s", Label("Extend with new polygons", Utf8(u8"Добавить полигоны по краю")));
+			ImGui::DragFloat(Label("Width, m", Utf8(u8"Ширина, м")), &Extra, .25f, .1f, 500.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::DragFloat(Label("Grid step, m", Utf8(u8"Шаг сетки, м")), &Step, .05f, .25f, 16.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::TextWrapped("%s", Label("Choose a side. Smaller steps add more triangles. The original mesh stays intact.", Utf8(u8"Нажмите сторону. Меньше шаг — плотнее сетка. Исходная земля остаётся на месте.")));
 			ImGui::BeginDisabled(!Aligned(Item));
 			const char* Directions[] = {"-X", "+X", "-Z", "+Z"};
 			for (int I = 0; I < 4; ++I)
@@ -546,29 +568,45 @@ namespace Landscape
 				{
 					ImGui::SameLine();
 				}
-				if (ImGui::Button(Directions[I], {ImGui::GetFontSize() * 3, 0}))
+				if (ImGui::Button(Directions[I], {(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * (3 - I)) / (4 - I), 0}))
 				{
-					bool Ok = false;
-					if (Tile)
+					if (auto* Added = Grow(Item, I, Extra, Step))
 					{
-						Ok = Extend(Item, I) != nullptr;
+						Item = Added;
 					}
-					else
-					{
-						Fvector Size;
-						Item->GetReference()->GetBox().getsize(Size);
-						const int Axis = I < 2 ? 0 : 2;
-						const float Span = Size[Axis] * Item->GetScale()[Axis];
-						if (Span > .001f)
-						{
-							const float Ratio = 1.f + Extra / Span;
-							Ok = Stretch(Item, I < 2 ? Ratio : 1.f, I < 2 ? 1.f : Ratio, I);
-						}
-					}
-					State.Message = Ok ? Label("Extended", Utf8(u8"Участок расширен")) : Label("Cannot extend", Utf8(u8"Расширение не выполнено"));
 				}
 			}
 			ImGui::EndDisabled();
+			if (Grid(Item) && ImGui::TreeNode(Label("Attach a matching tile", Utf8(u8"Пристыковать такую же сетку"))))
+			{
+				for (int I = 0; I < 4; ++I)
+				{
+					if (I)
+					{
+						ImGui::SameLine();
+					}
+					if (ImGui::Button(Directions[I], {ImGui::GetFontSize() * 3, 0}))
+					{
+						State.Message = Extend(Item, I) ? Label("Tile added", Utf8(u8"Участок добавлен")) : Label("Cannot extend", Utf8(u8"Расширение не выполнено"));
+					}
+				}
+				ImGui::TreePop();
+			}
+			if (ImGui::TreeNode(Label("Scale existing mesh", Utf8(u8"Растянуть существующий меш"))))
+			{
+				static float X = 1, Z = 1;
+				ImGui::DragFloat(Label("Stretch X", Utf8(u8"Растянуть X")), &X, .01f, .05f, 10, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+				ImGui::DragFloat(Label("Stretch Z", Utf8(u8"Растянуть Z")), &Z, .01f, .05f, 10, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+				ImGui::BeginDisabled(!Aligned(Item));
+				if (Button(Label("Apply scale", Utf8(u8"Применить масштаб"))) && Stretch(Item, X, Z))
+				{
+					X = Z = 1;
+					State.Message = Label("Resized", Utf8(u8"Размер изменён"));
+				}
+				ImGui::EndDisabled();
+				ImGui::TextWrapped("%s", Label("Only this mesh scales. Other objects stay in place.", Utf8(u8"Масштабируется только земля. Здания и объекты остаются на месте.")));
+				ImGui::TreePop();
+			}
 		}
 		else
 		{
@@ -652,21 +690,56 @@ namespace Landscape
 		ImGui::SetCursorScreenPos(Origin);
 	}
 
+	#include "LandscapeQA.inl"
+
 	bool MapSmoke(bool Create)
 	{
 		auto& Items = Scene->ListObj(OBJCLASS_SCENEOBJECT);
-		if (Items.size() != 1)
+		if (Items.size() != (Create ? 1 : 2))
 		{
 			return false;
 		}
-		auto* Item = static_cast<CSceneObject*>(Items.front());
 		Open();
-		UI->Views[0].m_Camera.Set(0.f, -.65f, 0.f, -181.f, 18.f, 470.f);
-		Select(Item);
+		State.Tab = 1;
+		CSceneObject* Item = nullptr;
+		CSceneObject* Strip = nullptr;
+		for (auto* Object : Items)
+		{
+			auto* Candidate = static_cast<CSceneObject*>(Object);
+			if (!Ground(Candidate))
+			{
+				return false;
+			}
+			if (Candidate->GetReference()->Meshes()[0]->Name() == "landStrip")
+			{
+				Strip = Candidate;
+			}
+			else
+			{
+				Item = Candidate;
+			}
+		}
+		if (!Item)
+		{
+			return false;
+		}
+		const auto Inspect = [&]()
+		{
+			if (!Strip || !PortalUtils.FindSector(Item, Item->GetReference()->Meshes()[0]) || Item->GetScale().x != 1.f)
+			{
+				return false;
+			}
+			auto* Mesh = Strip->GetReference()->Meshes()[0];
+			const Fvector P = Mesh->GetVertices()[Mesh->GetVCount() / 2];
+			UI->Views[0].m_Camera.Set(0.f, -.8f, 0.f, P.x - 3.f, P.y + 17.f, P.z - 16.f);
+			Select(Strip);
+			return Mesh->GetFCount() > 0;
+		};
 		if (!Create)
 		{
-			return Ground(Item) && PortalUtils.FindSector(Item, Item->GetReference()->Meshes()[0]) && Item->GetScale().x > 1.f;
+			return Inspect();
 		}
+		Select(Item);
 		if (!Item->RefCompare("levels\\escape\\escape_terrain"))
 		{
 			return false;
@@ -690,12 +763,9 @@ namespace Landscape
 		}
 		Fbox Before, After;
 		Item->GetBox(Before);
-		if (!Stretch(Item, 1.01f, 1.f, 1))
-		{
-			return false;
-		}
+		Strip = Grow(Item, 1, 10.f, 2.f);
 		Item->GetBox(After);
-		return fabsf(After.min.x - Before.min.x) < .01f && After.max.x > Before.max.x;
+		return Before.min.similar(After.min) && Before.max.similar(After.max) && Inspect();
 	}
 
 	bool Smoke(bool Create)

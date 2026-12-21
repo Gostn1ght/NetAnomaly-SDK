@@ -15,7 +15,7 @@
 #include "Editor/Utils/PlacementAssist.h"
 #include "Editor/Utils/SdkGrass.h"
 bool RunStaticDentSmoke();
-namespace Landscape { bool Smoke(bool Create); bool MapSmoke(bool Create); }
+namespace Landscape { bool Smoke(bool Create); bool MapSmoke(bool Create); bool BorderSmoke(); }
 bool StudioVolumeSmoke(bool Create);
 bool QALocalWater();
 bool QALocalGrass();
@@ -112,6 +112,14 @@ static void RunStartupCommands()
             LUI->LoaderEvent.wait();
             Msg("[Placement QA] status: %s", PlacementAssist::RunPlacementSmoke() ? "PASS" : "FAIL");
         }
+		if (strstr(Core.Params, "-qa_borders") && qaNewScene && scene == "qa_borders.level")
+		{
+			LUI->LoaderEvent.wait();
+			const bool Ok = Landscape::BorderSmoke();
+			Msg("* [Landscape QA] borders %s", Ok ? "PASS" : "FAIL");
+			xrLogger::FlushLog();
+			ExecCommand(COMMAND_SAVE, xr_string(scene_path), 0);
+		}
 		if (strstr(Core.Params, "-qa_landscape") && (scene == "qa_landscape.level" || scene == "qa_cordon_terrain.level"))
 		{
 			LUI->LoaderEvent.wait();

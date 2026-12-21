@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "StudioTriggers.inl"
 
 UISpawnTool::UISpawnTool()
 {
@@ -17,6 +18,7 @@ UISpawnTool::~UISpawnTool()
 
 void UISpawnTool::Draw()
 {
+	StudioTriggers::Draw(m_Current, m_AttachObject);
 	const float ItemSpacingX = ImGui::GetStyle().ItemInnerSpacing.x;
 	const float TableRowHeight = XRay::ImGui::GetEditorSize(XRay::ImGui::EEditorSizes::TableRowHeight);
 
@@ -180,4 +182,59 @@ void UISpawnTool::OnItemFocused(ListItem* item)
 			m_Current = (const char*)item->m_Object;
 	}
 	ExecCommand(COMMAND_RENDER_FOCUS);
+}
+
+bool StudioVolumeSmoke(bool Create)
+{
+	auto* Tool = Scene->GetOTool(OBJCLASS_SPAWNPOINT);
+	if (!Tool || !Tool->IsEditable())
+	{
+		return false;
+	}
+	if (Create)
+	{
+		if (!Scene->ListObj(OBJCLASS_SPAWNPOINT).empty())
+		{
+			return false;
+		}
+		Scene->UndoSave();
+		char Section[] = "level_changer";
+		auto* Spawn = static_cast<CSpawnPoint*>(Tool->CreateObject(Section, "qa_transition"));
+		if (!Spawn || !Spawn->Valid() || !Spawn->m_SpawnData.GetEntity()->shape())
+		{
+			xr_delete(Spawn);
+			return false;
+		}
+		Spawn->SetLoadedState();
+		Scene->AppendObject(Spawn);
+		StudioTriggers::AddVolume(*Spawn, smart_cast<CEditShape*>(Spawn->m_AttachedObject), false);
+		StudioTriggers::AddVolume(*Spawn, smart_cast<CEditShape*>(Spawn->m_AttachedObject), true);
+		auto* Shape = smart_cast<CEditShape*>(Spawn->m_AttachedObject);
+		if (!Shape || Shape->GetShapes().size() < 2)
+		{
+			return false;
+		}
+		Shape->GetShapes().back().data.sphere.R = 3.25f;
+		Shape->ComputeBounds();
+		StudioTriggers::Commit();
+		if (!Scene->Undo())
+		{
+			return false;
+		}
+		LUI->LoaderEvent.wait();
+		if (!Scene->Redo())
+		{
+			return false;
+		}
+		LUI->LoaderEvent.wait();
+	}
+	auto* Spawn = smart_cast<CSpawnPoint*>(Scene->FindObjectByName("qa_transition", OBJCLASS_SPAWNPOINT));
+	auto* Shape = Spawn ? smart_cast<CEditShape*>(Spawn->m_AttachedObject) : nullptr;
+	if (!Shape || Shape->GetShapes().size() < 2)
+	{
+		return false;
+	}
+	const auto& Volumes = Shape->GetShapes();
+	return Volumes[Volumes.size() - 2].type == CShapeData::cfBox && Volumes.back().type == CShapeData::cfSphere &&
+		fsimilar(Volumes.back().data.sphere.R, 3.25f);
 }

@@ -114,9 +114,9 @@ void UITopBarForm::Draw()
 				Command(ICON_FA_FILE "##I_CNS", "Clear/New Scene", [&]() { ClickNew(); });
 				Command(ICON_FA_FOLDER_OPEN "##I_OL", "Open level", [&]() { ClickOpen(); });
 				Command(ICON_FA_FLOPPY_DISK "##I_SL", "Save level", [&]() { ClickSave(); });
-                if (ImGui::Button(NetAnomaly::Label("Dent", "\xd0\x92\xd0\xbc\xd1\x8f\xd1\x82\xd0\xb8\xd0\xbd\xd0\xb0"), ImVec2(0, ButtonSize)))
+                if (ImGui::Button(NetAnomaly::Label("Sculpt", StaticDent::Utf8(u8"Рельеф")), ImVec2(0, ButtonSize)))
                     StaticDent::open = !StaticDent::open;
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dent / pull a copy of the selected static object");
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", NetAnomaly::Label("Sculpt or flatten selected mesh", StaticDent::Utf8(u8"Кисть рельефа и выравнивание выбранного меша")));
 			}
 
 			if (ImGui::TableNextColumn())

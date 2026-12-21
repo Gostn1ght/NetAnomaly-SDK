@@ -15,6 +15,7 @@
 #include "Editor/Utils/PlacementAssist.h"
 #include "Editor/Utils/SdkGrass.h"
 bool RunStaticDentSmoke();
+bool StudioVolumeSmoke(bool Create);
 bool QALocalWater();
 bool QALocalGrass();
 #include "../../xrServerEntities/LevelGameDef.h"
@@ -107,6 +108,17 @@ static void RunStartupCommands()
             LUI->LoaderEvent.wait();
             Msg("[Placement QA] status: %s", PlacementAssist::RunPlacementSmoke() ? "PASS" : "FAIL");
         }
+		if (strstr(Core.Params, "-qa_trigger_volume") && scene == "qa_transition.level")
+		{
+			LUI->LoaderEvent.wait();
+			const bool Ok = StudioVolumeSmoke(qaNewScene);
+			Msg("* [Trigger QA] %s %s", qaNewScene ? "create" : "reload", Ok ? "PASS" : "FAIL");
+			xrLogger::FlushLog();
+			if (Ok && qaNewScene)
+			{
+				ExecCommand(COMMAND_SAVE, xr_string(scene_path), 0);
+			}
+		}
         if (strstr(Core.Params, "-qa_dent") && qaNewScene && scene == "qa_dent.level")
         {
             LUI->LoaderEvent.wait();

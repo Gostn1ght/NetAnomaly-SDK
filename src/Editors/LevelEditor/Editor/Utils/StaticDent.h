@@ -12,6 +12,10 @@ struct Brush
 {
     Fvector point;
     int side = 2;
+    bool Terrain = false;
+    bool Flatten = false;
+    float Target = 0.f;
+    float Strength = .65f;
     float radius = .10f;
     float depth = .01f;
     int Axis() const { return side / 2; }
@@ -20,12 +24,19 @@ struct Brush
     int Up() const { return Axis() == 1 ? 2 : 1; }
     float Weight(const Fvector& p) const
     {
-        const float q = 1.f - point.distance_to_sqr(p) / (radius * radius);
+        Fvector Delta;
+        Delta.sub(p, point);
+        if (Terrain)
+        {
+            Delta.y = 0.f;
+        }
+        const float q = 1.f - Delta.square_magnitude() / (radius * radius);
         return q > 0.f ? q * q : 0.f;
     }
     Fvector Move(Fvector p) const
     {
-        p[Axis()] -= Front() * depth * Weight(p);
+        const float Offset = Terrain && Flatten ? Strength * (Target - p.y) : -Front() * depth;
+        p[Axis()] += Offset * Weight(p);
         return p;
     }
 };
@@ -43,10 +54,23 @@ static void TransferNormals(CEditableMesh* mesh, const Brush& b)
         Fvector g;
         g.sub(mesh->GetVertices()[mesh->GetFaces()[f].pv[k].pindex], b.point);
         const float r2 = b.radius * b.radius;
+        const float Height = g.y + b.point.y;
+        if (b.Terrain)
+        {
+            g.y = 0.f;
+        }
         const float q = 1.f - g.square_magnitude() / r2;
         if (q > 0.f)
         {
-            g.mul(4.f * b.Front() * b.depth * q / r2);
+            if (b.Terrain && b.Flatten)
+            {
+                g.mul(-4.f * b.Strength * (b.Target - Height) * q / r2);
+                g.y = -b.Strength * q * q;
+            }
+            else
+            {
+                g.mul(4.f * b.Front() * b.depth * q / r2);
+            }
             n.mad(g, -n[axis] / (1.f + g[axis]));
             n.normalize_safe();
         }
@@ -116,6 +140,11 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
 {
     if (!Available()) return Utf8(u8"Редактирование сейчас недоступно.");
     if (const char* reason = Check(item)) return reason;
+    if (brush.Terrain && (brush.side != 2 || !std::isfinite(brush.Target) ||
+        !(brush.Strength > 0.f && brush.Strength <= .98f)))
+    {
+        return Utf8(u8"Проверьте высоту и силу кисти.");
+    }
     if (brush.side < 0 || brush.side > 5 || !std::isfinite(brush.radius) || brush.radius <= 0 ||
         !std::isfinite(brush.depth) || std::abs(brush.depth) > .36f * brush.radius)
         return Utf8(u8"Проверьте размер и глубину кисти.");
@@ -320,7 +349,7 @@ static void Draw()
     if (!open) return;
     const float em = ImGui::GetFontSize();
     ImGui::SetNextWindowSize(ImVec2(em * 28, em * 36), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(Utf8(u8"Правка формы###StaticDentPanel"), &open))
+    if (!ImGui::Begin(NetAnomaly::Label("Terrain and mesh###StaticDentPanel", Utf8(u8"Рельеф и форма###StaticDentPanel")), &open))
     {
         ImGui::End();
         return;
@@ -350,13 +379,31 @@ static void Draw()
             b.radius = length * .15f;
             b.depth = b.radius * .09f;
             Aim(b, obj, center[b.Across()], center[b.Up()]);
+            b.Target = b.point.y;
         }
         ImGui::TextUnformatted(Platform::ANSI_TO_UTF8(item->GetName()).c_str());
-        ImGui::TextDisabled(Utf8(u8"Выберите сторону, затем точку на сетке"));
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::Combo("##dentSide", &b.side,
-            Utf8(u8"Справа  +X\0Слева  -X\0Сверху  +Y\0Снизу  -Y\0Со стороны +Z\0Со стороны -Z\0")))
-            Aim(b, obj, center[b.Across()], center[b.Up()]);
+        if (ImGui::Checkbox(NetAnomaly::Label("Terrain XZ", Utf8(u8"Рельеф XZ")), &b.Terrain))
+        {
+            b.side = 2;
+            Aim(b, obj, center.x, center.z);
+            b.Target = b.point.y;
+        }
+        if (b.Terrain)
+        {
+            ImGui::SameLine();
+            ImGui::Checkbox(NetAnomaly::Label("Flatten", Utf8(u8"Выравнивание")), &b.Flatten);
+            ImGui::TextDisabled(NetAnomaly::Label("Pick a vertex on the top view. Local Y.", Utf8(u8"Выберите вершину на плане. Высота по локальной Y.")));
+        }
+        else
+        {
+            ImGui::TextDisabled(Utf8(u8"Выберите сторону, затем точку на сетке"));
+            ImGui::SetNextItemWidth(-1);
+            if (ImGui::Combo("##dentSide", &b.side,
+                Utf8(u8"Справа  +X\0Слева  -X\0Сверху  +Y\0Снизу  -Y\0Со стороны +Z\0Со стороны -Z\0")))
+            {
+                Aim(b, obj, center[b.Across()], center[b.Up()]);
+            }
+        }
         Preview(b, obj, center, size, false);
         ImGui::TextDisabled(Utf8(u8"Профиль после правки"));
         Preview(b, obj, center, size, true);
@@ -365,10 +412,30 @@ static void Draw()
             length * .8f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
         const float bound = b.radius * .35f;
         b.depth = (std::max)(-bound, (std::min)(bound, b.depth));
-        ImGui::SetNextItemWidth(em * 16);
-        ImGui::SliderFloat(Utf8(u8"Глубина, м"), &b.depth, -bound, bound,
-            "%+.3f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::TextDisabled(Utf8(u8"Плюс — продавить, минус — вытянуть."));
+        if (b.Terrain && b.Flatten)
+        {
+            ImGui::DragFloat(NetAnomaly::Label("Target Y", Utf8(u8"Высота Y")), &b.Target, .05f, -10000.f, 10000.f);
+            if (ImGui::SmallButton(NetAnomaly::Label("Sample Y", Utf8(u8"Взять высоту точки"))))
+            {
+                b.Target = b.point.y;
+            }
+            ImGui::SliderFloat(NetAnomaly::Label("Strength", Utf8(u8"Сила")), &b.Strength, .01f, .98f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        }
+        else if (b.Terrain)
+        {
+            float Rise = -b.depth;
+            if (ImGui::SliderFloat(NetAnomaly::Label("Raise / lower", Utf8(u8"Подъём / спуск")), &Rise, -bound, bound, "%+.3f", ImGuiSliderFlags_AlwaysClamp))
+            {
+                b.depth = -Rise;
+            }
+        }
+        else
+        {
+            ImGui::SetNextItemWidth(em * 16);
+            ImGui::SliderFloat(Utf8(u8"Глубина, м"), &b.depth, -bound, bound,
+                "%+.3f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::TextDisabled(Utf8(u8"Плюс — продавить, минус — вытянуть."));
+        }
         u32 moved = 0, total = 0;
         for (auto* m : obj->Meshes())
         {
@@ -377,7 +444,7 @@ static void Draw()
                 if (b.Weight(m->GetVertices()[i]) > 0) ++moved;
         }
         ImGui::Text(Utf8(u8"В зоне кисти: %u из %u вершин"), moved, total);
-        ImGui::BeginDisabled(!moved || b.depth == 0.f);
+        ImGui::BeginDisabled(!moved || (!(b.Terrain && b.Flatten) && b.depth == 0.f));
         if (ImGui::Button(Utf8(u8"Применить к копии")))
         {
             xr_string ref;

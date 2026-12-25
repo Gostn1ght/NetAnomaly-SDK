@@ -79,9 +79,13 @@ void UIMainForm::Draw()
             ResetWorkspaceRequested = false;
     }
     m_TopBar->Draw();
-    m_LeftBar->Draw();
     m_KeyForm->Draw();
-    m_Render->Draw();
+    extern bool DrawWorkshopViewport();
+    if (!DrawWorkshopViewport())
+    {
+        m_LeftBar->Draw();
+        m_Render->Draw();
+    }
 }
 
 void UIMainForm::ResetEnd()

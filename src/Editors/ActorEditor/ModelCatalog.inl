@@ -3,6 +3,8 @@
 	return reinterpret_cast<const char*>(Text);
 }
 
+#include "SculptView.inl"
+
 bool Open(const xr_string& Name);
 
 struct Chunk
@@ -606,119 +608,7 @@ class Panel
 		ImGui::EndChild();
 	}
 
-	void Create()
-	{
-		auto Field = [](float W = 155.f)
-		{ ImGui::SetNextItemWidth(W); };
-		Field();
-		const char* Types[] = {Label("Tree", u8"Дерево"_ui), Label("Shrub", u8"Куст"_ui), Label("Grass", u8"Трава"_ui), Label("Flower", u8"Цветок"_ui)};
-		int Pick = Recipe.Kind;
-		if (ImGui::Combo("##species", &Pick, Types, 4))
-		{
-			Recipe.Preset(Pick);
-		}
-		ImGui::SameLine();
-		Field();
-		ImGui::InputInt(Label("Seed", u8"Зерно"_ui), &Seed);
-		ImGui::SameLine();
-		if (ImGui::Button(ICON_FA_DICE "##random"))
-		{
-			Seed = int((u32(Seed) * 1664525u + 1013904223u) & 0x7fffffffu);
-		}
-		ImGui::SameLine();
-		ImGui::Checkbox(Label("Autumn", u8"Осень"_ui), &Recipe.Autumn);
-		ImGui::SameLine();
-		if (ImGui::Button(Label("Grow model", u8"Создать растение"_ui)))
-		{
-			const char* Keys[] = {"tree", "shrub", "grass", "flower"};
-			string64 Base;
-			xr_sprintf(Base, "plants\\%s_%d", Keys[Recipe.Kind], Seed);
-			auto Name = Unique(Base);
-			Display(Name, Grow(Recipe, Seed, Name));
-		}
-		if (ImGui::BeginTable("##parameters", 3))
-		{
-			auto Cell = [&]()
-			{ImGui::TableNextColumn();Field(std::max(80.f,ImGui::GetContentRegionAvail().x*.57f)); };
-			Cell();
-			ImGui::SliderFloat(Label("Height", u8"Высота"_ui), &Recipe.Height, .05f, 25.f, "%.2f m", ImGuiSliderFlags_AlwaysClamp);
-			Cell();
-			ImGui::SliderFloat(Label("Spread", u8"Размах"_ui), &Recipe.Spread, .06f, 1.3f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-			Cell();
-			ImGui::SliderFloat(Label("Bend", u8"Наклон"_ui), &Recipe.Bend, 0, .7f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-			Cell();
-			ImGui::SliderInt(Label("Stems / branches", u8"Стебли / ветви"_ui), &Recipe.Branches, 1, 80, "%d", ImGuiSliderFlags_AlwaysClamp);
-			Cell();
-			ImGui::SliderFloat(Label("Leaf size", u8"Размер листа"_ui), &Recipe.LeafSize, .005f, .25f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-			if (Recipe.Kind == 2 || Recipe.Kind == 3)
-			{
-				Cell();
-				ImGui::SliderInt(Label("Segments", u8"Сегменты"_ui), &Recipe.Segments, 3, 16, "%d", ImGuiSliderFlags_AlwaysClamp);
-			}
-			if (Recipe.Kind == 2)
-			{
-				Cell();
-				ImGui::SliderInt(Label("Blades", u8"Травинки"_ui), &Recipe.Leaves, 2, 16, "%d", ImGuiSliderFlags_AlwaysClamp);
-				Cell();
-				ImGui::SliderFloat(Label("Seed heads", u8"Колоски"_ui), &Recipe.Heads, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-			}
-			if (Recipe.Kind == 3)
-			{
-				const char* Colors[] = {Label("Ivory", u8"Кремовый"_ui), Label("Scarlet", u8"Алый"_ui), Label("Violet", u8"Фиолетовый"_ui), Label("Amber", u8"Янтарный"_ui), Label("Rose", u8"Розовый"_ui)};
-				Cell();
-				ImGui::Combo(Label("Petal colour", u8"Окрас"_ui), &Recipe.Palette, Colors, 5);
-				Cell();
-				ImGui::SliderInt(Label("Rows", u8"Ярусы"_ui), &Recipe.Rows, 1, 4, "%d", ImGuiSliderFlags_AlwaysClamp);
-				Cell();
-				ImGui::SliderFloat(Label("Cup", u8"Изгиб"_ui), &Recipe.Cup, -.5f, 1.3f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-			}
-			if (Recipe.Kind != 2)
-			{
-				Cell();
-				ImGui::SliderFloat(Label("Thickness", u8"Толщина"_ui), &Recipe.Thickness, .003f, .08f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-				Cell();
-				ImGui::SliderInt(Recipe.Kind == 3 ? Label("Petals", u8"Лепестки"_ui) : Label("Twigs", u8"Ответвления"_ui), &Recipe.Twigs, 2, 14, "%d", ImGuiSliderFlags_AlwaysClamp);
-				Cell();
-				ImGui::SliderInt(Label("Leaves", u8"Листья"_ui), &Recipe.Leaves, 1, 20, "%d", ImGuiSliderFlags_AlwaysClamp);
-				Cell();
-				ImGui::SliderInt(Label("Radial sides", u8"Грани ствола"_ui), &Recipe.Sides, 3, 14, "%d", ImGuiSliderFlags_AlwaysClamp);
-			}
-			ImGui::EndTable();
-		}
-	}
-
-	void Variants()
-	{
-		auto* Source = ATools->CurrentObject();
-		if (!Source || !Source->MeshCount() || (!Source->BoneCount() && Source->IsDynamic()))
-		{
-			ImGui::TextWrapped("%s", Label("Open a static or rigged mesh first.", u8"Откройте статический меш или персонажа со скелетом."_ui));
-			return;
-		}
-		if (Source->BoneCount())
-		{
-			ImGui::TextWrapped("%s", Label("Body shape only. Skeleton and weights stay intact. Check clothing, animation and collision.", u8"Меняется только форма тела. Скелет и веса сохраняются. Проверьте одежду, движения и коллизию."_ui));
-		}
-		else
-		{
-			ImGui::TextDisabled("%s", Label("Proportions, taper, twist and bend. Preserves materials and topology.", u8"Пропорции, сужение, скручивание и изгиб. Материалы и топология сохраняются."_ui));
-		}
-		ImGui::SetNextItemWidth(158);
-		ImGui::InputInt(Label("Seed", u8"Зерно"_ui), &Seed);
-		ImGui::SameLine();
-		ImGui::SetNextItemWidth(190);
-		ImGui::SliderFloat(Label("Strength", u8"Сила"_ui), &Intensity, .01f, .55f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-		ImGui::SameLine();
-		if (ImGui::Button(Label("Create variant", u8"Создать вариант"_ui)))
-		{
-			string64 Base;
-			xr_sprintf(Base, "variants\\shape_%d", Seed);
-			auto Name = Unique(Base);
-			Display(Name, Variation(*Source, Seed, Intensity, Name));
-			Seed = int((u32(Seed) + 1) & 0x7fffffff);
-		}
-	}
-
+#include "LivePanel.inl"
 #include "ModelControls.inl"
 	void ImportPage()
 	{
@@ -761,55 +651,63 @@ class Panel
 public:
 	bool Draw()
 	{
-		const char* Tabs[] = {Label("Catalog", u8"Каталог"_ui), Label("Import 3D", u8"Импорт 3D"_ui), Label("Vegetation", u8"Растительность"_ui), Label("Variants", u8"Варианты"_ui), Label("Mesh & timeline", u8"Меш и анимация"_ui), Label("Transform", u8"Трансформация"_ui), Label("Motion generator", u8"Генератор движений"_ui)};
-		for (int I = 0; I < 7; ++I)
+		const char* Tabs[] = {Label("Catalog", u8"Каталог"_ui), Label("Import 3D", u8"Импорт 3D"_ui), Label("Vegetation", u8"Растительность"_ui), Label("Variants", u8"Варианты"_ui), Label("Animation", u8"Анимация"_ui), Label("Edit mesh", u8"Правка меша"_ui), Label("Motion", u8"Движения"_ui), Label("New model", u8"Новая модель"_ui), Label("Wind", u8"Ветер"_ui)};
+		auto* Object = ATools->CurrentObject();
+		const bool HasMesh = Object && Object->MeshCount();
+		const bool Rig = HasMesh && Object->BoneCount();
+		if ((!Rig && (Page == 6 || Page == 4)) || (Rig && Page == 8))
 		{
-			if (I)
+			Page = 0;
+		}
+		for (int I : {0, 1, 7, 2, 5, 3, 8, 4, 6})
+		{
+			if ((!HasMesh && I != 0 && I != 1 && I != 2 && I != 7) || (!Rig && (I == 4 || I == 6)) || (Rig && I == 8))
+			{
+				continue;
+			}
+			if (I && ImGui::GetContentRegionAvail().x > ImGui::CalcTextSize(Tabs[I]).x + 28)
 			{
 				ImGui::SameLine();
 			}
-			if (Page == I)
+			bool Chosen = Page == I;
+			if (Chosen)
 			{
 				ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(248, 199, 112, 255));
 			}
-			bool Chosen = ImGui::Button(Tabs[I]);
-			if (Page == I)
+			if (ImGui::Button(Tabs[I]))
 			{
-				ImGui::PopStyleColor();
+				Page = I;
 			}
 			if (Chosen)
 			{
-				Page = I;
+				ImGui::PopStyleColor();
 			}
 		}
 		if (!Message.empty() && Page != 4)
 		{
-			ImGui::SameLine();
 			ImGui::TextDisabled("%s", Message.c_str());
 		}
 		ImGui::Separator();
-		switch (Page)
+		if (Active())
 		{
-			case 0:
-				Library();
-				break;
-			case 1:
-				ImportPage();
-				break;
-			case 2:
-				Create();
-				break;
-			case 3:
-				Variants();
-				break;
-			case 5:
-				Modify();
-				break;
-			case 6:
-				Animate();
-				break;
-			default:
-				return false;
+			WorkshopBar();
+			return true;
+		}
+		if (Page == 4)
+		{
+			return false;
+		}
+		if (Page == 0)
+		{
+			Library();
+		}
+		if (Page == 1)
+		{
+			ImportPage();
+		}
+		if (Page == 6)
+		{
+			Animate();
 		}
 		return true;
 	}

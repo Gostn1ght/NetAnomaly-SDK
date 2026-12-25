@@ -340,6 +340,8 @@ bool CActorTools::Load(const char* obj_name)
 
 	if (FS.TryLoad(Str) && O->Load(Str.c_str()))
 	{
+		extern void InvalidateWorkshopMesh();
+		InvalidateWorkshopMesh();
 		xr_delete(m_pEditObject);
 		m_pEditObject = O;
 		  m_pEditObject->Optimize ();

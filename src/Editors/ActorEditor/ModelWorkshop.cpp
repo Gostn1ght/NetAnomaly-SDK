@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "../Studio/Language.h"
+#include "ActorWorkspaceLayout.h"
 #include "../Studio/CommandSearch.h"
 #include "../xrECore/Editor/EditMesh.h"
 #include "../xrECore/Editor/EditObject.h"
@@ -386,8 +387,11 @@ struct Random
 
 struct Plant
 {
-	int Kind = 0, Branches = 16, Twigs = 4, Leaves = 6, Sides = 7;
-	float Height = 5.f, Spread = .37f, Thickness = .032f, Bend = .12f, LeafSize = .046f;
+	int Kind = 0, Branches = 23, Twigs = 8, Leaves = 14, Sides = 14;
+	int Forks = 3, Roots = 7;
+	float Clearance = .32f, Angle = .58f, Sag = .18f, Crook = .038f;
+	bool operator==(const Plant&) const = default;
+	float Height = 8.f, Spread = .39f, Thickness = .028f, Bend = .043f, LeafSize = .040f;
 	bool Autumn = false;
 	int Segments = 8, Rows = 2, Palette = 0;
 	float Cup = .24f, Heads = .23f;
@@ -398,6 +402,61 @@ struct Plant
 		Kind = Index;
 		switch (Index)
 		{
+			case 4:
+				Height = 12;
+				Thickness = .017f;
+				Sag = .09f;
+				Spread = .26f;
+				Angle = .05f;
+				Clearance = .14f;
+				Branches = 40;
+				Twigs = 9;
+				Leaves = 16;
+				LeafSize = .025f;
+				break;
+			case 5:
+				Height = 7;
+				Spread = .41f;
+				Angle = .63f;
+				Clearance = .22f;
+				Forks = 4;
+				Leaves = 16;
+				LeafSize = .026f;
+				break;
+			case 6:
+				Height = 10;
+				Spread = .24f;
+				Thickness = .013f;
+				Clearance = .31f;
+				Crook = .023f;
+				Angle = .29f;
+				Leaves = 13;
+				LeafSize = .025f;
+				break;
+			case 7:
+				Height = 7;
+				Spread = .39f;
+				Clearance = .26f;
+				Angle = .66f;
+				Twigs = 9;
+				LeafSize = .034f;
+				break;
+			case 8:
+				Height = .62f;
+				Thickness = .006f;
+				Spread = .74f;
+				Branches = 15;
+				Leaves = 20;
+				LeafSize = .26f;
+				break;
+			case 9:
+				Height = 1.6f;
+				Thickness = .004f;
+				Spread = .52f;
+				Branches = 24;
+				Leaves = 5;
+				LeafSize = .017f;
+				break;
 			case 1:
 				Height = 1.35f;
 				Branches = 12;
@@ -484,32 +543,44 @@ void Blade(Part& Mesh, Fvector Base, Fvector Tip, float Angle, float Width, floa
 
 #include "Botany.inl"
 
-bool Grow(const Plant& P, int Seed, const xr_string& Name)
+#include "TreeGrowth.inl"
+#include "Fabricator.inl"
+
+void GeneratePlant(const Plant& P, int Seed, Growth& Result)
 {
-	Part Wood, Foliage, Petals, Pollen;
 	Random Dice{u32(Seed)};
+	if (P.Kind >= 8)
+	{
+		Understory(P, Dice, Result);
+		return;
+	}
+	if (!P.Kind || P.Kind >= 4)
+	{
+		Crown(P, Dice, Result);
+		return;
+	}
+	auto& Wood = Result.Layers[0];
+	auto& Foliage = Result.Layers[1];
+	auto& Petals = Result.Layers[2];
+	auto& Pollen = Result.Layers[3];
+	const u32 Flowers[] = {0xffe6ec, 0xef4830, 0x9278f1, 0xffbb29, 0xff91b5};
+	Result.Colors[0] = P.Kind >= 2 ? 0x6a913b : 0x886141;
+	Result.Colors[1] = P.Autumn ? 0xdb842d : 0x87ae4c;
+	Result.Colors[2] = Flowers[P.Palette];
+	Result.Colors[3] = P.Kind == 2 ? 0xd9bf84 : 0xffbd20;
 	const float H = P.Height, R = P.Thickness * H, L = P.LeafSize * H;
 	const auto Up = Point(0, 1, 0);
 	const auto Lean = Radial(Dice.Next() * 6.28f);
-	auto Trunk = [&](float T)
-	{ return Along(Point(0, T * H, 0), Lean, T * T * H * P.Bend); };
-	if (!P.Kind)
-	{
-		for (int I = 0; I < 8; ++I)
-		{
-			Tube(Wood, Trunk(I / 8.f), Trunk((I + 1) / 8.f), R * (1.1f - I * .125f), R * (.975f - I * .125f), P.Sides);
-		}
-	}
 	for (int I = 0; I < P.Branches; ++I)
 	{
 		const float T = (I + Dice.Next()) / P.Branches;
 		const float A = I * 2.399963f + Dice.Signed() * .34f;
 		const auto Dir = Radial(A);
 		const float Reach = P.Spread * H;
-		const auto Start = P.Kind ? Fvector().mul(Dir, Reach * sqrtf(T) * .65f) : Trunk(.28f + .68f * T);
-		const float Length = P.Kind ? .35f * Reach * Dice.Next() : Reach * (1.f - T * .72f) * (.7f + .5f * Dice.Next());
+		const auto Start = Fvector().mul(Dir, Reach * sqrtf(T) * .65f);
+		const float Length = .35f * Reach * Dice.Next();
 		auto End = Along(Start, Dir, Length);
-		End.y += P.Kind ? H * (.65f + .35f * Dice.Next()) : Length * (.36f + Dice.Next() * .48f);
+		End.y += H * (.65f + .35f * Dice.Next());
 		End.mad(Lean, H * P.Bend * Dice.Next());
 		if (P.Kind == 2)
 		{
@@ -518,7 +589,7 @@ bool Grow(const Plant& P, int Seed, const xr_string& Name)
 		}
 		auto Mid = Fvector().lerp(Start, End, .52f).mad(Dir, Length * .12f);
 		Mid.y -= Length * .15f;
-		float Radius = P.Kind ? R : R * (.29f - .19f * T);
+		float Radius = R;
 		Tube(Wood, Start, Mid, Radius, Radius * .62f, P.Sides);
 		Tube(Wood, Mid, End, Radius * .62f, Radius * .13f, P.Sides);
 		if (P.Kind == 3)
@@ -547,6 +618,11 @@ bool Grow(const Plant& P, int Seed, const xr_string& Name)
 			}
 		}
 	}
+}
+
+bool StoreModel(Growth& Result, const xr_string& Name, bool PlantMode)
+{
+	Random Dice{131};
 	CEditableObject Object(Name.c_str());
 	auto Layer = [&](Part& Source, const char* Key, u32 RGB, bool Double)
 	{
@@ -571,13 +647,71 @@ bool Grow(const Plant& P, int Seed, const xr_string& Name)
 		Source.Attach(Object, Texture.c_str(), Double);
 		return Map.Write(Texture);
 	};
-	const u32 Flowers[] = {0xffe6ec, 0xef4830, 0x9278f1, 0xffbb29, 0xff91b5};
-	return Layer(Wood, "stem", P.Kind >= 2 ? 0x6a913b : 0x886141, false) &&
-		   Layer(Foliage, "leaf", P.Autumn ? 0xdb842d : 0x87ae4c, true) &&
-		   Layer(Petals, "petal", Flowers[P.Palette], true) &&
-		   Layer(Pollen, "pollen", P.Kind == 2 ? 0xd9bf84 : 0xffbd20, false) && Save(Object, Name);
+	const char* Names[] = {"body", "detail", "trim", "accent"};
+	for (int I = 0; I < 4; ++I)
+	{
+		auto& Mesh = Result.Layers[I];
+		if (Mesh.Faces.empty())
+		{
+			continue;
+		}
+		if (!Result.Maps[I].empty() && Path::exists(("gamedata\\textures\\" + Result.Maps[I] + ".dds").c_str()))
+		{
+			Mesh.Attach(Object, Result.Maps[I].c_str(), I == 1);
+			auto* Surface = Object.Surfaces().back();
+			Surface->SetShader(I ? "flora\\leaf_wave" : "flora\\trunk_wave");
+			Surface->SetShaderXRLC(I ? "def_shaders\\def_vertex_ghost" : "def_shaders\\def_vertex");
+		}
+		else if (!Layer(Mesh, Names[I], Result.Colors[I], PlantMode && I != 0))
+		{
+			return false;
+		}
+	}
+	return Save(Object, Name);
 }
 
+bool Grow(const Plant& P, int Seed, const xr_string& Name)
+{
+	Growth Result;
+	GeneratePlant(P, Seed, Result);
+	return StoreModel(Result, Name, true);
+}
+
+struct Deformation
+{
+	Fbox Box;
+	Fvector Center;
+	float Height, Width, Depth, Stretch, Shift, Twist, Taper;
+	bool Rigged;
+	Deformation(CEditableObject& Object, int Seed, float Amount)
+	{
+		Rigged = Object.BoneCount() != 0;
+		Random Dice{u32(Seed)};
+		Box = Object.GetBox();
+		Center.lerp(Box.min, Box.max, .5f);
+		Height = std::max(.0001f, Box.max.y - Box.min.y);
+		Width = 1 + Dice.Signed() * Amount;
+		Depth = 1 + Dice.Signed() * Amount;
+		Stretch = 1 + Dice.Signed() * Amount;
+		Shift = Dice.Signed() * Amount * .24f;
+		Twist = Dice.Signed() * Amount;
+		Taper = Dice.Signed() * Amount * .4f;
+	}
+	void Transform(Fvector& V) const
+	{
+		const float T = (V.y - Box.min.y) / Height, A = T * Twist, S = 1.f + Taper * T;
+		if (Rigged)
+		{
+			const float Falloff = std::clamp(T * 6.f, 0.f, 1.f) * std::clamp((1.f - T) * 9.f, 0.f, 1.f);
+			const float Profile = expf(-15.f * (T - .65f) * (T - .65f)) * Falloff;
+			V.x += (V.x - Center.x) * (Width - 1) * Profile * .22f;
+			V.z += (V.z - Center.z) * (Depth - 1) * Profile * .22f;
+			return;
+		}
+		const float X = (V.x - Center.x) * Width * S, Z = (V.z - Center.z) * Depth * S;
+		V.set(Center.x + X * cosf(A) - Z * sinf(A) + Shift * Height * T * T, Box.min.y + T * Height * Stretch, Center.z + X * sinf(A) + Z * cosf(A));
+	}
+};
 bool Variation(CEditableObject& Source, int Seed, float Amount, const xr_string& Name)
 {
 	if (!Source.MeshCount() || (!Source.BoneCount() && Source.IsDynamic()))
@@ -592,28 +726,13 @@ bool Variation(CEditableObject& Source, int Seed, float Amount, const xr_string&
 	{
 		return false;
 	}
-	Random Dice{u32(Seed)};
-	const auto Box = Object.GetBox();
-	const Fvector Center = Fvector().lerp(Box.min, Box.max, .5f);
-	const float Height = std::max(.0001f, Box.max.y - Box.min.y);
-	const float Width = 1 + Dice.Signed() * Amount, Depth = 1 + Dice.Signed() * Amount, Stretch = 1 + Dice.Signed() * Amount;
-	const float Shift = Dice.Signed() * Amount * .24f, Twist = Dice.Signed() * Amount, Taper = Dice.Signed() * Amount * .4f;
+	Deformation Shape(Source, Seed, Amount);
 	for (auto* Mesh : Object.Meshes())
 	{
 		for (u32 I = 0; I < Mesh->GetVCount(); ++I)
 		{
 			auto& V = Mesh->Vertices()[I];
-			const float T = (V.y - Box.min.y) / Height, A = T * Twist, S = 1.f + Taper * T;
-			if (Source.BoneCount())
-			{
-				const float Falloff = std::clamp(T * 6.f, 0.f, 1.f) * std::clamp((1.f - T) * 9.f, 0.f, 1.f);
-				const float Profile = expf(-15.f * (T - .65f) * (T - .65f)) * Falloff;
-				V.x += (V.x - Center.x) * (Width - 1) * Profile * .22f;
-				V.z += (V.z - Center.z) * (Depth - 1) * Profile * .22f;
-				continue;
-			}
-			const float X = (V.x - Center.x) * Width * S, Z = (V.z - Center.z) * Depth * S;
-			V.set(Center.x + X * cosf(A) - Z * sinf(A) + Shift * Height * T * T, Box.min.y + T * Height * Stretch, Center.z + X * sinf(A) + Z * cosf(A));
+			Shape.Transform(V);
 		}
 		xr_free(Mesh->m_Normals);
 		Mesh->UnloadVNormals(true);
@@ -667,7 +786,83 @@ int Check()
 		}
 		Msg("* [Workshop] reopened %s", Name.c_str());
 	}
-	for (int I = 0; I < 4; ++I)
+	for (int I = 0; I < 5; ++I)
+	{
+		Blueprint Design;
+		Design.Kind = I;
+		Growth Result;
+		Fabricate(Design, Result);
+		auto Name = Unique("props\\fixture");
+		if (!StoreModel(Result, Name, false) || !Open(Name))
+		{
+			return 98;
+		}
+		if (I == 2)
+		{
+			Stage Test;
+			Test.Load(*ATools->CurrentObject(), false);
+			Test.At = {0, 0};
+			Test.Size = {900, 600};
+			Test.Camera();
+			Test.Pick({450, 300}, false);
+			if (Test.Selected.size() != 1)
+			{
+				return 101;
+			}
+			const auto Picked = Test.Selected.front();
+			auto* Mesh = Test.Source->Meshes()[Test.MeshIndex];
+			auto Before = Mesh->Vertices()[Picked];
+			Test.StartEdit(1);
+			Test.Shift[1] = .045f;
+			Test.PreviewEdit();
+			if (!Before.similar(Mesh->Vertices()[Picked]))
+			{
+				return 102;
+			}
+			Test.EndEdit(false);
+			if (!Before.similar(Test.Batches[Test.MeshIndex].Vertices[Picked].Position))
+			{
+				return 103;
+			}
+			Test.StartEdit(1);
+			Test.Shift[1] = .045f;
+			Test.PreviewEdit();
+			Test.EndEdit(true);
+			if (fabsf(Mesh->Vertices()[Picked].y - Before.y - .045f) > .00001f)
+			{
+				return 104;
+			}
+			auto Copy = Unique("props\\edited");
+			if (!Save(*Test.Source, Copy))
+			{
+				return 105;
+			}
+			if (!ATools->Undo())
+			{
+				return 106;
+			}
+			if (!ATools->CurrentObject()->Meshes()[0]->Vertices()[Picked].similar(Before))
+			{
+				return 107;
+			}
+			if (!ATools->Redo())
+			{
+				return 108;
+			}
+			if (fabsf(ATools->CurrentObject()->Meshes()[0]->Vertices()[Picked].y - Before.y - .045f) > .00001f)
+			{
+				return 109;
+			}
+			ATools->Clear();
+			if (!Open(Copy) || fabsf(ATools->CurrentObject()->Meshes()[0]->Vertices()[Picked].y - Before.y - .045f) > .00001f)
+			{
+				return 110;
+			}
+			Msg("* [Workshop] mesh pick, drag, cancel, commit, save, undo, redo and reopen verified");
+		}
+		Msg("* [Workshop] prop %d reopened meshes=%u", I, ATools->CurrentObject()->MeshCount());
+	}
+	for (int I = 0; I < 10; ++I)
 	{
 		Plant P;
 		P.Preset(I);
@@ -681,6 +876,46 @@ int Check()
 		Msg("* [Workshop] plant %d meshes=%u", I, ATools->CurrentObject()->MeshCount());
 		if (I == 0)
 		{
+			Growth CrownTest;
+			GeneratePlant(P, 123, CrownTest);
+			Stage Preview;
+			Preview.Populate(CrownTest, true, true);
+			Preview.Wind = true;
+			Preview.WindFrame(.15f);
+			bool Moved = false, Root = false;
+			for (auto& B : Preview.Batches)
+			{
+				for (size_t J = 0; J < B.Base.size(); ++J)
+				{
+					float Distance = B.Vertices[J].Position.distance_to(B.Base[J]);
+					if (B.Base[J].y == Preview.Ground)
+					{
+						Root = true;
+						if (Distance > .000001f)
+						{
+							return 111;
+						}
+					}
+					Moved |= Distance > .01f;
+				}
+			}
+			Preview.Wind = false;
+			Preview.WindFrame(.2f);
+			for (auto& B : Preview.Batches)
+			{
+				for (size_t J = 0; J < B.Base.size(); ++J)
+				{
+					if (!B.Vertices[J].Position.similar(B.Base[J]))
+					{
+						return 112;
+					}
+				}
+			}
+			if (!Root || !Moved)
+			{
+				return 113;
+			}
+			Msg("* [Workshop] wind: moving canopy, anchored base and rest positions verified");
 			auto Variant = Unique("variants\\seed_213");
 			auto* Source = ATools->CurrentObject();
 			const auto Before = Source->GetBox();
@@ -802,4 +1037,17 @@ void ShowModelImport()
 void CloseModelWorkshop()
 {
 	xr_delete(Workshop::Browser);
+}
+
+bool DrawWorkshopViewport()
+{
+	return Workshop::Browser && Workshop::Browser->Viewport();
+}
+
+void InvalidateWorkshopMesh()
+{
+	if (Workshop::Browser)
+	{
+		Workshop::Browser->OnLoad();
+	}
 }

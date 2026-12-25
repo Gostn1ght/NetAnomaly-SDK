@@ -107,8 +107,7 @@ void CTerrainTool::NewTerrain()
 {
 	if (m_Stroking) MouseEnd({});
 	Data.Create(u32(NewResolution), NewSize, NewHeight);
-	m_Undo.clear();
-	m_Redo.clear();
+	History.Reset();
 	RebuildChunks();
 	ZoomObject(false);
 	m_bModified = true;
@@ -146,10 +145,12 @@ int CTerrainTool::TestTerrainBrushes()
 	PaintLayer = 1;
 	BeginStroke();
 	MouseEnd({});
-	PushUndo();
+	History.Begin(Data);
+	m_Stroking = true;
 	Brush = ETerrainBrush::Grass;
 	GrassPercent = 80;
 	ApplyBrush(0.1f);
+	MouseEnd({});
 	const u32 mid = 64 * Data.Resolution + 64;
 	if (Data.Grass[mid] != 204 || Data.Grass.front() || Data.Heights[mid] != 2.f || Data.W(64,64)[1] != 255) return 64;
 	Undo();
@@ -204,8 +205,7 @@ bool CTerrainTool::LoadProject(const char* name)
 	loaded.Name = name;
 	if (m_Stroking) MouseEnd({});
 	Data = std::move(loaded);
-	m_Undo.clear();
-	m_Redo.clear();
+	History.Reset();
 	RebuildChunks();
 	ZoomObject(false);
 	m_bModified = false;
@@ -344,53 +344,28 @@ bool CTerrainTool::ExportToLevelLibrary()
 //------------------------------------------------------------------------------
 // Undo
 //------------------------------------------------------------------------------
-CTerrainTool::SSnapshot CTerrainTool::TakeSnapshot() const
+void CTerrainTool::MoveHistory(bool Forward)
 {
-	return { Data.Heights, Data.Weights, Data.Grass };
-}
-
-void CTerrainTool::RestoreSnapshot(const SSnapshot& snapshot)
-{
-	Data.Heights = snapshot.Heights;
-	Data.Weights = snapshot.Weights;
-	Data.Grass = snapshot.Grass;
-	for (SChunk& chunk : m_Chunks)
-		chunk.Dirty = true;
-	m_bModified = true;
-}
-
-void CTerrainTool::PushUndo()
-{
-	m_Undo.push_back(TakeSnapshot());
-	// A 2049-square map uses ~36 MiB per snapshot. Keep the same 24-step
-	// history on small projects and cap the working set on large ones.
-	const size_t cost = Data.Weights.size() + Data.Heights.size() * sizeof(float) + Data.Grass.size();
-	const size_t cap = std::clamp<size_t>(size_t(256 * 1024 * 1024) / std::max<size_t>(cost,1),2,MaxUndo);
-	if (m_Undo.size() > cap)
-		m_Undo.erase(m_Undo.begin());
-	m_Redo.clear();
+	if (m_Stroking)
+	{
+		MouseEnd({});
+	}
+	History.Move(Data, Forward, [this](u32 X, u32 Z, u32 EndX, u32 EndZ)
+	{
+		const u32 Last = Data.Resolution - 1;
+		MarkDirty(X ? X - 1 : 0, Z ? Z - 1 : 0, std::min(Last, EndX + 1), std::min(Last, EndZ + 1));
+		m_bModified = true;
+	});
 }
 
 void CTerrainTool::Undo()
 {
-	if (m_Stroking) MouseEnd({});
-	if (m_Undo.empty())
-		return;
-
-	m_Redo.push_back(TakeSnapshot());
-	RestoreSnapshot(m_Undo.back());
-	m_Undo.pop_back();
+	MoveHistory(false);
 }
 
 void CTerrainTool::Redo()
 {
-	if (m_Stroking) MouseEnd({});
-	if (m_Redo.empty())
-		return;
-
-	m_Undo.push_back(TakeSnapshot());
-	RestoreSnapshot(m_Redo.back());
-	m_Redo.pop_back();
+	MoveHistory(true);
 }
 
 //------------------------------------------------------------------------------
@@ -428,7 +403,7 @@ bool CTerrainTool::MouseEnd(TShiftState Shift)
 {
 	m_Stroking = false;
 	m_HasPaintPoint = false;
-	m_PaintCoverage.clear();
+	History.Finish();
 	return true;
 }
 
@@ -437,13 +412,9 @@ bool CTerrainTool::MouseEnd(TShiftState Shift)
 // neither a stationary cursor nor a higher refresh rate darkens the stroke.
 void CTerrainTool::PaintSegment()
 {
-	if (m_Undo.empty() || !Data.IsValid() || PaintLayer < 0 || PaintLayer >= int(Data.LayerCount))
+	if (!m_Stroking || !Data.IsValid() || PaintLayer < 0 || PaintLayer >= int(Data.LayerCount))
 		return;
 
-	const auto& original = m_Undo.back().Weights;
-	if (original.size() != Data.Weights.size()) return;
-	const u32 count = Data.Resolution * Data.Resolution;
-	if (m_PaintCoverage.size() != count) m_PaintCoverage.assign(count, 0);
 	const Fvector from = m_HasPaintPoint ? m_PaintPoint : m_Cursor;
 	if (m_HasPaintPoint && from.x == m_Cursor.x && from.z == m_Cursor.z) return;
 	m_PaintPoint = m_Cursor;
@@ -470,13 +441,14 @@ void CTerrainTool::PaintSegment()
 			const float dx = x - ax - t * vx, dz = z - az - t * vz;
 			const float d2 = dx * dx + dz * dz;
 			if (d2 > rr) continue;
-			const u32 id = z * Data.Resolution + x;
 			const float coverage = TerrainWeights::Tip(std::sqrt(d2) / r, PaintSoftness);
 			const u8 q = u8(255.f * opacity * coverage + 0.5f);
-			if (q <= m_PaintCoverage[id]) continue;
-			m_PaintCoverage[id] = q;
+			if (!History.Cover(Data, x, z, q))
+			{
+				continue;
+			}
 			const float alpha = float(q) / 255.f;
-			const u8* s = original.data() + id * 4;
+			const u8* s = History.Original(Data, x, z);
 			float w[4] = {float(s[0]), float(s[1]), float(s[2]), float(s[3])};
 			TerrainWeights::Normalize(w);
 			float target[4] = {};
@@ -488,9 +460,9 @@ void CTerrainTool::PaintSegment()
 				for (int j = -2; j <= 2; ++j)
 					for (int i = -2; i <= 2; ++i)
 					{
-						const u32 row = std::clamp(z + j, 0, last) * Data.Resolution;
+						const u32 row = std::clamp(z + j, 0, last);
 						const u32 col = std::clamp(x + i, 0, last);
-						const u8* v = original.data() + (row + col) * 4;
+						const u8* v = History.Original(Data, col, row);
 						const float k = float(kernel[i + 2] * kernel[j + 2]);
 						for (int l = 0; l < 4; ++l) target[l] += k * v[l];
 					}
@@ -519,8 +491,7 @@ void CTerrainTool::PaintSegment()
 
 void CTerrainTool::BeginStroke()
 {
-	PushUndo();
-	m_PaintCoverage.clear();
+	History.Begin(Data);
 	m_HasPaintPoint = false;
 	m_FlattenHeight = m_Cursor.y;
 	m_NoiseSeed++;
@@ -585,6 +556,10 @@ void CTerrainTool::ApplyBrush(float dt)
 
 			const float w = (d <= inner) ? 1.f : 1.f - Smooth01((d - inner) / std::max(1.f - inner, EPS));
 			const float k = BrushStrength * dt * w;
+			if (m_Stroking)
+			{
+				History.Touch(Data, x, z);
+			}
 			float& h = Data.H(x, z);
 
 			switch (Brush)
@@ -739,14 +714,16 @@ void CTerrainTool::MarkDirty(u32 x0, u32 z0, u32 x1, u32 z1)
 
 	for (u32 cz = cz0; cz <= cz1; ++cz)
 		for (u32 cx = cx0; cx <= cx1; ++cx)
-			m_Chunks[cz * m_ChunksPerSide + cx].Dirty = true;
+			{
+				auto& Chunk = m_Chunks[cz * m_ChunksPerSide + cx];
+				Chunk.Dirty = Chunk.BoundsDirty = true;
+			}
 }
 
 void CTerrainTool::BuildChunk(SChunk& chunk, u32 step)
 {
 	chunk.Tris.clear();
 	chunk.Colors.clear();
-	chunk.Box.invalidate();
 	chunk.Step = step;
 	chunk.Dirty = false;
 
@@ -754,47 +731,49 @@ void CTerrainTool::BuildChunk(SChunk& chunk, u32 step)
 	const u32 xe = std::min(chunk.X0 + ChunkCells, last);
 	const u32 ze = std::min(chunk.Z0 + ChunkCells, last);
 
-	for (u32 z = chunk.Z0; z < ze; z += step)
+	// Adjacent cells share height, normal and weights. Keep two rows of
+	// indexed vertices while retaining the renderer's original triangle order.
+	using Vertex = CTerrainMaterialView::Vertex;
+	Vertex Rows[2][ChunkCells + 1];
+	const u32 Width = (xe - chunk.X0 + step - 1) / step;
+	const u32 Depth = (ze - chunk.Z0 + step - 1) / step;
+	chunk.Tris.reserve(Width * Depth * 6);
+	chunk.Colors.reserve(Width * Depth * 2);
+	for (u32 Row = 0; Row <= Depth; ++Row)
 	{
-		for (u32 x = chunk.X0; x < xe; x += step)
+		const u32 Z = std::min(chunk.Z0 + Row * step, ze);
+		auto* Current = Rows[Row % 2];
+		auto* Previous = Rows[1 - Row % 2];
+		for (u32 Column = 0; Column <= Width; ++Column)
 		{
-			const u32 xn = std::min(x + step, xe);
-			const u32 zn = std::min(z + step, ze);
-
-			Fvector p00, p10, p01, p11;
-			Data.VertexPos(x, z, p00);
-			Data.VertexPos(xn, z, p10);
-			Data.VertexPos(x, zn, p01);
-			Data.VertexPos(xn, zn, p11);
-
-			Fvector n;
-			Data.Normal(x, z, n);
-			u32 albedo = Data.BlendedColor(x, z);
+			const u32 X = std::min(chunk.X0 + Column * step, xe);
+			Fvector P, N;
+			Data.VertexPos(X, Z, P);
+			Data.Normal(X, Z, N);
+			const auto* W = Data.W(X, Z);
+			Current[Column] = Vertex{P, N, color_rgba(W[0], W[1], W[2], W[3])};
+		}
+		if (!Row)
+		{
+			continue;
+		}
+		for (u32 Column = 0; Column < Width; ++Column)
+		{
+			const u32 X = chunk.X0 + Column * step;
+			const u32 Top = chunk.Z0 + (Row - 1) * step;
+			u32 Albedo = Data.BlendedColor(X, Top);
 			if (GrassOverlay)
 			{
-				const u32 d = Data.Grass[z * Data.Resolution + x];
-				albedo = color_rgba((color_get_R(albedo) + 120 - d / 3) / 3,
-					(color_get_G(albedo) + 140 + d * 2) / 3,
-					(color_get_B(albedo) + 128 - d / 3) / 3, 255);
+				const u32 Density = Data.Grass[Top * Data.Resolution + X];
+				Albedo = color_rgba((color_get_R(Albedo) + 120 - Density / 3) / 3,
+					(color_get_G(Albedo) + 140 + Density * 2) / 3,
+					(color_get_B(Albedo) + 128 - Density / 3) / 3, 255);
 			}
-			const u32 color = ShadeColor(albedo, n);
-
-			auto V = [&](const Fvector& p, u32 vx, u32 vz)
-			{
-				Fvector normal;
-				Data.Normal(vx,vz,normal);
-				const auto* w = Data.W(vx,vz);
-				return CTerrainMaterialView::Vertex{p,normal,color_rgba(w[0],w[1],w[2],w[3])};
-			};
-			const auto v00=V(p00,x,z), v10=V(p10,xn,z), v01=V(p01,x,zn), v11=V(p11,xn,zn);
-			chunk.Tris.insert(chunk.Tris.end(), { v00,v01,v10,v10,v01,v11 });
-			chunk.Colors.push_back(color);
-			chunk.Colors.push_back(color);
-
-			chunk.Box.modify(p00);
-			chunk.Box.modify(p10);
-			chunk.Box.modify(p01);
-			chunk.Box.modify(p11);
+			const u32 Color = ShadeColor(Albedo, Previous[Column].Normal);
+			chunk.Tris.insert(chunk.Tris.end(), { Previous[Column], Current[Column], Previous[Column + 1],
+				Previous[Column + 1], Current[Column], Current[Column + 1] });
+			chunk.Colors.push_back(Color);
+			chunk.Colors.push_back(Color);
 		}
 	}
 }
@@ -821,13 +800,37 @@ void CTerrainTool::Render()
 		const bool marked = (GrassOverlay || Brush == ETerrainBrush::Paint) && m_CursorValid &&
 			_sqrt((center.x - m_Cursor.x) * (center.x - m_Cursor.x) + (center.z - m_Cursor.z) * (center.z - m_Cursor.z)) < BrushRadius + chunk_size;
 		const u32 step = marked || dist < 4.f ? 1 : dist < 8.f ? 2 : dist < 16.f ? 4 : 8;
-		if (chunk.Dirty || chunk.Step != step)
-			BuildChunk(chunk, step);
-		if (chunk.Tris.empty()) continue;
+		// Bounds include all samples, independent of the current LOD. Invalidate
+		// them on height edits, including undo, before culling a dirty section.
+		if (chunk.BoundsDirty)
+		{
+			const u32 MaxX = std::min(chunk.X0 + ChunkCells, Data.Resolution - 1);
+			const u32 MaxZ = std::min(chunk.Z0 + ChunkCells, Data.Resolution - 1);
+			Data.VertexPos(chunk.X0, chunk.Z0, chunk.Box.min);
+			Data.VertexPos(MaxX, MaxZ, chunk.Box.max);
+			for (u32 Z = chunk.Z0; Z <= MaxZ; ++Z)
+			{
+				auto* Start = Data.Heights.data() + Z * Data.Resolution + chunk.X0;
+				const auto Limits = std::minmax_element(Start, Start + (MaxX - chunk.X0 + 1));
+				chunk.Box.min.y = std::min(chunk.Box.min.y, *Limits.first);
+				chunk.Box.max.y = std::max(chunk.Box.max.y, *Limits.second);
+			}
+			chunk.BoundsDirty = false;
+		}
 		float aabb[6] = { chunk.Box.min.x, chunk.Box.min.y, chunk.Box.min.z, chunk.Box.max.x, chunk.Box.max.y, chunk.Box.max.z };
 		u32 mask = 0xff;
-		if (frustum.testAABB(aabb, mask) != fcvNone)
+		if (frustum.testAABB(aabb, mask) == fcvNone)
+		{
+			continue;
+		}
+		if (chunk.Dirty || chunk.Step != step)
+		{
+			BuildChunk(chunk, step);
+		}
+		if (!chunk.Tris.empty())
+		{
 			visible.push_back(&chunk);
+		}
 	}
 
 	bool drawn = false;

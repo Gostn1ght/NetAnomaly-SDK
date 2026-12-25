@@ -6,6 +6,7 @@
 
 
 #include "EditMesh.h"
+#include "MeshCleanup.inl"
 #include "EditObject.h"
 
 #define EMESH_CURRENT_VERSION	      	0x0011
@@ -186,6 +187,41 @@ bool CEditableMesh::LoadMesh(IReader& F){
         F.r				(&*face_lst.begin(), face_lst.size()*sizeof(int));
         std::sort		(face_lst.begin(),face_lst.end());
     }
+
+	// Some restored terrains contain a repeated corner with a missing UV
+	// reference. Remove only zero-area faces, before any render or UV lookup.
+	xr_vector<u8> Repeated;
+	for (u32 I = 0; I < m_FaceCount; ++I)
+	{
+		const auto& P = m_Faces[I].pv;
+		if (P[0].pindex == P[1].pindex || P[1].pindex == P[2].pindex || P[0].pindex == P[2].pindex)
+		{
+			if (Repeated.empty())
+			{
+				Repeated.resize(m_FaceCount, 0);
+			}
+			Repeated[I] = 1;
+			continue;
+		}
+		for (const auto& Corner : P)
+		{
+			if (u32(Corner.pindex) >= m_VertCount || u32(Corner.vmref) >= m_VMRefs.size())
+			{
+				Msg("! Invalid vertex or UV reference in %s, face %u", *m_Name, I);
+				return false;
+			}
+		}
+	}
+	if (!Repeated.empty())
+	{
+		const u32 Before = m_FaceCount;
+		m_FaceCount = MeshCleanup::Compact(m_Faces, Before, m_SmoothGroups, m_Normals, m_SurfFaces, Repeated);
+		Msg("* [Mesh] %s: ignored %u repeated-index triangles", *m_Name, Before - m_FaceCount);
+		if (!m_FaceCount)
+		{
+			return false;
+		}
+	}
 
     if (const u32 MapSize = F.find_chunk(EMESH_CHUNK_VMAPS_2))
 	{

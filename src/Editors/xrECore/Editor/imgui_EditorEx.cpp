@@ -5,8 +5,11 @@
 #include "IconsFontAwesome7.h"
 #include "ModernUI.h"
 
+#include "UI_MainCommand.h"
+#include "../../Studio/CommandSearch.h"
 #include "../../Studio/Session.h"
 #include "../../Studio/Language.h"
+#include "StudioPalette.inl"
 namespace NetAnomaly
 {
 static void DrawWorkspaces()
@@ -26,7 +29,7 @@ static void DrawWorkspaces()
 	{
 		Width += ImGui::CalcTextSize(WorkspaceTitle(Index)).x + Height + Gap * 3 + 2;
 	}
-	const bool Compact = Position.x + Width + SwitchWidth * 2 + Gap > Right;
+	const bool Compact = Position.x + Width + SwitchWidth * 3 + Gap + 4 > Right;
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 1.f);
 	for (int Index = 0; Index < 7; ++Index)
 	{
@@ -36,7 +39,10 @@ static void DrawWorkspaces()
 		const float Size = Language ? SwitchWidth : (Compact ? Height + Gap * 2 : ImGui::CalcTextSize(Name).x + Height + Gap * 3);
 		if (Index == 5)
 		{
-			Position.x = ImMax(Position.x, Right - SwitchWidth * 2 - Gap - 2);
+			Position.x = ImMax(Position.x, Right - SwitchWidth * 3 - Gap - 4);
+			static StudioPalette Palette;
+			Palette.Draw(Position, SwitchWidth, Height);
+			Position.x += SwitchWidth + 2;
 		}
 		ImGui::SetCursorPos(Position);
 		ImGui::PushID(Index);

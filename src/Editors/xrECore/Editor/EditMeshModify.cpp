@@ -6,6 +6,7 @@
 
 
 #include "EditMesh.h"
+#include "MeshCleanup.inl"
 #include "EditObject.h"
 
 //----------------------------------------------------
@@ -64,6 +65,11 @@ void CEditableMesh::RebuildVMaps()
 		{
 			n_it->count = o_it->count;
 			n_it->pts = xr_alloc<st_VMapPt>(n_it->count);
+			// References left unused by removed faces must not serialize uninitialized bytes.
+			if (n_it->count)
+			{
+				ZeroMemory(n_it->pts, sizeof(st_VMapPt) * n_it->count);
+			}
 		}
 	}
 
@@ -300,48 +306,9 @@ void CEditableMesh::OptimizeMesh(bool NoOpt)
         m_Vertices		= xr_alloc<Fvector>(m_VertCount);
 		Memory.mem_copy	(m_Vertices,&*m_NewPoints.begin(),m_NewPoints.size()*sizeof(Fvector));
 
-		if (i_del_face){
-	        st_Face* 	old_faces 	= m_Faces;
-	        u32* 		old_sg 		= m_SmoothGroups;
-
-            m_Faces			= xr_alloc<st_Face>	(m_FaceCount-i_del_face);
-            m_SmoothGroups	= xr_alloc<u32>		(m_FaceCount-i_del_face);
-            
-            u32 new_dk	= 0;
-            for (u32 dk=0; dk<m_FaceCount; ++dk)
-			{
-            	if (faces_mark[dk])
-				{
-                    for (SurfFacesPairIt plp_it=m_SurfFaces.begin(); plp_it!=m_SurfFaces.end(); ++plp_it)
-					{
-                        IntVec& 	pol_lst = plp_it->second;
-                        for (int k=0; k<int(pol_lst.size()); ++k)
-						{
-                            int& f = pol_lst[k];
-                            if (f>(int)dk)
-							{ 
-								--f;
-                            }else if (f==(int)dk)
-							{
-                                pol_lst.erase(pol_lst.begin()+k);
-                                --k;
-                            }
-                        }
-                    }
-                	continue;
-                } 
-//. -----in plugin
-//.				new_dk++;
-
-            	m_Faces[new_dk]				= old_faces[dk];
-            	m_SmoothGroups[new_dk]		= old_sg[dk];
-
-//. -----in editors
-				++new_dk;
-            }
-            m_FaceCount	= m_FaceCount-i_del_face;
-            xr_free		(old_faces);
-            xr_free		(old_sg);
+		if (i_del_face)
+		{
+			m_FaceCount = MeshCleanup::Compact(m_Faces, m_FaceCount, m_SmoothGroups, m_Normals, m_SurfFaces, faces_mark);
 		}
 	}
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "TerrainData.h"
+#include "TerrainHistory.h"
 #include "TerrainMaterialView.h"
 
 enum class ETerrainBrush : int
@@ -22,28 +23,20 @@ class CTerrainTool : public CToolCustom
 		u32 X0 = 0, Z0 = 0;			// first cell
 		u32 Step = 0;				// grid step the cached triangles were built with
 		bool Dirty = true;
+		bool BoundsDirty = true;
 		Fbox Box;
 		xr_vector<CTerrainMaterialView::Vertex> Tris;
 		xr_vector<u32> Colors;		// one per triangle
 	};
 
-	struct SSnapshot
-	{
-		xr_vector<float> Heights;
-		xr_vector<u8> Weights;
-		xr_vector<u8> Grass;
-	};
-
 	static constexpr u32 ChunkCells = 32;
-	static constexpr u32 MaxUndo = 24;
+	TerrainHistory History;
 
 	bool m_bModified = false;
 
 	xr_vector<SChunk> m_Chunks;
 	u32 m_ChunksPerSide = 0;
 
-	xr_vector<SSnapshot> m_Undo;
-	xr_vector<SSnapshot> m_Redo;
 
 	bool m_Stroking = false;
 	bool m_CursorValid = false;
@@ -58,7 +51,6 @@ class CTerrainTool : public CToolCustom
 	void ApplyBrush(float dt);
 	void BeginStroke();
 	void PaintSegment();
-	xr_vector<u8> m_PaintCoverage;
 	bool m_HasPaintPoint = false;
 	Fvector m_PaintPoint = {};
 	CTerrainMaterialView MaterialView;
@@ -66,9 +58,7 @@ class CTerrainTool : public CToolCustom
 	bool m_CaptureRequested = false;
 	bool m_Captured = false;
 	int m_CaptureFrames = 0;
-	SSnapshot TakeSnapshot() const;
-	void RestoreSnapshot(const SSnapshot& snapshot);
-	void PushUndo();
+	void MoveHistory(bool Forward);
 
 public:
 	CTerrainData Data;
@@ -144,8 +134,8 @@ public:
 
 	void Undo();
 	void Redo();
-	bool CanUndo() const { return !m_Undo.empty(); }
-	bool CanRedo() const { return !m_Redo.empty(); }
+	bool CanUndo() const { return History.CanUndo(); }
+	bool CanRedo() const { return History.CanRedo(); }
 
 	void InvalidateRender() { for (SChunk& chunk : m_Chunks) chunk.Dirty = true; }
 	bool CursorValid() const { return m_CursorValid; }

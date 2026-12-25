@@ -59,9 +59,42 @@ struct Brush
     }
 };
 
+// The swept XZ bounds reject distant vertices before scanning up to 128
+// samples. Non-terrain tools still use the full 3D falloff.
+struct StrokeBounds
+{
+    Fvector Low, High;
+    bool Active;
+
+    explicit StrokeBounds(const Brush& B) : Low(B.point), High(B.point),
+        Active(B.Terrain && B.Scale.x > 0.f && B.Scale.z > 0.f)
+    {
+        if (!Active)
+        {
+            return;
+        }
+        for (const auto& Sample : B.Stroke)
+        {
+            Low.min(Sample);
+            High.max(Sample);
+        }
+        const float X = B.radius / B.Scale.x + EPS_L;
+        const float Z = B.radius / B.Scale.z + EPS_L;
+        Low.x -= X;
+        Low.z -= Z;
+        High.x += X;
+        High.z += Z;
+    }
+
+    bool Contains(const Fvector& P) const
+    {
+        return !Active || (P.x >= Low.x && P.x <= High.x && P.z >= Low.z && P.z <= High.z);
+    }
+};
+
 // LoadMesh negates authored per-corner normals' X/Z. Transform them in editor
 // space by the inverse transpose of the deformation then restore file axes.
-static void TransferNormals(CEditableMesh* mesh, const Brush& b)
+static void TransferNormals(CEditableMesh* mesh, const Brush& b, const StrokeBounds& Bounds)
 {
     if (!mesh->m_Normals) return;
     const int axis = b.Axis();
@@ -71,6 +104,13 @@ static void TransferNormals(CEditableMesh* mesh, const Brush& b)
         Fvector& n = mesh->m_Normals[3 * f + k];
         Fvector g;
         const Fvector& Vertex = mesh->GetVertices()[mesh->GetFaces()[f].pv[k].pindex];
+        if (!Bounds.Contains(Vertex))
+        {
+            // Save expects file-space normals even outside the brush.
+            n.x = -n.x;
+            n.z = -n.z;
+            continue;
+        }
         g.sub(Vertex, b.Nearest(Vertex));
         const float r2 = b.radius * b.radius;
         const float Height = Vertex.y;
@@ -104,11 +144,15 @@ static void TransferNormals(CEditableMesh* mesh, const Brush& b)
     }
 }
 
-static bool SafeFaces(CEditableMesh* original, CEditableMesh* changed)
+static bool SafeFaces(CEditableMesh* original, CEditableMesh* changed, const xr_vector<u8>& Moved)
 {
     for (u32 f = 0; f < original->GetFCount(); ++f)
     {
         const auto& face = original->GetFaces()[f];
+        if (!Moved[face.pv[0].pindex] && !Moved[face.pv[1].pindex] && !Moved[face.pv[2].pindex])
+        {
+            continue;
+        }
         auto normal = [&](CEditableMesh* mesh)
         {
             const Fvector* v = mesh->GetVertices();
@@ -191,6 +235,7 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
         draft.SurfaceCount() != src->SurfaceCount() || draft.IsSkeleton())
         return Utf8(u8"Не удалось открыть исходник.");
 
+    const StrokeBounds Bounds(brush);
     u32 count = 0;
     for (int i = 0; i < draft.MeshCount(); ++i)
     {
@@ -200,15 +245,24 @@ static const char* Apply(CSceneObject* item, const Brush& brush, xr_string& resu
             memcmp(old->GetVertices(), m->GetVertices(), sizeof(Fvector) * m->GetVCount()) ||
             memcmp(old->GetFaces(), m->GetFaces(), sizeof(st_Face) * m->GetFCount()))
             return Utf8(u8"Обновите изменившуюся модель перед правкой.");
-        TransferNormals(m, brush);
+        TransferNormals(m, brush, Bounds);
+        xr_vector<u8> Moved(m->GetVCount(), 0);
         for (u32 v = 0; v < m->GetVCount(); ++v)
         {
             Fvector& p = m->Vertices()[v];
+            if (!Bounds.Contains(p))
+            {
+                continue;
+            }
             const Fvector next = brush.Move(p);
-            if (next[brush.Axis()] != p[brush.Axis()]) ++count;
+            if (next[brush.Axis()] != p[brush.Axis()])
+            {
+                Moved[v] = 1;
+                ++count;
+            }
             p = next;
         }
-        if (!SafeFaces(old, m)) return Utf8(u8"Грань вывернулась. Уменьшите глубину или увеличьте радиус.");
+        if (!SafeFaces(old, m, Moved)) return Utf8(u8"Грань вывернулась. Уменьшите глубину или увеличьте радиус.");
         m->RecomputeBBox();
     }
     if (!count) return Utf8(u8"Кисть не сдвинула ни одной вершины.");

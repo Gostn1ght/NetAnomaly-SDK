@@ -105,7 +105,12 @@ void UIMainMenuForm::Draw()
 			}
 			ImGui::Separator();
 
-			DrawMenuItemI("Import...", ICON_FA_FILE_IMPORT, COMMAND_IMPORT);
+			if (ImGui::MenuItem(NetAnomaly::Label("Import 3D...", "\xd0\x98\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82 3D...")))
+			{
+				extern void ShowModelImport();
+				ShowModelImport();
+			}
+			DrawMenuItemI("SDK Import...", ICON_FA_FILE_IMPORT, COMMAND_IMPORT);
 			ImGui::Separator();
 
 			DrawMenuItem(NetAnomaly::Label("Optimize Motions", "\xd0\x9e\xd0\xbf\xd1\x82\xd0\xb8\xd0\xbc\xd0\xb8\xd0\xb7\xd0\xb8\xd1\x80\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x82\xd1\x8c\x20\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd1\x86\xd0\xb8\xd0\xb8"), COMMAND_OPTIMIZE_MOTIONS);

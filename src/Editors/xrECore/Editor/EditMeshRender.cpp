@@ -395,72 +395,74 @@ void CEditableMesh::RenderSkeleton(const Fmatrix&, CSurface* S)
 	_VertexStream* Stream = &RCache.Vertex;
 	u32 vBase;
 
-	size_t FaceCount = face_lst.size();
-
-	svertRender* pv = (svertRender*)Stream->Lock(FaceCount * 3, m_Parent->vs_SkeletonGeom->vb_stride, vBase);
-
-	for (IntIt i_it = face_lst.begin(); i_it != face_lst.end(); i_it++)
+	// Keep every face, including surfaces larger than the shared dynamic vertex buffer.
+	const u32 Stride = m_Parent->vs_SkeletonGeom->vb_stride;
+	const u32 Capacity = Stride ? Stream->GetSize() / Stride / 3 : 0;
+	if (!Capacity || face_lst.empty())
 	{
-		for (int k = 0; k < 3; k++, pv++)
-		{
-			st_SVert& SV = m_SVertices[*i_it * 3 + k];
-			pv->uv = SV.uv;
-			pv->P = SV.offs;
-			pv->N = SV.norm;
-
-			u8 bone_count = (u8)SV.bones.size();
-			float total = SV.bones[0].w;
-			float max_weight = SV.bones[0].w + SV.bones[1 % bone_count].w + SV.bones[2 % bone_count].w;
-			u16 max_bone_id = std::max(SV.bones[0].id, std::max(SV.bones[1 % bone_count].id, std::max(SV.bones[2 % bone_count].id, SV.bones[3 % bone_count].id)));
-
-			if (max_bone_id >= 75)
-			{
-				const Fmatrix& M = m_Parent->m_Bones[SV.bones[0].id]->_RenderTransform();
-				M.transform_tiny(pv->P, SV.offs);
-				M.transform_dir(pv->N, SV.norm);
-
-				Fvector P, N;
-
-				for (u8 cnt = 1; cnt < bone_count; cnt++)
-				{
-					total += SV.bones[cnt].w;
-
-					const Fmatrix& M = m_Parent->m_Bones[SV.bones[cnt].id]->_RenderTransform();
-					M.transform_tiny(P, SV.offs);
-					M.transform_dir(N, SV.norm);
-					pv->P.lerp(pv->P, P, SV.bones[cnt].w / total);
-					pv->N.lerp(pv->N, N, SV.bones[cnt].w / total);
-				}
-
-				pv->weight0 = pv->weight1 = pv->weight2 = 0.25f;
-				pv->ind = color_rgba(75 * 3, 75 * 3, 75 * 3, 75 * 3);
-			}
-			else
-			{
-				pv->weight0 = SV.bones[0].w / max_weight;
-				pv->weight1 = SV.bones[1 % bone_count].w / max_weight;
-				pv->weight2 = SV.bones[2 % bone_count].w / max_weight;
-				pv->ind = color_rgba
-				(
-					SV.bones[0].id * 3,
-					SV.bones[1 % bone_count].id * 3,
-					SV.bones[2 % bone_count].id * 3,
-					SV.bones[3 % bone_count].id * 3
-				);
-			}
-		}
+		return;
 	}
-
-	ERHI_CULLMODE OldCullMode = GRHI->StateManager->GetCullMode();
+	const ERHI_CULLMODE OldCullMode = GRHI->StateManager->GetCullMode();
 	if (S->m_Flags.is(CSurface::sf2Sided))
 	{
 		GRHI->StateManager->SetCullMode(ERHI_CULLMODE::NONE);
 	}
-
-	Stream->Unlock(FaceCount * 3, m_Parent->vs_SkeletonGeom->vb_stride);
-
-	if (FaceCount)
+	for (size_t First = 0; First < face_lst.size(); First += Capacity)
 	{
+		const auto FaceCount = u32(std::min<size_t>(Capacity, face_lst.size() - First));
+		auto* pv = static_cast<svertRender*>(Stream->Lock(FaceCount * 3, Stride, vBase));
+		for (auto i_it = face_lst.begin() + First; i_it != face_lst.begin() + First + FaceCount; ++i_it)
+		{
+			for (int k = 0; k < 3; k++, pv++)
+			{
+				st_SVert& SV = m_SVertices[*i_it * 3 + k];
+				pv->uv = SV.uv;
+				pv->P = SV.offs;
+				pv->N = SV.norm;
+
+				u8 bone_count = (u8)SV.bones.size();
+				float total = SV.bones[0].w;
+				float max_weight = SV.bones[0].w + SV.bones[1 % bone_count].w + SV.bones[2 % bone_count].w;
+				u16 max_bone_id = std::max(SV.bones[0].id, std::max(SV.bones[1 % bone_count].id, std::max(SV.bones[2 % bone_count].id, SV.bones[3 % bone_count].id)));
+
+				if (max_bone_id >= 75)
+				{
+					const Fmatrix& M = m_Parent->m_Bones[SV.bones[0].id]->_RenderTransform();
+					M.transform_tiny(pv->P, SV.offs);
+					M.transform_dir(pv->N, SV.norm);
+
+					Fvector P, N;
+
+					for (u8 cnt = 1; cnt < bone_count; cnt++)
+					{
+						total += SV.bones[cnt].w;
+
+						const Fmatrix& M = m_Parent->m_Bones[SV.bones[cnt].id]->_RenderTransform();
+						M.transform_tiny(P, SV.offs);
+						M.transform_dir(N, SV.norm);
+						pv->P.lerp(pv->P, P, SV.bones[cnt].w / total);
+						pv->N.lerp(pv->N, N, SV.bones[cnt].w / total);
+					}
+
+					pv->weight0 = pv->weight1 = pv->weight2 = 0.25f;
+					pv->ind = color_rgba(75 * 3, 75 * 3, 75 * 3, 75 * 3);
+				}
+				else
+				{
+					pv->weight0 = SV.bones[0].w / max_weight;
+					pv->weight1 = SV.bones[1 % bone_count].w / max_weight;
+					pv->weight2 = SV.bones[2 % bone_count].w / max_weight;
+					pv->ind = color_rgba
+					(
+						SV.bones[0].id * 3,
+						SV.bones[1 % bone_count].id * 3,
+						SV.bones[2 % bone_count].id * 3,
+						SV.bones[3 % bone_count].id * 3
+					);
+				}
+			}
+		}
+		Stream->Unlock(FaceCount * 3, Stride);
 		EDevice->DP(ERHI_PRIMITIVE_TOPOLOGY::TRIANGLE_LIST, m_Parent->vs_SkeletonGeom, vBase, FaceCount);
 	}
 

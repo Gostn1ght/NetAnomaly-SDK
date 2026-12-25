@@ -16,6 +16,8 @@ namespace
 void MoveVertex(CEditableObject& Object, CEditableMesh& Mesh, int Index, const Fvector& Delta)
 {
 	Mesh.Vertices()[Index].add(Delta);
+	Object.EvictObject();
+	xr_free(Mesh.m_Normals);
 	Mesh.UnloadRenderBuffers();
 	Mesh.UnloadSVertices(true);
 	Mesh.UnloadVNormals(true);
@@ -348,6 +350,8 @@ UIKeyForm::UIKeyForm():m_AutoChange(true), m_TimeFactor(1), m_Position(0), m_cur
 
 UIKeyForm::~UIKeyForm()
 {
+	extern void CloseModelWorkshop();
+	CloseModelWorkshop();
 	xr_delete(Graph);
 	xr_delete(Archive);
 }
@@ -370,6 +374,12 @@ void UIKeyForm::Draw()
 	bool Mark4 = bMarksPresent34 || ((CAEPreferences*)EPrefs)->bAlwaysShowKeyBar34;
 
 	if (!ImGui::Begin(NetAnomaly::ActorWorkspace::Timeline()))
+	{
+		ImGui::End();
+		return;
+	}
+	extern bool DrawModelWorkshop();
+	if (DrawModelWorkshop())
 	{
 		ImGui::End();
 		return;

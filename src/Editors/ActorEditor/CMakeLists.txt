@@ -47,6 +47,7 @@ target_link_libraries(ActorEditor PUBLIC xrCore)
 target_link_libraries(ActorEditor PUBLIC xrEUI)
 target_link_libraries(ActorEditor PUBLIC xrEProps)
 target_link_libraries(ActorEditor PUBLIC xrECore)
+include(StudioAssimp.cmake)
 
 # Move precompiled header
 set_target_properties(ActorEditor PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)

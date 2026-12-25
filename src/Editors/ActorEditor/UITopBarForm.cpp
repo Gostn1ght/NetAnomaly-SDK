@@ -28,7 +28,8 @@ void UITopBarForm::Draw()
 	}
 	if (Bar.Action("Import", ICON_FA_FILE_IMPORT, NetAnomaly::Label("Import", "\xd0\x98\xd0\xbc\xd0\xbf\xd0\xbe\xd1\x80\xd1\x82"), true))
 	{
-		ExecCommand(COMMAND_IMPORT);
+		extern void ShowModelImport();
+		ShowModelImport();
 	}
 	Bar.Separate();
 	if (Bar.Action("Undo", ICON_FA_ROTATE_LEFT, NetAnomaly::Label("Undo", "\xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb0")))

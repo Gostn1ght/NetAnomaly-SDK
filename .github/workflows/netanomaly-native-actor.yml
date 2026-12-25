@@ -25,7 +25,7 @@ jobs:
         run: |
           $bin = 'build/x64/Editors-Windows/bin/RelWithDebInfo'
           New-Item -ItemType Directory -Path runtime
-          Copy-Item "$bin/NetAnomaly Studio.exe","$bin/*.dll","$bin/*.ini",fs.ltx,fsfactory.ltx,LICENSE.md,README_STUDIO.md runtime
+          Copy-Item "$bin/NetAnomaly Studio.exe","$bin/*.dll","$bin/Assimp-LICENSE.txt","$bin/*.ini",fs.ltx,fsfactory.ltx,LICENSE.md,README_STUDIO.md runtime
           $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
           $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object { [version]$_.Parent.Parent.Name } -Descending | Select-Object -First 1
@@ -39,7 +39,7 @@ jobs:
       - name: Verify the portable runtime in a Cyrillic directory
         shell: pwsh
         run: |
-          $target = Join-Path $env:RUNNER_TEMP "Проверка Студии $env:GITHUB_RUN_ID"
+          $target = Join-Path $env:RUNNER_TEMP "РџСЂРѕРІРµСЂРєР° РЎС‚СѓРґРёРё $env:GITHUB_RUN_ID"
           $archive = "$target.zip"
           [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path runtime).Path, $archive)
           [IO.Compression.ZipFile]::ExtractToDirectory($archive, $target)

@@ -168,6 +168,16 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 		Msg("* [OMF] result %d", CheckResult);
 		xrLogger::FlushLog();
 	}
+	const bool WorkshopQA = strstr(pCmdLine, "-studio-workshop-check") &&
+		GetFileAttributesA("import\\isolated.flag") != INVALID_FILE_ATTRIBUTES &&
+		GetFileAttributesA("import\\workshop") != INVALID_FILE_ATTRIBUTES;
+	if (WorkshopQA)
+	{
+		extern int CheckWorkshop();
+		CheckResult = CheckWorkshop();
+		Msg("* [Workshop] result %d", CheckResult);
+		xrLogger::FlushLog();
+	}
 	int StartupFrames = 0;
 	bool NeedExit = false;
 
@@ -259,6 +269,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* pCmdLin
 				break;
 		}
 		MainForm->Frame();
+		if (WorkshopQA && StartupFrames >= 7)
+		{
+			NeedExit = true;
+		}
 		if (AwaitPlayback)
 		{
 			float Start, End, Time;
